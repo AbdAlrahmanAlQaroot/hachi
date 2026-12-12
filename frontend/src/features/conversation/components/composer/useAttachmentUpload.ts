@@ -2,7 +2,6 @@
 // once, uploads in the background, and its chip then shows the stored file or the error.
 
 import type React from 'react';
-import { useState } from 'react';
 import { useStore } from '../../../../lib/store/store';
 import {
   uploadFile,
@@ -11,14 +10,12 @@ import {
 } from '../../../../lib/data/domains/files';
 
 export interface AttachmentUpload {
-  uploading: boolean;
   handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
 export function useAttachmentUpload(): AttachmentUpload {
   const addPendingAttachment = useStore((s) => s.addPendingAttachment);
   const updatePendingAttachment = useStore((s) => s.updatePendingAttachment);
-  const [uploading, setUploading] = useState(false);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
@@ -32,7 +29,6 @@ export function useAttachmentUpload(): AttachmentUpload {
       // 1. Show the chip immediately with uploading=true.
       const optimistic = makeOptimisticAttachment(file, localId);
       addPendingAttachment(optimistic);
-      setUploading(true);
 
       // 2. Upload in the background; update or error the chip when done.
       // Pass the already-determined mediaType so the server gets it via ?media_type=
@@ -51,12 +47,9 @@ export function useAttachmentUpload(): AttachmentUpload {
         .catch((err: unknown) => {
           const msg = err instanceof Error ? err.message : 'Upload failed';
           updatePendingAttachment(localId, { uploading: false, error: msg });
-        })
-        .finally(() => {
-          setUploading(false);
         });
     }
   }
 
-  return { uploading, handleFileChange };
+  return { handleFileChange };
 }

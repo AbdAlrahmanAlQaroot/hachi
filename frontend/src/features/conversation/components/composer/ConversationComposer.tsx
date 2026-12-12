@@ -49,7 +49,9 @@ export const ConversationComposer = memo(function ConversationComposer({
     gatewayReady,
     onStartContinuous,
   });
-  const { uploading, handleFileChange } = useAttachmentUpload();
+  const { handleFileChange } = useAttachmentUpload();
+  const uploading = pendingAttachments.some((attachment) => attachment.uploading);
+  const hasUploadError = pendingAttachments.some((attachment) => attachment.error);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the draft text triggers the resize; the effect measures the textarea, not the text
   useEffect(() => {
@@ -59,7 +61,11 @@ export const ConversationComposer = memo(function ConversationComposer({
     ta.style.height = `${Math.min(ta.scrollHeight, 140)}px`;
   }, [composer]);
 
-  const canSend = (composer.trim().length > 0 || pendingAttachments.length > 0) && !streaming;
+  const canSend =
+    (composer.trim().length > 0 || pendingAttachments.length > 0) &&
+    !streaming &&
+    !uploading &&
+    !hasUploadError;
 
   function handleInput(e: React.ChangeEvent<HTMLTextAreaElement>) {
     setComposer(e.target.value);
