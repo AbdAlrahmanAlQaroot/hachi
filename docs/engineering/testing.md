@@ -1,96 +1,1 @@
-# Tests
-
-This page says how Hachi's tests are organized and written.
-The rules in `AGENTS.md` come first: never weaken a test to get to green, and for every bug write a failing test, then the fix, then a bug bank entry.
-
-## Layout
-
-Python tests are split by kind, and unit tests mirror the source tree:
-
-```
-tests/
-  unit/          one module or class at a time, mirroring src/hachi
-    core/
-      memory/
-        test_vault.py      tests the vault in hachi.core.memory
-  integration/   several real components together
-  e2e/           Hachi as a running process: the CLI or the gateway
-  fixtures/      shared data files
-  conftest.py    hermetic setup for every test
-```
-
-| Kind | Tests | May use |
-|:--|:--|:--|
-| Unit | One module or class through its public API. | Fakes for its collaborators, `tmp_path`. No network, no real model. |
-| Integration | Real components wired together, such as the gateway app with real stores, or the loop with a fake model. | `tmp_path` databases, the FastAPI test client, fakes only at the outside edges. |
-| End to end | The CLI or gateway as a separate process. | A temporary Hachi home and a fake model server. |
-
-A unit test file mirrors the path of the module it tests, but imports through the package's public API like any other code.
-Unit tests for the repo tooling in `scripts` and `qa` go in matching `scripts` and `qa` folders under the unit tests.
-
-Today the 332 test files sit side by side in `tests/`.
-They move into this layout with the cleanup of the area they test.
-New test files go in the new layout.
-The suite runs with `--import-mode=importlib`, so test files in different folders may share a name, and the folders need no `__init__.py`.
-
-Frontend tests sit next to the code they test, as described on [the TypeScript page](typescript.md#tests).
-
-## Naming
-
-- A test file is named after the module or behavior it tests: `test_vault.py`, `test_session_resume.py`.
-  Never name it after a ticket, a phase, or an audit, as in `test_p2_03b_benchmark_suite.py` or `test_backend_fixes_issues.py`.
-- A test function names the behavior it checks, as a sentence: `test_expired_session_returns_410`, `test_writer_refuses_paths_outside_the_vault`.
-- A regression test names the behavior too, and its docstring cites the bug bank entry: `"""BB-127: ..."""`.
-
-## Writing a test
-
-- Test through the public API, and assert what a caller can observe: return values, raised errors, stored data, emitted events, HTTP responses.
-  Don't assert on private attributes or on how many times an internal function ran.
-- Arrange, act, assert, in that order, with one behavior per test.
-- Use `pytest.mark.parametrize` for the same behavior over several inputs instead of copying the test.
-- Each test sets up its own state and leaves nothing behind, so tests pass in any order and in parallel.
-- A test must pass the same way every time.
-  Don't sleep to wait for something, and don't compare values that change between calls, such as timestamps or random ids.
-  Inject a clock or a fake instead.
-
-## Fakes and mocks
-
-Replace only what Hachi doesn't control:
-
-- the network and external services
-- the model provider
-- the clock and random values
-- subprocesses and the OS keyring
-
-Don't patch Hachi's own functions or classes to make a test pass.
-If code is hard to test without that, pass the dependency in instead (see [the Python page](python.md#dependencies-are-passed-in)).
-
-- Prefer a small fake class that implements the protocol over `unittest.mock.Mock`.
-  A fake fails loudly when the protocol changes, and a mock doesn't.
-- Shared fakes for core protocols live in `src/hachi/core/testing.py`.
-  Fakes used by one test file stay in that file.
-- Use `tmp_path` for files and databases.
-  Never touch the user's real Hachi folders: `tests/conftest.py` points `HOME`, `USERPROFILE`, and the XDG folders at a temporary directory for every test.
-- Never `patch.dict(sys.modules)` over a package with a compiled extension, such as `tokenizers` (BB-3).
-
-## Coverage
-
-`pytest --cov` measures line coverage over `src/hachi`, and fails when the total is below the floor in `[tool.coverage.report]` in `pyproject.toml`.
-The `test` job in CI runs the suite this way on Linux, and so does the blocking test step in `scripts/preflight.py`.
-
-The floor only goes up.
-When your change raises the total by a point or more, raise `fail_under` to the new total, rounded down, in the same pull request.
-Never lower it to make a change pass.
-A new module comes with its own tests in the same pull request.
-
-## Running tests
-
-```bash
-uv run pytest -q                             # the full suite
-uv run pytest -q tests/test_checkpoints.py   # one file
-npm run --prefix frontend test               # the frontend
-```
-
-Run the full suite before you say a change is done, and report the real counts.
-Add `--cov` to see coverage and check the floor, as CI does.
-Preflight runs it in one process, because a few tests that measure timing fail when workers compete for the CPU.
+¨¥yÛhr·šµë-­æ¦}Ó©z¶­Š‰ç¢Ú^®h­µçEj)^vÚ­æ­zËky©Ÿtê^­«b¢yè¶—«š+myÑZŠW¶‡+y«^²ÚŞjgİ:—«jØ¨z-¥êæŠÛ^tŒQ•ÍÑÌ()Q¡¥ÌÁ…”Í…åÌ¡½Ü!…¡¤ÌÑ•ÍÑÌ…É”½É…¹¥é•…¹İÉ¥ÑÑ•¸¸)Q¡”ÉÕ±•Ì¥¸9QL¹µ‘€½µ”™¥ÉÍĞè¹•Ù•Èİ•…­•¸„Ñ•ÍĞÑ¼•ĞÑ¼É••¸°…¹™½È•Ù•Éä‰ÕœİÉ¥Ñ”„™…¥±¥¹œÑ•ÍĞ°Ñ¡•¸Ñ¡”™¥à°Ñ¡•¸„‰Õœ‰…¹¬•¹ÑÉä¸((ŒŒ1…å½ÕĞ()AåÑ¡½¸Ñ•ÍÑÌ…É”ÍÁ±¥Ğ‰ä­¥¹°…¹Õ¹¥ĞÑ•ÍÑÌµ¥ÉÉ½ÈÑ¡”Í½ÕÉ”ÑÉ•”è()€)Ñ•ÍÑÌ¼(€Õ¹¥Ğ¼€€€€€€€€€½¹”µ½‘Õ±”½È±…ÍÌ…Ğ„Ñ¥µ”°µ¥ÉÉ½É¥¹œÍÉŒ½¡…¡¤(€€€½É”¼(€€€€€µ•µ½Éä¼(€€€€€€€Ñ•ÍÑ}Ù…Õ±Ğ¹Áä€€€€€Ñ•ÍÑÌÑ¡”Ù…Õ±Ğ¥¸¡…¡¤¹½É”¹µ•µ½Éä(€¥¹Ñ•É…Ñ¥½¸¼€€Í•Ù•É…°É•…°½µÁ½¹•¹ÑÌÑ½•Ñ¡•È(€”É”¼€€€€€€€€€€!…¡¤…Ì„ÉÕ¹¹¥¹œÁÉ½•ÍÌèÑ¡”1$½ÈÑ¡”…Ñ•İ…ä(€™¥áÑÕÉ•Ì¼€€€€€Í¡…É•‘…Ñ„™¥±•Ì(€½¹™Ñ•ÍĞ¹Áä€€€¡•Éµ•Ñ¥ŒÍ•ÑÕÀ™½È•Ù•ÉäÑ•ÍĞ)€()ğ-¥¹ğQ•ÍÑÌğ5…äÕÍ”ğ)ğè´µğè´µğè´µğ)ğU¹¥Ğğ=¹”µ½‘Õ±”½È±…ÍÌÑ¡É½Õ ¥ÑÌÁÕ‰±¥ŒA$¸ğ…­•Ì™½È¥ÑÌ½±±…‰½É…Ñ½ÉÌ°ÑµÁ}Á…Ñ¡€¸9¼¹•Ñİ½É¬°¹¼É•…°µ½‘•°¸ğ)ğ%¹Ñ•É…Ñ¥½¸ğI•…°½µÁ½¹•¹ÑÌİ¥É•Ñ½•Ñ¡•È°ÍÕ …ÌÑ¡”…Ñ•İ…ä…ÁÀİ¥Ñ É•…°ÍÑ½É•Ì°½ÈÑ¡”±½½Àİ¥Ñ „™…­”µ½‘•°¸ğÑµÁ}Á…Ñ¡€‘…Ñ…‰…Í•Ì°Ñ¡”…ÍÑA$Ñ•ÍĞ±¥•¹Ğ°™…­•Ì½¹±ä…ĞÑ¡”½ÕÑÍ¥‘”•‘•Ì¸ğ)ğ¹Ñ¼•¹ğQ¡”1$½È…Ñ•İ…ä…Ì„Í•Á…É…Ñ”ÁÉ½•ÍÌ¸ğÑ•µÁ½É…Éä!…¡¤¡½µ”…¹„™…­”µ½‘•°Í•ÉÙ•È¸ğ()Õ¹¥ĞÑ•ÍĞ™¥±”µ¥ÉÉ½ÉÌÑ¡”Á…Ñ ½˜Ñ¡”µ½‘Õ±”¥ĞÑ•ÍÑÌ°‰ÕĞ¥µÁ½ÉÑÌÑ¡É½Õ Ñ¡”Á…­…”ÌÁÕ‰±¥ŒA$±¥­”…¹ä½Ñ¡•È½‘”¸)U¹¥ĞÑ•ÍÑÌ™½ÈÑ¡”É•Á¼Ñ½½±¥¹œ¥¸ÍÉ¥ÁÑÍ€…¹Å…€¼¥¸µ…Ñ¡¥¹œÍÉ¥ÁÑÍ€…¹Å…€™½±‘•ÉÌÕ¹‘•ÈÑ¡”Õ¹¥ĞÑ•ÍÑÌ¸()Q½‘…äÑ¡”€ÌÌÈÑ•ÍĞ™¥±•ÌÍ¥ĞÍ¥‘”‰äÍ¥‘”¥¸Ñ•ÍÑÌ½€¸)Q¡•äµ½Ù”¥¹Ñ¼Ñ¡¥Ì±…å½ÕĞİ¥Ñ Ñ¡”±•…¹ÕÀ½˜Ñ¡”…É•„Ñ¡•äÑ•ÍĞ¸)9•ÜÑ•ÍĞ™¥±•Ì¼¥¸Ñ¡”¹•Ü±…å½ÕĞ¸)Q¡”ÍÕ¥Ñ”ÉÕ¹Ìİ¥Ñ €´µ¥µÁ½ÉĞµµ½‘”õ¥µÁ½ÉÑ±¥‰€°Í¼Ñ•ÍĞ™¥±•Ì¥¸‘¥™™•É•¹Ğ™½±‘•ÉÌµ…äÍ¡…É”„¹…µ”°…¹Ñ¡”™½±‘•ÉÌ¹••¹¼}}¥¹¥Ñ}|¹Áå€¸((ŒŒEÉ•Á½ÉĞ…Ñ•½É¥•Ì()Q¡”EÉ•Á½ÉĞ±…ÍÍ¥™¥•ÌÑ•ÍÑÌ‰äµ½‘Õ±”ÕÍ¥¹œÅ„µµ½‘Õ±”µÉ•Ù¥•İ•¹ÍÙ€¸)]¡•¸å½Ô…‘„Ñ•ÍĞÑ¼…¸•á¥ÍÑ¥¹œµ½‘Õ±”°¥Ğ¥¹¡•É¥ÑÌÑ¡…Ğµ½‘Õ±”ÌÉ•Ù¥•İ•…Ñ•½Éä¸)]¡•¸å½Ô…‘„Ñ•ÍĞµ½‘Õ±”°…‘¥ÑÌÁ…Ñ …¹É•Ù¥•İ•µ½‘Õ±”…Ñ•½ÉäÑ¼Ñ¡”MX¥¸Ñ¡”Í…µ”¡…¹”¸)Q¡”Ñ•ÍÑ}•Ù•Éå}Ñ•ÍÑ}µ½‘Õ±•}¡…Í}…}É•Ù¥•İ•‘}…Ñ•½Éå€¡•¬™…¥±Ìİ¡•¸„Ñ•ÍĞµ½‘Õ±”¡…Ì¹¼…Ñ•½Éä¸)UÍ”ÁåÑ•ÍĞ¹µ…É¬¹Å…}…Ñ•½Éä ‰…Ñ•½Éä¹…µ”ˆ¥€Ñ¼½Ù•ÉÉ¥‘”Ñ¡”µ½‘Õ±”…Ñ•½Éä™½È½¹”Ñ•ÍĞ¸)UÍ”…¸•á¥ÍÑ¥¹œ…Ñ•½Éäİ¡•¸¥Ğ™¥ÑÌ¸)%˜Ñ¡”µ½‘Õ±”‰•±½¹ÌÑ¼„¹•Ü…É•„°…‘„±•…È¹•Ü…Ñ•½Éä¹…µ”Ñ¼Ñ¡”MXìÑ¡”É•Á½ÉĞ¥¹±Õ‘•Ì¹•Ü…Ñ•½Éä¹…µ•Ì…ÕÑ½µ…Ñ¥…±±ä¸)•¹•É…°°U¹¥Ğ°…¹%¹Ñ•É…Ñ¥½¸…É”Ñ•ÍĞÉ½ÕÁÌ¥¹™•ÉÉ•™É½´Ñ¡”Ñ•ÍĞÁ…Ñ °Í•Á…É…Ñ”™É½´µ½‘Õ±”…Ñ•½É¥•Ì¸()É½¹Ñ•¹Ñ•ÍÑÌÍ¥Ğ¹•áĞÑ¼Ñ¡”½‘”Ñ¡•äÑ•ÍĞ°…Ì‘•ÍÉ¥‰•½¸mÑ¡”QåÁ•MÉ¥ÁĞÁ…•t¡ÑåÁ•ÍÉ¥ÁĞ¹µÑ•ÍÑÌ¤¸((ŒŒ9…µ¥¹œ((´Ñ•ÍĞ™¥±”¥Ì¹…µ•…™Ñ•ÈÑ¡”µ½‘Õ±”½È‰•¡…Ù¥½È¥ĞÑ•ÍÑÌèÑ•ÍÑ}Ù…Õ±Ğ¹Áå€°Ñ•ÍÑ}Í•ÍÍ¥½¹}É•ÍÕµ”¹Áå€¸(€9•Ù•È¹…µ”¥Ğ…™Ñ•È„Ñ¥­•Ğ°„Á¡…Í”°½È…¸…Õ‘¥Ğ°…Ì¥¸Ñ•ÍÑ}ÀÉ|ÀÍ‰}‰•¹¡µ…É­}ÍÕ¥Ñ”¹Áå€½ÈÑ•ÍÑ}‰…­•¹‘}™¥á•Í}¥ÍÍÕ•Ì¹Áå€¸(´Ñ•ÍĞ™Õ¹Ñ¥½¸¹…µ•ÌÑ¡”‰•¡…Ù¥½È¥Ğ¡•­Ì°…Ì„Í•¹Ñ•¹”èÑ•ÍÑ}•áÁ¥É•‘}Í•ÍÍ¥½¹}É•ÑÕÉ¹Í|ĞÄÁ€°Ñ•ÍÑ}İÉ¥Ñ•É}É•™ÕÍ•Í}Á…Ñ¡Í}½ÕÑÍ¥‘•}Ñ¡•}Ù…Õ±Ñ€¸(´É•É•ÍÍ¥½¸Ñ•ÍĞ¹…µ•ÌÑ¡”‰•¡…Ù¥½ÈÑ½¼°…¹¥ÑÌ‘½ÍÑÉ¥¹œ¥Ñ•ÌÑ¡”‰Õœ‰…¹¬•¹ÑÉäè€ˆˆ‰	´ÄÈÜè€¸¸¸ˆˆ‰€¸((ŒŒ]É¥Ñ¥¹œ„Ñ•ÍĞ((´Q•ÍĞÑ¡É½Õ Ñ¡”ÁÕ‰±¥ŒA$°…¹…ÍÍ•ÉĞİ¡…Ğ„…±±•È…¸½‰Í•ÉÙ”èÉ•ÑÕÉ¸Ù…±Õ•Ì°É…¥Í••ÉÉ½ÉÌ°ÍÑ½É•‘…Ñ„°•µ¥ÑÑ••Ù•¹ÑÌ°!QQ@É•ÍÁ½¹Í•Ì¸(€½¸Ğ…ÍÍ•ÉĞ½¸ÁÉ¥Ù…Ñ”…ÑÑÉ¥‰ÕÑ•Ì½È½¸¡½Üµ…¹äÑ¥µ•Ì…¸¥¹Ñ•É¹…°™Õ¹Ñ¥½¸É…¸¸(´ÉÉ…¹”°…Ğ°…ÍÍ•ÉĞ°¥¸Ñ¡…Ğ½É‘•È°İ¥Ñ ½¹”‰•¡…Ù¥½ÈÁ•ÈÑ•ÍĞ¸(´UÍ”ÁåÑ•ÍĞ¹µ…É¬¹Á…É…µ•ÑÉ¥é•€™½ÈÑ¡”Í…µ”‰•¡…Ù¥½È½Ù•ÈÍ•Ù•É…°¥¹ÁÕÑÌ¥¹ÍÑ•…½˜½Áå¥¹œÑ¡”Ñ•ÍĞ¸(´… Ñ•ÍĞÍ•ÑÌÕÀ¥ÑÌ½İ¸ÍÑ…Ñ”…¹±•…Ù•Ì¹½Ñ¡¥¹œ‰•¡¥¹°Í¼Ñ•ÍÑÌÁ…ÍÌ¥¸…¹ä½É‘•È…¹¥¸Á…É…±±•°¸(´Ñ•ÍĞµÕÍĞÁ…ÍÌÑ¡”Í…µ”İ…ä•Ù•ÉäÑ¥µ”¸(€½¸ĞÍ±••ÀÑ¼İ…¥Ğ™½ÈÍ½µ•Ñ¡¥¹œ°…¹‘½¸Ğ½µÁ…É”Ù…±Õ•ÌÑ¡…Ğ¡…¹”‰•Ñİ••¸…±±Ì°ÍÕ …ÌÑ¥µ•ÍÑ…µÁÌ½ÈÉ…¹‘½´¥‘Ì¸(€%¹©•Ğ„±½¬½È„™…­”¥¹ÍÑ•…¸((ŒŒ…­•Ì…¹µ½­Ì()I•Á±…”½¹±äİ¡…Ğ!…¡¤‘½•Í¸Ğ½¹ÑÉ½°è((´Ñ¡”¹•Ñİ½É¬…¹•áÑ•É¹…°Í•ÉÙ¥•Ì(´Ñ¡”µ½‘•°ÁÉ½Ù¥‘•È(´Ñ¡”±½¬…¹É…¹‘½´Ù…±Õ•Ì(´ÍÕ‰ÁÉ½•ÍÍ•Ì…¹Ñ¡”=L­•åÉ¥¹œ()½¸ĞÁ…Ñ !…¡¤Ì½İ¸™Õ¹Ñ¥½¹Ì½È±…ÍÍ•ÌÑ¼µ…­”„Ñ•ÍĞÁ…ÍÌ¸)%˜½‘”¥Ì¡…ÉÑ¼Ñ•ÍĞİ¥Ñ¡½ÕĞÑ¡…Ğ°Á…ÍÌÑ¡”‘•Á•¹‘•¹ä¥¸¥¹ÍÑ•…€¡Í•”mÑ¡”AåÑ¡½¸Á…•t¡ÁåÑ¡½¸¹µ‘•Á•¹‘•¹¥•Ìµ…É”µÁ…ÍÍ•µ¥¸¤¤¸((´AÉ•™•È„Íµ…±°™…­”±…ÍÌÑ¡…Ğ¥µÁ±•µ•¹ÑÌÑ¡”ÁÉ½Ñ½½°½Ù•ÈÕ¹¥ÑÑ•ÍĞ¹µ½¬¹5½­€¸(€™…­”™…¥±Ì±½Õ‘±äİ¡•¸Ñ¡”ÁÉ½Ñ½½°¡…¹•Ì°…¹„µ½¬‘½•Í¸Ğ¸(´M¡…É•™…­•Ì™½È½É”ÁÉ½Ñ½½±Ì±¥Ù”¥¸ÍÉŒ½¡…¡¤½½É”½Ñ•ÍÑ¥¹œ¹Áå€¸(€…­•ÌÕÍ•‰ä½¹”Ñ•ÍĞ™¥±”ÍÑ…ä¥¸Ñ¡…Ğ™¥±”¸(´UÍ”ÑµÁ}Á…Ñ¡€™½È™¥±•Ì…¹‘…Ñ…‰…Í•Ì¸(€9•Ù•ÈÑ½Õ Ñ¡”ÕÍ•ÈÌÉ•…°!…¡¤™½±‘•ÉÌèÑ•ÍÑÌ½½¹™Ñ•ÍĞ¹Áå€Á½¥¹ÑÌ!=5€°UMIAI=%1€°…¹Ñ¡”a™½±‘•ÉÌ…Ğ„Ñ•µÁ½É…Éä‘¥É•Ñ½Éä™½È•Ù•ÉäÑ•ÍĞ¸(´9•Ù•ÈÁ…Ñ ¹‘¥Ğ¡ÍåÌ¹µ½‘Õ±•Ì¥€½Ù•È„Á…­…”İ¥Ñ „½µÁ¥±••áÑ•¹Í¥½¸°ÍÕ …ÌÑ½­•¹¥é•ÉÍ€€¡	´Ì¤¸((ŒŒ½Ù•É…”()ÁåÑ•ÍĞ€´µ½Ù€µ•…ÍÕÉ•Ì±¥¹”½Ù•É…”½Ù•ÈÍÉŒ½¡…¡¥€°…¹™…¥±Ìİ¡•¸Ñ¡”Ñ½Ñ…°¥Ì‰•±½ÜÑ¡”™±½½È¥¸mÑ½½°¹½Ù•É…”¹É•Á½ÉÑu€¥¸ÁåÁÉ½©•Ğ¹Ñ½µ±€¸)Q¡”Ñ•ÍÑ€©½ˆ¥¸$ÉÕ¹ÌÑ¡”ÍÕ¥Ñ”Ñ¡¥Ìİ…ä½¸1¥¹Õà°…¹Í¼‘½•ÌÑ¡”‰±½­¥¹œÑ•ÍĞÍÑ•À¥¸ÍÉ¥ÁÑÌ½ÁÉ•™±¥¡Ğ¹Áå€¸()Q¡”™±½½È½¹±ä½•ÌÕÀ¸)]¡•¸å½ÕÈ¡…¹”É…¥Í•ÌÑ¡”Ñ½Ñ…°‰ä„Á½¥¹Ğ½Èµ½É”°É…¥Í”™…¥±}Õ¹‘•É€Ñ¼Ñ¡”¹•ÜÑ½Ñ…°°É½Õ¹‘•‘½İ¸°¥¸Ñ¡”Í…µ”ÁÕ±°É•ÅÕ•ÍĞ¸)9•Ù•È±½İ•È¥ĞÑ¼µ…­”„¡…¹”Á…ÍÌ¸)¹•Üµ½‘Õ±”½µ•Ìİ¥Ñ ¥ÑÌ½İ¸Ñ•ÍÑÌ¥¸Ñ¡”Í…µ”ÁÕ±°É•ÅÕ•ÍĞ¸((ŒŒIÕ¹¹¥¹œÑ•ÍÑÌ()‰…Í )ÕØÉÕ¸ÁåÑ•ÍĞ€µÄ€€€€€€€€€€€€€€€€€€€€€€€€€€€€€ŒÑ¡”™Õ±°ÍÕ¥Ñ”)ÕØÉÕ¸ÁåÑ•ÍĞ€µÄÑ•ÍÑÌ½Ñ•ÍÑ}¡•­Á½¥¹ÑÌ¹Áä€€€Œ½¹”™¥±”)¹Á´ÉÕ¸€´µÁÉ•™¥à™É½¹Ñ•¹Ñ•ÍĞ€€€€€€€€€€€€€€€ŒÑ¡”™É½¹Ñ•¹)€()IÕ¸Ñ¡”™Õ±°ÍÕ¥Ñ”‰•™½É”å½ÔÍ…ä„¡…¹”¥Ì‘½¹”°…¹É•Á½ÉĞÑ¡”É•…°½Õ¹ÑÌ¸)‘€´µ½Ù€Ñ¼Í•”½Ù•É…”…¹¡•¬Ñ¡”™±½½È°…Ì$‘½•Ì¸)AÉ•™±¥¡ĞÉÕ¹Ì¥Ğ¥¸½¹”ÁÉ½•ÍÌ°‰•…ÕÍ”„™•ÜÑ•ÍÑÌÑ¡…Ğµ•…ÍÕÉ”Ñ¥µ¥¹œ™…¥°İ¡•¸İ½É­•ÉÌ½µÁ•Ñ”™½ÈÑ¡”AT¸(
