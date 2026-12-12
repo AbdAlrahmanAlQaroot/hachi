@@ -2551,6 +2551,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: never fold an authentication failure into a reconnect spinner, and always end streaming and abort the old stream before recovering a session.
 - Locked by: `frontend/src/lib/data/domains/chat.test.ts` (`promptFailureMessage`) and `tests/test_cli_gateway_command.py::test_serve_opens_no_browser_without_the_open_flag`.
 
+### BB-220: Failed gateway boots retained session lifecycle state
+
+- Symptom: repeated failed registrations and rehydrations accumulated chat locks and lifecycle tokens for sessions that never became live.
+- Root cause: both methods created per-session metadata before booting and did not remove it when boot raised.
+- Fix: failed boots remove only metadata created by that call, and only while the same token and lock remain current and no agent was installed.
+- Avoid: clean up boot state only when the failing operation still owns it and no live agent uses the session.
+- Locked by: `tests/test_gateway_runtime_registration_races.py::test_failed_registration_removes_unpublished_session_state`, `tests/test_gateway_runtime_registration_races.py::test_failed_rehydration_removes_unpublished_session_state`, and `tests/test_gateway_runtime_lifecycle.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
