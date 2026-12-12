@@ -2569,6 +2569,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: keep a draft intact until every attachment is ready or the user removes it.
 - Locked by: `frontend/src/features/conversation/components/composer/ConversationComposer.attachments.test.tsx`.
 
+### BB-222: GET /spend omitted voice usage from the modalities breakdown
+
+- Symptom: `GET /spend` always returned `modalities: {"text": text_cost}` even after `record_voice_usage` recorded voice spend into the daily ledger.
+- Root cause: `record_voice_usage` only incremented the aggregate `daily_spend` total without tagging the ledger by modality, so `_ProvidersMixin.get_spend` had no voice total to surface.
+- Fix: added `daily_spend_by_modality` via `src/hachi/core/sessions/_modality_spend.py`, tagged `"voice"` from `record_voice_usage`, and included `"voice"` in `GET /spend` `modalities` when positive.
+- Avoid: when recording spend for a non-text modality into the daily ledger, tag it in the modality ledger as well so `GET /spend` stays accurate.
+- Locked by: `tests/unit/gateway/test_spend_modality.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
