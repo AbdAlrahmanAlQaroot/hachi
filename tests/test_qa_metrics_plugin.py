@@ -1,1 +1,449 @@
-¨¥yÛhr·šµë-­æ¦}Ó©z¶­Š‰ç¢Ú^®h­µçEj)^vÚ­æ­zËky©Ÿtê^­«b¢yè¶—«š+myÑZŠW¶‡+y«^²ÚÞjgÝ:—«jØ¨žz-¥êæŠÛ^u™É½´}}™ÕÑÕÉ•}|¥µÁ½ÉÐ…¹¹½Ñ…Ñ¥½¹Ì()™É½´Á…Ñ¡±¥ˆ¥µÁ½ÉÐA…Ñ )™É½´ÑåÁ•Ì¥µÁ½ÉÐM¥µÁ±•9…µ•ÍÁ…”()¥µÁ½ÉÐÁåÑ•ÍÐ()™É½´Å„¹µ•ÑÉ¥Ì¹ÁåÑ•ÍÑ}Á±Õ¥¸¥µÁ½ÉÐ€ (€€€E5•ÑÉ¥Í½±±•Ñ½È°(€€€}…Ñ•½Éå}™½É}¥Ñ•´°(€€€}™¥¹…±}Ñ•ÍÑ}ÍÑ…ÑÕÌ°(€€€}±½…‘}µ½‘Õ±•}…Ñ•½É¥•Ì°(€€€}¹•…É•ÍÑ}É…¹¬°(€€€}Á¡…Í•}½ÕÑ½µ”°(€€€}É•‘…Ñ}…ÉÌ°(¤)™É½´Å„¹µ•ÑÉ¥Ì¹Ñ•ÍÑ}…Ñ•½É¥•Ì¥µÁ½ÉÐÑ•ÍÑ}É½ÕÁ}™½É}Á…Ñ …Ì}Ñ•ÍÑ}É½ÕÁ}™½É}Á…Ñ (()‘•˜}É•Á½ÉÐ¡Ý¡•¸èÍÑÈ°½ÕÑ½µ”èÍÑÈ°€¨°Ý…Íá™…¥°èÍÑÈð9½¹”€ô9½¹”¤è(€€€É•Á½ÉÐ€ôM¥µÁ±•9…µ•ÍÁ…”¡Ý¡•¸õÝ¡•¸°½ÕÑ½µ”õ½ÕÑ½µ”°‘ÕÉ…Ñ¥½¸ôÀ¸ÀÄ¤(€€€¥˜Ý…Íá™…¥°¥Ì¹½Ð9½¹”è(€€€€€€€É•Á½ÉÐ¹Ý…Íá™…¥°€ôÝ…Íá™…¥°(€€€É•ÑÕÉ¸É•Á½ÉÐ(()‘•˜Ñ•ÍÑ}¹•…É•ÍÑ}É…¹­}Á•É•¹Ñ¥±•}ÕÍ•Í}‘½Õµ•¹Ñ•‘}É…¹¬ ¤è(€€€…ÍÍ•ÉÐ}¹•…É•ÍÑ}É…¹¬¡lä°€Ä°€Ô°€Ì°€Ýt°€À¸äÔ¤€ôô€ä(€€€…ÍÍ•ÉÐ}¹•…É•ÍÑ}É…¹¬¡lä°€Ä°€Ô°€Ì°€Ýt°€À¸ÔÀ¤€ôô€Ô(€€€…ÍÍ•ÉÐ}¹•…É•ÍÑ}É…¹¬¡mt°€À¸äÔ¤¥Ì9½¹”(()‘•˜Ñ•ÍÑ}¹•…É•ÍÑ}É…¹­}É•©•ÑÍ}¥¹Ù…±¥‘}Á•É•¹Ñ¥±” ¤è(€€€Ý¥Ñ ÁåÑ•ÍÐ¹É…¥Í•Ì¡Y…±Õ•ÉÉ½È°µ…Ñ ô‰Á•É•¹Ñ¥±”ˆ¤è(€€€€€€€}¹•…É•ÍÑ}É…¹¬¡lÅt°€À¤(()‘•˜Ñ•ÍÑ}É•‘…Ñ}…ÉÍ}µ…Í­Í}¥¹±¥¹•}…¹‘}Í•Á…É…Ñ•}Í•É•Ñ}Ù…±Õ•Ì ¤è(€€€…ÍÍ•ÉÐ}É•‘…Ñ}…ÉÌ  ˆµÄˆ°€ˆ´µÑ½­•¸ˆ°€‰…‰ŒÄÈÌˆ°€‰…Á¥}­•äõáåèˆ¤¤€ôôl(€€€€€€€€ˆµÄˆ°(€€€€€€€€ˆ´µÑ½­•¸ˆ°(€€€€€€€€‰mIQtˆ°(€€€€€€€€‰…Á¥}­•äõmIQtˆ°(€€€t(()‘•˜Ñ•ÍÑ}…Ñ•½Éå}ÕÍ•Í}´Ñ}µ…ÁÁ¥¹}Ý¡•¹}¹½}•áÁ±¥¥Ñ}µ…É­•È¡ÑµÁ}Á…Ñ ¤è(€€€¥Ñ•´€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€¥Ñ•É}µ…É­•ÉÌõ±…µ‰‘„èmt°(€€€€€€€Á…Ñ õÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌˆ€¼€‰Ñ•ÍÑ}…Á¤¹Áäˆ°(€€€€¤(€€€…Ñ•½É¥•Ì€ôì‰Ñ•ÍÑÌ½Ñ•ÍÑ}…Á¤¹Áäˆè€‰A$€˜…Ñ•Ý…ä‰ô((€€€…ÍÍ•ÉÐ}…Ñ•½Éå}™½É}¥Ñ•´¡¥Ñ•´°…Ñ•½É¥•Ì°ÑµÁ}Á…Ñ ¤€ôô€‰A$€˜…Ñ•Ý…äˆ(()‘•˜Ñ•ÍÑ}•áÁ±¥¥Ñ}…Ñ•½Éå}µ…É­•É}½Ù•ÉÉ¥‘•Í}´Ñ}µ…ÁÁ¥¹œ¡ÑµÁ}Á…Ñ ¤è(€€€¥Ñ•´€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€¥Ñ•É}µ…É­•ÉÌõ±…µ‰‘„èmM¥µÁ±•9…µ•ÍÁ…”¡¹…µ”ô‰Å…}…Ñ•½Éäˆ°…ÉÌô ‰ÕÍÑ½´µ…Á¤ˆ°¤°­Ý…ÉÌõíô¥t°(€€€€€€€Á…Ñ õÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌˆ€¼€‰Ñ•ÍÑ}…Á¤¹Áäˆ°(€€€€¤(€€€…Ñ•½É¥•Ì€ôì‰Ñ•ÍÑÌ½Ñ•ÍÑ}…Á¤¹Áäˆè€‰A$€˜…Ñ•Ý…ä‰ô((€€€…ÍÍ•ÉÐ}…Ñ•½Éå}™½É}¥Ñ•´¡¥Ñ•´°…Ñ•½É¥•Ì°ÑµÁ}Á…Ñ ¤€ôô€‰ÕÍÑ½´µ…Á¤ˆ(()‘•˜Ñ•ÍÑ}µ¥ÍÍ¥¹}µ½‘Õ±•}±…ÍÍ¥™¥…Ñ¥½¹}¥Í}Õ¹…Ñ•½É¥é•¡ÑµÁ}Á…Ñ ¤è(€€€¥Ñ•´€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€¥Ñ•É}µ…É­•ÉÌõ±…µ‰‘„èmt°(€€€€€€€Á…Ñ õÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌˆ€¼€‰Õ¹¥Ðˆ€¼€‰Ñ•ÍÑ}Õ¹É•Ù¥•Ý•¹Áäˆ°(€€€€¤((€€€…ÍÍ•ÉÐ}…Ñ•½Éå}™½É}¥Ñ•´¡¥Ñ•´°íô°ÑµÁ}Á…Ñ ¤€ôô€‰U¹…Ñ•½É¥é•ˆ(()ÁåÑ•ÍÐ¹µ…É¬¹Á…É…µ•ÑÉ¥é” (€€€€ ‰É•±…Ñ¥Ù•}Á…Ñ ˆ°€‰•áÁ•Ñ•ˆ¤°(€€€l(€€€€€€€€ ‰Ñ•ÍÑÌ½Ñ•ÍÑ}±•…ä¹Áäˆ°€‰•¹•É…°ˆ¤°(€€€€€€€€ ‰Ñ•ÍÑÌ½Õ¹¥Ð½½É”½Ñ•ÍÑ}½¹™¥œ¹Áäˆ°€‰U¹¥Ðˆ¤°(€€€€€€€€ ‰Ñ•ÍÑÌ½¥¹Ñ•É…Ñ¥½¸½Ñ•ÍÑ}…Ñ•Ý…ä¹Áäˆ°€‰%¹Ñ•É…Ñ¥½¸ˆ¤°(€€€€€€€€ ‰Ñ•ÍÑÌ½”É”½Ñ•ÍÑ}±¤¹Áäˆ°€‰•¹•É…°ˆ¤°(€€€t°(¤)‘•˜Ñ•ÍÑ}Ñ•ÍÑ}É½ÕÁ}¥Í}¥¹™•ÉÉ•‘}™É½µ}Ñ•ÍÑ}±…å½ÕÐ¡ÑµÁ}Á…Ñ °É•±…Ñ¥Ù•}Á…Ñ °•áÁ•Ñ•¤è(€€€Á…Ñ €ôÑµÁ}Á…Ñ €¼É•±…Ñ¥Ù•}Á…Ñ ((€€€…ÍÍ•ÉÐ}Ñ•ÍÑ}É½ÕÁ}™½É}Á…Ñ ¡Á…Ñ °ÑµÁ}Á…Ñ ¤€ôô•áÁ•Ñ•(()‘•˜Ñ•ÍÑ}É•Á½ÉÑ}­••ÁÍ}µ½‘Õ±•}…Ñ•½Éå}Í•Á…É…Ñ•}™É½µ}Ñ•ÍÑ}É½ÕÀ¡ÑµÁ}Á…Ñ ¤è(€€€¥Ñ•´€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€¥Ñ•É}µ…É­•ÉÌõ±…µ‰‘„èmt°(€€€€€€€Á…Ñ õÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌˆ€¼€‰Õ¹¥Ðˆ€¼€‰Ñ•ÍÑ}…Á¤¹Áäˆ°(€€€€¤(€€€…Ñ•½É¥•Ì€ôì‰Ñ•ÍÑÌ½Õ¹¥Ð½Ñ•ÍÑ}…Á¤¹Áäˆè€‰A$€˜…Ñ•Ý…ä‰ô((€€€…ÍÍ•ÉÐ}…Ñ•½Éå}™½É}¥Ñ•´¡¥Ñ•´°…Ñ•½É¥•Ì°ÑµÁ}Á…Ñ ¤€ôô€‰A$€˜…Ñ•Ý…äˆ(€€€…ÍÍ•ÉÐ}Ñ•ÍÑ}É½ÕÁ}™½É}Á…Ñ ¡¥Ñ•´¹Á…Ñ °ÑµÁ}Á…Ñ ¤€ôô€‰U¹¥Ðˆ(()‘•˜Ñ•ÍÑ}µ½‘Õ±•}…Ñ•½Éå}±½…‘•É}É•…‘Í}´Ñ}ÍØ¡ÑµÁ}Á…Ñ ¤è(€€€€¡ÑµÁ}Á…Ñ €¼€‰Å„µµ½‘Õ±”µÉ•Ù¥•Ý•¹ÍØˆ¤¹ÝÉ¥Ñ•}Ñ•áÐ (€€€€€€€€‰µ½‘Õ±”±É•Ù¥•Ý•‘}ÁÉ¥µ…Éå}…Ñ•½Éåq¹Ñ•ÍÑÌ½Ñ•ÍÑ}…Á¤¹Áä±A$€˜…Ñ•Ý…åq¸ˆ°(€€€€€€€•¹½‘¥¹œô‰ÕÑ˜´àˆ°(€€€€¤((€€€…ÍÍ•ÉÐ}±½…‘}µ½‘Õ±•}…Ñ•½É¥•Ì¡ÑµÁ}Á…Ñ ¤€ôôì‰Ñ•ÍÑÌ½Ñ•ÍÑ}…Á¤¹Áäˆè€‰A$€˜…Ñ•Ý…ä‰ô(()‘•˜Ñ•ÍÑ}¡•­•‘}¥¹}´Ñ}±…ÍÍ¥™¥…Ñ¥½¹Í}¥¹±Õ‘•}É•Ù¥•Ý•‘}µ½‘Õ±•}‘…Ñ„ ¤è(€€€É•Á½Í¥Ñ½Éå}É½½Ð€ôA…Ñ ¡}}™¥±•}|¤¹É•Í½±Ù” ¤¹Á…É•¹ÑÍlÅt((€€€…Ñ•½É¥•Ì€ô}±½…‘}µ½‘Õ±•}…Ñ•½É¥•Ì¡É•Á½Í¥Ñ½Éå}É½½Ð¤((€€€…ÍÍ•ÉÐ…Ñ•½É¥•Íl‰Ñ•ÍÑÌ½Ñ•ÍÑ}…Ñ¥½¹}…ÁÁÉ½Ù…°¹Áä‰t€ôô€‰I½ÕÑ¥¹œ€˜A•Éµ¥ÍÍ¥½¹Ìˆ(€€€…ÍÍ•ÉÐ±•¸¡…Ñ•½É¥•Ì¤€øô€ÌÈÌ(()‘•˜Ñ•ÍÑ}•Ù•Éå}Ñ•ÍÑ}µ½‘Õ±•}¡…Í}…}É•Ù¥•Ý•‘}…Ñ•½Éä ¤è(€€€É•Á½Í¥Ñ½Éå}É½½Ð€ôA…Ñ ¡}}™¥±•}|¤¹É•Í½±Ù” ¤¹Á…É•¹ÑÍlÅt(€€€…Ñ•½É¥•Ì€ô}±½…‘}µ½‘Õ±•}…Ñ•½É¥•Ì¡É•Á½Í¥Ñ½Éå}É½½Ð¤(€€€Õ¹±…ÍÍ¥™¥•€ôl(€€€€€€€Á…Ñ ¹É•±…Ñ¥Ù•}Ñ¼¡É•Á½Í¥Ñ½Éå}É½½Ð¤¹…Í}Á½Í¥à ¤(€€€€€€€™½ÈÁ…Ñ ¥¸€¡É•Á½Í¥Ñ½Éå}É½½Ð€¼€‰Ñ•ÍÑÌˆ¤¹É±½ˆ ‰Ñ•ÍÑ|¨¹Áäˆ¤(€€€€€€€¥˜…Ñ•½É¥•Ì¹•Ð¡Á…Ñ ¹É•±…Ñ¥Ù•}Ñ¼¡É•Á½Í¥Ñ½Éå}É½½Ð¤¹…Í}Á½Í¥à ¤¤¥¸í9½¹”°€‰U¹…Ñ•½É¥é•‰ô(€€€t((€€€…ÍÍ•ÉÐ¹½ÐÕ¹±…ÍÍ¥™¥•°€ (€€€€€€€€‰‘•… ¹•ÜÑ•ÍÐµ½‘Õ±”Ñ¼Å„µµ½‘Õ±”µÉ•Ù¥•Ý•¹ÍØÝ¥Ñ ¥ÑÌÉ•Ù¥•Ý•µ½‘Õ±”…Ñ•½Éä¸€ˆ(€€€€€€€€‰UÍ”Å…}…Ñ•½Éäµ…É­•ÉÌÑ¼½Ù•ÉÉ¥‘”¥¹‘¥Ù¥‘Õ…°Ñ•ÍÑÌ¸U¹±…ÍÍ¥™¥•µ½‘Õ±•Ìè€ˆ(€€€€€€€€¬€ˆ°€ˆ¹©½¥¸¡Õ¹±…ÍÍ¥™¥•¤(€€€€¤(()‘•˜Ñ•ÍÑ}¹•Ý}Å…}…Ñ•½Éå}¥Í}ÕÍ•‘}Ý¥Ñ¡½ÕÑ}…}‘…Í¡‰½…É‘}É•¥ÍÑÉä¡ÑµÁ}Á…Ñ ¤è(€€€¥Ñ•´€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€¥Ñ•É}µ…É­•ÉÌõ±…µ‰‘„èl(€€€€€€€€€€€M¥µÁ±•9…µ•ÍÁ…”¡¹…µ”ô‰Å…}…Ñ•½Éäˆ°…ÉÌô ‰9•ÜAÉ½‘ÕÐÉ•„ˆ°¤°­Ý…ÉÌõíô¤(€€€€€€€t°(€€€€€€€Á…Ñ õÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌˆ€¼€‰Õ¹¥Ðˆ€¼€‰Ñ•ÍÑ}¹•Ý}ÁÉ½‘ÕÑ}…É•„¹Áäˆ°(€€€€¤((€€€…ÍÍ•ÉÐ}…Ñ•½Éå}™½É}¥Ñ•´¡¥Ñ•´°íô°ÑµÁ}Á…Ñ ¤€ôô€‰9•ÜAÉ½‘ÕÐÉ•„ˆ(()‘•˜Ñ•ÍÑ}Á¡…Í•}½ÕÑ½µ•}É•½¹¥é•Í}á™…¥±}…¹‘}áÁ…ÍÌ ¤è(€€€…ÍÍ•ÉÐ}Á¡…Í•}½ÕÑ½µ”¡}É•Á½ÉÐ ‰…±°ˆ°€‰Í­¥ÁÁ•ˆ°Ý…Íá™…¥°ô‰•áÁ•Ñ•ˆ¤¤€ôô€‰á™…¥±•ˆ(€€€…ÍÍ•ÉÐ}Á¡…Í•}½ÕÑ½µ”¡}É•Á½ÉÐ ‰…±°ˆ°€‰Á…ÍÍ•ˆ°Ý…Íá™…¥°ô‰•áÁ•Ñ•ˆ¤¤€ôô€‰áÁ…ÍÍ•ˆ(()‘•˜Ñ•ÍÑ}™¥¹…±}ÍÑ…ÑÕÍ}ÁÉ¥½É¥Ñ¥é•Í}…±±}™…¥±ÕÉ” ¤è(€€€…ÍÍ•ÉÐ€ (€€€€€€€}™¥¹…±}Ñ•ÍÑ}ÍÑ…ÑÕÌ (€€€€€€€€€€€l(€€€€€€€€€€€€€€€}É•Á½ÉÐ ‰Í•ÑÕÀˆ°€‰Á…ÍÍ•ˆ¤°(€€€€€€€€€€€€€€€}É•Á½ÉÐ ‰…±°ˆ°€‰™…¥±•ˆ¤°(€€€€€€€€€€€€€€€}É•Á½ÉÐ ‰Ñ•…É‘½Ý¸ˆ°€‰™…¥±•ˆ¤°(€€€€€€€€€€€t(€€€€€€€€¤(€€€€€€€€ôô€‰™…¥±•ˆ(€€€€¤(()‘•˜Ñ•ÍÑ}™¥¹…±}ÍÑ…ÑÕÍ}±…ÍÍ¥™¥•Í}Í•ÑÕÁ}…¹‘}Ñ•…É‘½Ý¹}™…¥±ÕÉ•Í}…Í}•ÉÉ½ÉÌ ¤è(€€€…ÍÍ•ÉÐ}™¥¹…±}Ñ•ÍÑ}ÍÑ…ÑÕÌ¡m}É•Á½ÉÐ ‰Í•ÑÕÀˆ°€‰™…¥±•ˆ¥t¤€ôô€‰•ÉÉ½Èˆ(€€€…ÍÍ•ÉÐ€ (€€€€€€€}™¥¹…±}Ñ•ÍÑ}ÍÑ…ÑÕÌ (€€€€€€€€€€€l(€€€€€€€€€€€€€€€}É•Á½ÉÐ ‰Í•ÑÕÀˆ°€‰Á…ÍÍ•ˆ¤°(€€€€€€€€€€€€€€€}É•Á½ÉÐ ‰…±°ˆ°€‰Á…ÍÍ•ˆ¤°(€€€€€€€€€€€€€€€}É•Á½ÉÐ ‰Ñ•…É‘½Ý¸ˆ°€‰™…¥±•ˆ¤°(€€€€€€€€€€€t(€€€€€€€€¤(€€€€€€€€ôô€‰•ÉÉ½Èˆ(€€€€¤(()‘•˜Ñ•ÍÑ}™¥¹…±}ÍÑ…ÑÕÍ}¡…¹‘±•Í}á™…¥±}áÁ…ÍÍ}Í­¥Á}…¹‘}Á…ÍÌ ¤è(€€€…ÍÍ•ÉÐ€ (€€€€€€€}™¥¹…±}Ñ•ÍÑ}ÍÑ…ÑÕÌ¡m}É•Á½ÉÐ ‰Í•ÑÕÀˆ°€‰Á…ÍÍ•ˆ¤°}É•Á½ÉÐ ‰…±°ˆ°€‰Í­¥ÁÁ•ˆ°Ý…Íá™…¥°ô‰àˆ¥t¤(€€€€€€€€ôô€‰á™…¥±•ˆ(€€€€¤(€€€…ÍÍ•ÉÐ€ (€€€€€€€}™¥¹…±}Ñ•ÍÑ}ÍÑ…ÑÕÌ¡m}É•Á½ÉÐ ‰Í•ÑÕÀˆ°€‰Á…ÍÍ•ˆ¤°}É•Á½ÉÐ ‰…±°ˆ°€‰Á…ÍÍ•ˆ°Ý…Íá™…¥°ô‰àˆ¥t¤(€€€€€€€€ôô€‰áÁ…ÍÍ•ˆ(€€€€¤(€€€…ÍÍ•ÉÐ}™¥¹…±}Ñ•ÍÑ}ÍÑ…ÑÕÌ¡m}É•Á½ÉÐ ‰Í•ÑÕÀˆ°€‰Á…ÍÍ•ˆ¤°}É•Á½ÉÐ ‰…±°ˆ°€‰Í­¥ÁÁ•ˆ¥t¤€ôô€‰Í­¥ÁÁ•ˆ(€€€…ÍÍ•ÉÐ}™¥¹…±}Ñ•ÍÑ}ÍÑ…ÑÕÌ¡m}É•Á½ÉÐ ‰Í•ÑÕÀˆ°€‰Á…ÍÍ•ˆ¤°}É•Á½ÉÐ ‰…±°ˆ°€‰Á…ÍÍ•ˆ¥t¤€ôô€‰Á…ÍÍ•ˆ(€€€…ÍÍ•ÉÐ}™¥¹…±}Ñ•ÍÑ}ÍÑ…ÑÕÌ¡m}É•Á½ÉÐ ‰Í•ÑÕÀˆ°€‰Á…ÍÍ•ˆ¥t¤€ôô€‰…¹•±±•ˆ(()‘•˜Ñ•ÍÑ}½±±•Ñ½É}…É•…Ñ•Í}Á¡…Í•}É•Á½ÉÑÍ}…¹‘}É•ÑÉå}…ÑÑ•µÁÑÌ¡ÑµÁ}Á…Ñ °µ½¹­•åÁ…Ñ ¤è(€€€±…ÍÌ…­•MÑ½É”è(€€€€€€€¥¹ÍÑ…¹”€ô9½¹”((€€€€€€€‘•˜}}¥¹¥Ñ}|¡Í•±˜°€©}…ÉÌ¤è(€€€€€€€€€€€Í•±˜¹}‘‰}Á…Ñ €ôÑµÁ}Á…Ñ €¼€‰Å„¹‘ˆˆ(€€€€€€€€€€€Í•±˜¹É•½É‘•€ô9½¹”(€€€€€€€€€€€Í•±˜¹½µÁ±•Ñ•€ô9½¹”(€€€€€€€€€€€Í•±˜¹±½Í•€ô…±Í”(€€€€€€€€€€€…­•MÑ½É”¹¥¹ÍÑ…¹”€ôÍ•±˜((€€€€€€€‘•˜É•½É‘}ÉÕ¸¡Í•±˜°ÉÕ¸¤è(€€€€€€€€€€€Í•±˜¹É•½É‘•€ôÉÕ¸((€€€€€€€‘•˜½µÁ±•Ñ•}ÉÕ¸¡Í•±˜°ÉÕ¹}¥°€¨©­Ý…ÉÌ¤è(€€€€€€€€€€€Í•±˜¹½µÁ±•Ñ•€ô€¡ÉÕ¹}¥°­Ý…ÉÌ¤((€€€€€€€‘•˜±½Í”¡Í•±˜¤è(€€€€€€€€€€€Í•±˜¹±½Í•€ôQÉÕ”((€€€¥µÁ½ÉÐÅ„¹µ•ÑÉ¥Ì¹ÁåÑ•ÍÑ}Á±Õ¥¸…ÌÁ±Õ¥¹}µ½‘Õ±”((€€€µ½¹­•åÁ…Ñ ¹Í•Ñ…ÑÑÈ¡Á±Õ¥¹}µ½‘Õ±”°€‰EIÕ¹MÑ½É”ˆ°…­•MÑ½É”¤((€€€•¹•É…Ñ•‘}É•Á½ÉÑÌ€ômt((€€€‘•˜™…­•}•¹•É…Ñ•}É•Á½ÉÐ¡ÉÕ¹}¥°€¨©­Ý…ÉÌ¤è(€€€€€€€•¹•É…Ñ•‘}É•Á½ÉÑÌ¹…ÁÁ•¹ ¡ÉÕ¹}¥°­Ý…ÉÌ¤¤(€€€€€€€É•ÑÕÉ¸ÑµÁ}Á…Ñ €¼€‰É•Á½ÉÑÌˆ€¼€‰Í…µÁ±”¹¡Ñµ°ˆ((€€€µ½¹­•åÁ…Ñ ¹Í•Ñ…ÑÑÈ (€€€€€€€Á±Õ¥¹}µ½‘Õ±”°(€€€€€€€€‰•¹•É…Ñ•}Å…}É•Á½ÉÐˆ°(€€€€€€€™…­•}•¹•É…Ñ•}É•Á½ÉÐ°(€€€€¤(€€€½¹™¥œ€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€É½½ÑÁ…Ñ õÑµÁ}Á…Ñ °(€€€€€€€½ÁÑ¥½¸õM¥µÁ±•9…µ•ÍÁ…”¡½±±•Ñ½¹±äõ…±Í”°¹ÕµÁÉ½•ÍÍ•Ìõ9½¹”°Å…}µ•ÑÉ¥ÌõQÉÕ”¤°(€€€€€€€¥¹Ù½…Ñ¥½¹}Á…É…µÌõM¥µÁ±•9…µ•ÍÁ…”¡…ÉÌô ˆµÄˆ°¤¤°(€€€€€€€¥¹¥Á…Ñ õ9½¹”°(€€€€€€€Á±Õ¥¹µ…¹…•ÈõM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€€€€€±¥ÍÑ}¹…µ•}Á±Õ¥¸õ±…µ‰‘„èmt°(€€€€€€€€€€€•Ñ}Á±Õ¥¸õ±…µ‰‘„}¹…µ”è9½¹”°(€€€€€€€€¤°(€€€€¤(€€€½±±•Ñ½È€ôE5•ÑÉ¥Í½±±•Ñ½È¡½¹™¥œ¤(€€€½±±•Ñ½È¹¥Ð€ôì‰‰É…¹ ˆè€‰Ñ•ÍÐˆ°€‰½µµ¥Ñ}Í¡„ˆè€‰…‰Œˆ°€‰¥Ñ}‘¥ÉÑäˆè…±Í•ô(€€€½±±•Ñ½È¹ÁåÑ•ÍÑ}Í•ÍÍ¥½¹ÍÑ…ÉÐ¡M¥µÁ±•9…µ•ÍÁ…” ¤¤(€€€…ÍÍ•ÉÐ½±±•Ñ½È¹ÍÑ½É”¥Ì¹½Ð9½¹”((€€€¥Ñ•´€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€¹½‘•¥ô‰Ñ•ÍÑÌ½Ñ•ÍÑ}Í…µÁ±”¹ÁäèéÑ•ÍÑ}½¹”ˆ°(€€€€€€€¹…µ”ô‰Ñ•ÍÑ}½¹”ˆ°(€€€€€€€Á…Ñ õÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌˆ€¼€‰Ñ•ÍÑ}Í…µÁ±”¹Áäˆ°(€€€€€€€¥Ñ•É}µ…É­•ÉÌõ±…µ‰‘„èmt°(€€€€¤(€€€½±±•Ñ½È¹¥Ñ•µÌ€ôí¥Ñ•´¹¹½‘•¥è¥Ñ•µô(€€€½±±•Ñ½È¹ÁåÑ•ÍÑ}ÉÕ¹Ñ•ÍÑ}±½É•Á½ÉÐ (€€€€€€€M¥µÁ±•9…µ•ÍÁ…” (€€€€€€€€€€€¹½‘•¥õ¥Ñ•´¹¹½‘•¥°(€€€€€€€€€€€Ý¡•¸ô‰Í•ÑÕÀˆ°(€€€€€€€€€€€½ÕÑ½µ”ô‰Á…ÍÍ•ˆ°(€€€€€€€€€€€‘ÕÉ…Ñ¥½¸ôÀ¸ÀÀÄ°(€€€€€€€€€€€Í•Ñ¥½¹Ìõmt°(€€€€€€€€¤(€€€€¤(€€€½±±•Ñ½È¹ÁåÑ•ÍÑ}ÉÕ¹Ñ•ÍÑ}±½É•Á½ÉÐ (€€€€€€€M¥µÁ±•9…µ•ÍÁ…” (€€€€€€€€€€€¹½‘•¥õ¥Ñ•´¹¹½‘•¥°(€€€€€€€€€€€Ý¡•¸ô‰…±°ˆ°(€€€€€€€€€€€½ÕÑ½µ”ô‰™…¥±•ˆ°(€€€€€€€€€€€‘ÕÉ…Ñ¥½¸ôÀ¸ÀÀÈ°(€€€€€€€€€€€Í•Ñ¥½¹Ìõmt°(€€€€€€€€€€€±½¹É•ÁÉÑ•áÐô‰…ÍÍ•ÉÑ¥½¸ˆ°(€€€€€€€€¤(€€€€¤(€€€½±±•Ñ½È¹ÁåÑ•ÍÑ}ÉÕ¹Ñ•ÍÑ}±½É•Á½ÉÐ (€€€€€€€M¥µÁ±•9…µ•ÍÁ…” (€€€€€€€€€€€¹½‘•¥õ¥Ñ•´¹¹½‘•¥°(€€€€€€€€€€€Ý¡•¸ô‰Ñ•…É‘½Ý¸ˆ°(€€€€€€€€€€€½ÕÑ½µ”ô‰Á…ÍÍ•ˆ°(€€€€€€€€€€€‘ÕÉ…Ñ¥½¸ôÀ¸ÀÀÄ°(€€€€€€€€€€€Í•Ñ¥½¹Ìõmt°(€€€€€€€€¤(€€€€¤(€€€½±±•Ñ½È¹ÁåÑ•ÍÑ}Í•ÍÍ¥½¹™¥¹¥Í ¡M¥µÁ±•9…µ•ÍÁ…”¡¥Ñ•µÌõm¥Ñ•µt¤°€Ä¤((€€€…ÍÍ•ÉÐ½±±•Ñ½È¹ÍÑ½É”¥Ì9½¹”(€€€…ÍÍ•ÉÐ…­•MÑ½É”¹¥¹ÍÑ…¹”¥Ì¹½Ð9½¹”(€€€…ÍÍ•ÉÐ…­•MÑ½É”¹¥¹ÍÑ…¹”¹±½Í•¥ÌQÉÕ”(€€€…ÍÍ•ÉÐ…­•MÑ½É”¹¥¹ÍÑ…¹”¹É•½É‘•‘l‰Í½ÕÉ”‰t€ôô€‰ÁåÑ•ÍÐˆ(€€€ÉÕ¹}¥°½µÁ±•Ñ•€ô…­•MÑ½É”¹¥¹ÍÑ…¹”¹½µÁ±•Ñ•(€€€…ÍÍ•ÉÐÉÕ¹}¥€ôô½±±•Ñ½È¹ÉÕ¹}¥(€€€…ÍÍ•ÉÐ½µÁ±•Ñ•‘l‰Ñ½Ñ…°‰t€ôô€Ä(€€€…ÍÍ•ÉÐ½µÁ±•Ñ•‘l‰™…¥±•‰t€ôô€Ä(€€€…ÍÍ•ÉÐ½µÁ±•Ñ•‘l‰•ÉÉ½ÉÌ‰t€ôô€À(€€€…ÍÍ•ÉÐ±•¸¡½µÁ±•Ñ•‘l‰Ñ•ÍÑ}É•ÍÕ±ÑÌ‰t¤€ôô€Ä(€€€…ÍÍ•ÉÐ½µÁ±•Ñ•‘l‰Ñ•ÍÑ}É•ÍÕ±ÑÌ‰ulÁul‰‘ÕÉ…Ñ¥½¹}µÌ‰t€ôôÁåÑ•ÍÐ¹…ÁÁÉ½à Ð¸À¤(€€€…ÍÍ•ÉÐ±•¸¡½µÁ±•Ñ•‘l‰Á¡…Í•}É•ÍÕ±ÑÌ‰t¤€ôô€Ì(€€€…ÍÍ•ÉÐ½µÁ±•Ñ•‘l‰ÍÕµµ…Éä‰ul‰•á•ÕÑ•‰t€ôô€Ä((€€€…ÍÍ•ÉÐ±•¸¡•¹•É…Ñ•‘}É•Á½ÉÑÌ¤€ôô€Ä(€€€É•Á½ÉÑ}ÉÕ¹}¥°É•Á½ÉÑ}­Ý…ÉÌ€ô•¹•É…Ñ•‘}É•Á½ÉÑÍlÁt(€€€…ÍÍ•ÉÐÉ•Á½ÉÑ}ÉÕ¹}¥€ôô½±±•Ñ½È¹ÉÕ¹}¥(€€€…ÍÍ•ÉÐÉ•Á½ÉÑ}­Ý…ÉÍl‰É•Á½ÉÑ}ÑåÁ”‰t€ôô€‰Õ±±}Eˆ(€€€…ÍÍ•ÉÐÉ•Á½ÉÑ}­Ý…ÉÍl‰½ÕÑÁÕÑ}‘¥È‰t€ôôÑµÁ}Á…Ñ €¼€‰É•Á½ÉÑÌˆ(€€€…ÍÍ•ÉÐÉ•Á½ÉÑ}­Ý…ÉÍl‰ÍÑ½É”‰t¥Ì…­•MÑ½É”¹¥¹ÍÑ…¹”(()‘•˜Ñ•ÍÑ}½±±•Ñ½É}É•½É‘Í}Ý…É¹¥¹}•Ù•¹Ñ}Ý¥Ñ¡}Í½ÕÉ•}…¹‘}Á¡…Í”¡ÑµÁ}Á…Ñ ¤è(€€€½±±•Ñ½È€ôE5•ÑÉ¥Í½±±•Ñ½È¡M¥µÁ±•9…µ•ÍÁ…”¡É½½ÑÁ…Ñ õÑµÁ}Á…Ñ ¤¤(€€€Ý…É¹¥¹}µ•ÍÍ…”€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€µ•ÍÍ…”õ•ÁÉ•…Ñ¥½¹]…É¹¥¹œ ‰•…É±äÝ…É¹¥¹œˆ¤°(€€€€€€€…Ñ•½Éäõ•ÁÉ•…Ñ¥½¹]…É¹¥¹œ°(€€€€€€€™¥±•¹…µ”ô‰Ñ•ÍÑÌ½½¹™Ñ•ÍÐ¹Áäˆ°(€€€€€€€±¥¹•¹¼ôÄÈ°(€€€€¤(€€€½±±•Ñ½È¹ÁåÑ•ÍÑ}Ý…É¹¥¹}É•½É‘•¡Ý…É¹¥¹}µ•ÍÍ…”°€‰½¹™¥œˆ°9½¹”°9½¹”¤((€€€…ÍÍ•ÉÐ±•¸¡½±±•Ñ½È¹Ý…É¹¥¹Ì¤€ôô€Ä(€€€…ÍÍ•ÉÐ½±±•Ñ½È¹Ý…É¹¥¹ÍlÁt€ôôì(€€€€€€€€‰…Ñ•½Éäˆè€‰•ÁÉ•…Ñ¥½¹]…É¹¥¹œˆ°(€€€€€€€€‰µ•ÍÍ…”ˆè€‰•…É±äÝ…É¹¥¹œˆ°(€€€€€€€€‰™¥±•¹…µ”ˆè€‰Ñ•ÍÑÌ½½¹™Ñ•ÍÐ¹Áäˆ°(€€€€€€€€‰±¥¹•¹¼ˆè€ÄÈ°(€€€€€€€€‰Ñ•ÍÑ}¥ˆè9½¹”°(€€€€€€€€‰µ•Ñ…‘…Ñ„ˆèì‰Ý¡•¸ˆè€‰½¹™¥œ‰ô°(€€€ô(()‘•˜Ñ•ÍÑ}ÁåÑ•ÍÑ}½¹™¥ÕÉ•}É•¥ÍÑ•ÉÍ}½±±•Ñ½É}Ý¡•¹}•¹…‰±•¡µ½¹­•åÁ…Ñ ¤è(€€€¥µÁ½ÉÐÅ„¹µ•ÑÉ¥Ì¹ÁåÑ•ÍÑ}Á±Õ¥¸…ÌÁ±Õ¥¹}µ½‘Õ±”((€€€µ½¹­•åÁ…Ñ ¹Í•Ñ…ÑÑÈ¡Á±Õ¥¹}µ½‘Õ±”°€‰}=11Q=Hˆ°9½¹”¤(€€€É•¥ÍÑ•É•€ômt(€€€½¹™¥œ€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€½ÁÑ¥½¸õM¥µÁ±•9…µ•ÍÁ…”¡Å…}µ•ÑÉ¥ÌõQÉÕ”°¹½}Å…}É•Á½ÉÐõ…±Í”¤°(€€€€€€€Á±Õ¥¹µ…¹…•ÈõM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€€€€€•Ñ}Á±Õ¥¸õ±…µ‰‘„}¹…µ”è9½¹”°(€€€€€€€€€€€É•¥ÍÑ•Èõ±…µ‰‘„Á±Õ¥¸°}¹…µ”èÉ•¥ÍÑ•É•¹…ÁÁ•¹¡Á±Õ¥¸¤°(€€€€€€€€¤°(€€€€€€€É½½ÑÁ…Ñ õ}}¥µÁ½ÉÑ}| ‰Á…Ñ¡±¥ˆˆ¤¹A…Ñ  ˆ¸ˆ¤°(€€€€¤(€€€Á±Õ¥¹}µ½‘Õ±”¹ÁåÑ•ÍÑ}½¹™¥ÕÉ”¡½¹™¥œ¤(€€€…ÍÍ•ÉÐ±•¸¡É•¥ÍÑ•É•¤€ôô€Ä(€€€…ÍÍ•ÉÐÁ±Õ¥¹}µ½‘Õ±”¹}=11Q=H¥ÌÉ•¥ÍÑ•É•‘lÁt(()‘•˜Ñ•ÍÑ}ÁåÑ•ÍÑ}½¹™¥ÕÉ•}‘½•Í}¹½Ñ}É•¥ÍÑ•É}½±±•Ñ½É}‰å}‘•™…Õ±Ð¡µ½¹­•åÁ…Ñ ¤è(€€€€ˆˆ‰Á±…¥¸ÁåÑ•ÍÐÉÕ¸µÕÍÐÝÉ¥Ñ”¹½Ñ¡¥¹œèÉ•Á½ÉÑ¥¹œ¥Ì½ÁÐµ¥¸¸ˆˆˆ(€€€¥µÁ½ÉÐÅ„¹µ•ÑÉ¥Ì¹ÁåÑ•ÍÑ}Á±Õ¥¸…ÌÁ±Õ¥¹}µ½‘Õ±”((€€€µ½¹­•åÁ…Ñ ¹Í•Ñ…ÑÑÈ¡Á±Õ¥¹}µ½‘Õ±”°€‰}=11Q=Hˆ°9½¹”¤(€€€µ½¹­•åÁ…Ñ ¹‘•±•¹Ø ‰!!%}E}5QI%Lˆ°É…¥Í¥¹œõ…±Í”¤(€€€½¹™¥œ€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€½ÁÑ¥½¸õM¥µÁ±•9…µ•ÍÁ…”¡Å…}µ•ÑÉ¥Ìõ…±Í”°¹½}Å…}É•Á½ÉÐõ…±Í”¤°(€€€€€€€Á±Õ¥¹µ…¹…•ÈõM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€€€€€•Ñ}Á±Õ¥¸õ±…µ‰‘„}¹…µ”è9½¹”°(€€€€€€€€€€€É•¥ÍÑ•Èõ±…µ‰‘„€©}…ÉÌè€¡|™½È|¥¸€ ¤¤¹Ñ¡É½Ü (€€€€€€€€€€€€€€€ÍÍ•ÉÑ¥½¹ÉÉ½È ‰½±±•Ñ½ÈµÕÍÐ¹½Ð‰”É•¥ÍÑ•É•‰ä‘•™…Õ±Ðˆ¤(€€€€€€€€€€€€¤°(€€€€€€€€¤°(€€€€€€€É½½ÑÁ…Ñ õ}}¥µÁ½ÉÑ}| ‰Á…Ñ¡±¥ˆˆ¤¹A…Ñ  ˆ¸ˆ¤°(€€€€¤(€€€Á±Õ¥¹}µ½‘Õ±”¹ÁåÑ•ÍÑ}½¹™¥ÕÉ”¡½¹™¥œ¤(€€€…ÍÍ•ÉÐÁ±Õ¥¹}µ½‘Õ±”¹}=11Q=H¥Ì9½¹”(()‘•˜Ñ•ÍÑ}ÁåÑ•ÍÑ}½¹™¥ÕÉ•}É•ÍÁ•ÑÍ}¹½}Å…}É•Á½ÉÐ¡µ½¹­•åÁ…Ñ ¤è(€€€¥µÁ½ÉÐÅ„¹µ•ÑÉ¥Ì¹ÁåÑ•ÍÑ}Á±Õ¥¸…ÌÁ±Õ¥¹}µ½‘Õ±”((€€€µ½¹­•åÁ…Ñ ¹Í•Ñ…ÑÑÈ¡Á±Õ¥¹}µ½‘Õ±”°€‰}=11Q=Hˆ°9½¹”¤(€€€½¹™¥œ€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€½ÁÑ¥½¸õM¥µÁ±•9…µ•ÍÁ…”¡Å…}µ•ÑÉ¥Ìõ…±Í”°¹½}Å…}É•Á½ÉÐõQÉÕ”¤°(€€€€€€€Á±Õ¥¹µ…¹…•ÈõM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€€€€€•Ñ}Á±Õ¥¸õ±…µ‰‘„}¹…µ”è9½¹”°(€€€€€€€€€€€É•¥ÍÑ•Èõ±…µ‰‘„€©}…ÉÌè€¡|™½È|¥¸€ ¤¤¹Ñ¡É½Ü (€€€€€€€€€€€€€€€ÍÍ•ÉÑ¥½¹ÉÉ½È ‰½±±•Ñ½ÈµÕÍÐ¹½Ð‰”É•¥ÍÑ•É•ˆ¤(€€€€€€€€€€€€¤°(€€€€€€€€¤°(€€€€¤(€€€Á±Õ¥¹}µ½‘Õ±”¹ÁåÑ•ÍÑ}½¹™¥ÕÉ”¡½¹™¥œ¤(€€€…ÍÍ•ÉÐÁ±Õ¥¹}µ½‘Õ±”¹}=11Q=H¥Ì9½¹”(()‘•˜Ñ•ÍÑ}á‘¥ÍÑ}Ý½É­•É}‘½•Í}¹½Ñ}½Á•¹}µ•ÑÉ¥Í}ÍÑ½É”¡ÑµÁ}Á…Ñ ¤è(€€€€ŒEµ•ÑÉ¥ÌµÕÍÐ‰”•¹…‰±•™½ÈÑ¡”á‘¥ÍÐµÝ½É­•È‰É…¹ Ñ¼‰”É•…¡•ì(€€€€Œ½Ñ¡•ÉÝ¥Í”Ñ¡”½ÁÐµ¥¸…Ñ”Í¡½ÉÐµ¥ÉÕ¥ÑÌ™¥ÉÍÐ¸(€€€½¹™¥œ€ôM¥µÁ±•9…µ•ÍÁ…” (€€€€€€€É½½ÑÁ…Ñ õÑµÁ}Á…Ñ °(€€€€€€€Ý½É­•É¥¹ÁÕÐõì‰Ý½É­•É¥ˆè€‰ÜÀ‰ô°(€€€€€€€½ÁÑ¥½¸õM¥µÁ±•9…µ•ÍÁ…”¡¹½}Å…}É•Á½ÉÐõ…±Í”°½±±•Ñ½¹±äõ…±Í”°Å…}µ•ÑÉ¥ÌõQÉÕ”¤°(€€€€¤(€€€½±±•Ñ½È€ôE5•ÑÉ¥Í½±±•Ñ½È¡½¹™¥œ¤(€€€½±±•Ñ½È¹ÁåÑ•ÍÑ}Í•ÍÍ¥½¹ÍÑ…ÉÐ¡M¥µÁ±•9…µ•ÍÁ…” ¤¤(€€€…ÍÍ•ÉÐ½±±•Ñ½È¹ÍÑ½É”¥Ì9½¹”(€€€…ÍÍ•ÉÐ½±±•Ñ½È¹‘¥Í…‰±•‘}É•…Í½¸€ôô€‰á‘¥ÍÐÝ½É­•Èì½¹ÑÉ½±±•È½Ý¹ÌEµ•ÑÉ¥Ìˆ(()‘•˜Ñ•ÍÑ}á‘¥ÍÑ}Í•ÑÕÁ¹½‘•Í}É•½É‘Í}É•Í½±Ù•‘}Ý½É­•É}½Õ¹Ð¡ÑµÁ}Á…Ñ ¤è(€€€½±±•Ñ½È€ôE5•ÑÉ¥Í½±±•Ñ½È¡M¥µÁ±•9…µ•ÍÁ…”¡É½½ÑÁ…Ñ õÑµÁ}Á…Ñ ¤¤(€€€½±±•Ñ½È¹ÁåÑ•ÍÑ}á‘¥ÍÑ}Í•ÑÕÁ¹½‘•Ì¡M¥µÁ±•9…µ•ÍÁ…” ¤°m½‰©•Ð ¤°½‰©•Ð ¤°½‰©•Ð ¤°½‰©•Ð ¥t¤(€€€…ÍÍ•ÉÐ½±±•Ñ½È¹Ý½É­•É}½Õ¹Ð€ôô€Ð(€€€…ÍÍ•ÉÐ½±±•Ñ½È¹…Ñ¥Ù•}Ý½É­•ÉÌ€ôô€Ð(()‘•˜Ñ•ÍÑ}ÁÉ½É•ÍÍ}½Õ¹ÑÍ}Ñ•ÍÑÍ}½¹•}…¹‘}ÑÉ…­Í}™¥±•}½µÁ±•Ñ¥½¸¡ÑµÁ}Á…Ñ ¤è(€€€½±±•Ñ½È€ôE5•ÑÉ¥Í½±±•Ñ½È¡M¥µÁ±•9…µ•ÍÁ…”¡É½½ÑÁ…Ñ õÑµÁ}Á…Ñ ¤¤(€€€¥Ñ•µ}„€ôM¥µÁ±•9…µ•ÍÁ…”¡¹½‘•¥ô‰Ñ•ÍÑÌ½Ñ•ÍÑ}„¹ÁäèéÑ•ÍÑ}„ˆ°Á…Ñ õÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌ½Ñ•ÍÑ}„¹Áäˆ¤(€€€¥Ñ•µ}ˆ€ôM¥µÁ±•9…µ•ÍÁ…”¡¹½‘•¥ô‰Ñ•ÍÑÌ½Ñ•ÍÑ}„¹ÁäèéÑ•ÍÑ}ˆˆ°Á…Ñ õÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌ½Ñ•ÍÑ}„¹Áäˆ¤(€€€¥Ñ•µ}Œ€ôM¥µÁ±•9…µ•ÍÁ…”¡¹½‘•¥ô‰Ñ•ÍÑÌ½Ñ•ÍÑ}ˆ¹ÁäèéÑ•ÍÑ}Œˆ°Á…Ñ õÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌ½Ñ•ÍÑ}ˆ¹Áäˆ¤(€€€½±±•Ñ½È¹¥Ñ•µÌ€ôí¥Ñ•´¹¹½‘•¥è¥Ñ•´™½È¥Ñ•´¥¸€¡¥Ñ•µ}„°¥Ñ•µ}ˆ°¥Ñ•µ}Œ¥ô(€€€½±±•Ñ½È¹}™¥±•}¹½‘•¥‘Ì€ôì(€€€€€€€ÍÑÈ¡ÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌ½Ñ•ÍÑ}„¹Áäˆ¤èí¥Ñ•µ}„¹¹½‘•¥°¥Ñ•µ}ˆ¹¹½‘•¥‘ô°(€€€€€€€ÍÑÈ¡ÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌ½Ñ•ÍÑ}ˆ¹Áäˆ¤èí¥Ñ•µ}Œ¹¹½‘•¥‘ô°(€€€ô(€€€™½È¥Ñ•´°½ÕÑ½µ”¥¸€ ¡¥Ñ•µ}„°€‰Á…ÍÍ•ˆ¤°€¡¥Ñ•µ}ˆ°€‰™…¥±•ˆ¤¤è(€€€€€€€Á¡…Í•Ì€ô€  ‰Í•ÑÕÀˆ°€‰Á…ÍÍ•ˆ¤°€ ‰…±°ˆ°½ÕÑ½µ”¤°€ ‰Ñ•…É‘½Ý¸ˆ°€‰Á…ÍÍ•ˆ¤¤(€€€€€€€™½ÈÁ¡…Í”°Á¡…Í•}½ÕÑ½µ”¥¸Á¡…Í•Ìè(€€€€€€€€€€€½±±•Ñ½È¹ÁåÑ•ÍÑ}ÉÕ¹Ñ•ÍÑ}±½É•Á½ÉÐ (€€€€€€€€€€€€€€€M¥µÁ±•9…µ•ÍÁ…” (€€€€€€€€€€€€€€€€€€€¹½‘•¥õ¥Ñ•´¹¹½‘•¥°(€€€€€€€€€€€€€€€€€€€Ý¡•¸õÁ¡…Í”°(€€€€€€€€€€€€€€€€€€€½ÕÑ½µ”õÁ¡…Í•}½ÕÑ½µ”°(€€€€€€€€€€€€€€€€€€€‘ÕÉ…Ñ¥½¸ôÀ¸ÀÀÄ°(€€€€€€€€€€€€€€€€€€€Í•Ñ¥½¹Ìõmt°(€€€€€€€€€€€€€€€€€€€±½¹É•ÁÉÑ•áÐô ‰™…¥±ÕÉ”ˆ¥˜Á¡…Í•}½ÕÑ½µ”€ôô€‰™…¥±•ˆ•±Í”€ˆˆ¤°(€€€€€€€€€€€€€€€€¤(€€€€€€€€€€€€¤(€€€½Õ¹ÑÌ€ô½±±•Ñ½È¹}ÁÉ½É•ÍÍ}½Õ¹ÑÌ ¤(€€€…ÍÍ•ÉÐ½Õ¹ÑÍlèÝt€ôô€ Ä°€È°€È°€Ì°€Ä°€Ä°€À¤(()‘•˜Ñ•ÍÑ}á‘¥ÍÑ}½¹ÑÉ½±±•É}É••¥Ù•Í}½±±•Ñ•‘}¹½‘•}¥‘Ì¡ÑµÁ}Á…Ñ ¤è(€€€½±±•Ñ½È€ôE5•ÑÉ¥Í½±±•Ñ½È¡M¥µÁ±•9…µ•ÍÁ…”¡É½½ÑÁ…Ñ õÑµÁ}Á…Ñ ¤¤((€€€±…ÍÌ…­•MÑ½É”è(€€€€€€€Á…ÍÌ((€€€½±±•Ñ½È¹ÍÑ½É”€ô…­•MÑ½É” ¤(€€€½±±•Ñ½È¹}á‘¥ÍÑ}µ½‘”€ôQÉÕ”(€€€½±±•Ñ½È¹ÁåÑ•ÍÑ}á‘¥ÍÑ}¹½‘•}½±±•Ñ¥½¹}™¥¹¥Í¡• (€€€€€€€M¥µÁ±•9…µ•ÍÁ…” ¤°(€€€€€€€l‰Ñ•ÍÑÌ½Ñ•ÍÑ}Á…É…±±•°¹ÁäèéÑ•ÍÑ}½¹”ˆ°€‰Ñ•ÍÑÌ½Ñ•ÍÑ}Á…É…±±•°¹ÁäèéÑ•ÍÑ}ÑÝ¼‰t°(€€€€¤(€€€½±±•Ñ½È¹ÁåÑ•ÍÑ}á‘¥ÍÑ}¹½‘•}½±±•Ñ¥½¹}™¥¹¥Í¡• (€€€€€€€M¥µÁ±•9…µ•ÍÁ…” ¤°(€€€€€€€l‰Ñ•ÍÑÌ½Ñ•ÍÑ}½Ñ¡•È¹ÁäèéÑ•ÍÑ}Ñ¡É•”‰t°(€€€€¤((€€€…ÍÍ•ÉÐÍ•Ð¡½±±•Ñ½È¹¥Ñ•µÌ¤€ôôì(€€€€€€€€‰Ñ•ÍÑÌ½Ñ•ÍÑ}Á…É…±±•°¹ÁäèéÑ•ÍÑ}½¹”ˆ°(€€€€€€€€‰Ñ•ÍÑÌ½Ñ•ÍÑ}Á…É…±±•°¹ÁäèéÑ•ÍÑ}ÑÝ¼ˆ°(€€€€€€€€‰Ñ•ÍÑÌ½Ñ•ÍÑ}½Ñ¡•È¹ÁäèéÑ•ÍÑ}Ñ¡É•”ˆ°(€€€ô(€€€…ÍÍ•ÉÐ±•¸¡½±±•Ñ½È¹}™¥±•}¹½‘•¥‘ÍmÍÑÈ¡ÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌ½Ñ•ÍÑ}Á…É…±±•°¹Áäˆ¥t¤€ôô€È(€€€…ÍÍ•ÉÐ±•¸¡½±±•Ñ½È¹}™¥±•}¹½‘•¥‘ÍmÍÑÈ¡ÑµÁ}Á…Ñ €¼€‰Ñ•ÍÑÌ½Ñ•ÍÑ}½Ñ¡•È¹Áäˆ¥t¤€ôô€Ä(
+from __future__ import annotations
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from qa.metrics.pytest_plugin import (
+    QAMetricsCollector,
+    _category_for_item,
+    _final_test_status,
+    _load_module_categories,
+    _nearest_rank,
+    _phase_outcome,
+    _redact_args,
+)
+from qa.metrics.test_categories import test_group_for_path as _test_group_for_path
+
+
+def _report(when: str, outcome: str, *, wasxfail: str | None = None):
+    report = SimpleNamespace(when=when, outcome=outcome, duration=0.01)
+    if wasxfail is not None:
+        report.wasxfail = wasxfail
+    return report
+
+
+def test_nearest_rank_percentile_uses_documented_rank():
+    assert _nearest_rank([9, 1, 5, 3, 7], 0.95) == 9
+    assert _nearest_rank([9, 1, 5, 3, 7], 0.50) == 5
+    assert _nearest_rank([], 0.95) is None
+
+
+def test_nearest_rank_rejects_invalid_percentile():
+    with pytest.raises(ValueError, match="percentile"):
+        _nearest_rank([1], 0)
+
+
+def test_redact_args_masks_inline_and_separate_secret_values():
+    assert _redact_args(("-q", "--token", "abc123", "api_key=xyz")) == [
+        "-q",
+        "--token",
+        "[REDACTED]",
+        "api_key=[REDACTED]",
+    ]
+
+
+def test_category_uses_m4_mapping_when_no_explicit_marker(tmp_path):
+    item = SimpleNamespace(
+        iter_markers=lambda: [],
+        path=tmp_path / "tests" / "test_api.py",
+    )
+    categories = {"tests/test_api.py": "API & Gateway"}
+
+    assert _category_for_item(item, categories, tmp_path) == "API & Gateway"
+
+
+def test_explicit_category_marker_overrides_m4_mapping(tmp_path):
+    item = SimpleNamespace(
+        iter_markers=lambda: [SimpleNamespace(name="qa_category", args=("custom-api",), kwargs={})],
+        path=tmp_path / "tests" / "test_api.py",
+    )
+    categories = {"tests/test_api.py": "API & Gateway"}
+
+    assert _category_for_item(item, categories, tmp_path) == "custom-api"
+
+
+def test_missing_module_classification_is_uncategorized(tmp_path):
+    item = SimpleNamespace(
+        iter_markers=lambda: [],
+        path=tmp_path / "tests" / "unit" / "test_unreviewed.py",
+    )
+
+    assert _category_for_item(item, {}, tmp_path) == "Uncategorized"
+
+
+@pytest.mark.parametrize(
+    ("relative_path", "expected"),
+    [
+        ("tests/test_legacy.py", "General"),
+        ("tests/unit/core/test_config.py", "Unit"),
+        ("tests/integration/test_gateway.py", "Integration"),
+        ("tests/e2e/test_cli.py", "General"),
+    ],
+)
+def test_test_group_is_inferred_from_test_layout(tmp_path, relative_path, expected):
+    path = tmp_path / relative_path
+
+    assert _test_group_for_path(path, tmp_path) == expected
+
+
+def test_report_keeps_module_category_separate_from_test_group(tmp_path):
+    item = SimpleNamespace(
+        iter_markers=lambda: [],
+        path=tmp_path / "tests" / "unit" / "test_api.py",
+    )
+    categories = {"tests/unit/test_api.py": "API & Gateway"}
+
+    assert _category_for_item(item, categories, tmp_path) == "API & Gateway"
+    assert _test_group_for_path(item.path, tmp_path) == "Unit"
+
+
+def test_module_category_loader_reads_m4_csv(tmp_path):
+    (tmp_path / "qa-module-reviewed.csv").write_text(
+        "module,reviewed_primary_category\ntests/test_api.py,API & Gateway\n",
+        encoding="utf-8",
+    )
+
+    assert _load_module_categories(tmp_path) == {"tests/test_api.py": "API & Gateway"}
+
+
+def test_checked_in_m4_classifications_include_reviewed_module_data():
+    repository_root = Path(__file__).resolve().parents[1]
+
+    categories = _load_module_categories(repository_root)
+
+    assert categories["tests/test_action_approval.py"] == "Routing & Permissions"
+    assert len(categories) >= 323
+
+
+def test_every_test_module_has_a_reviewed_category():
+    repository_root = Path(__file__).resolve().parents[1]
+    categories = _load_module_categories(repository_root)
+    unclassified = [
+        path.relative_to(repository_root).as_posix()
+        for path in (repository_root / "tests").rglob("test_*.py")
+        if categories.get(path.relative_to(repository_root).as_posix()) in {None, "Uncategorized"}
+    ]
+
+    assert not unclassified, (
+        "Add each new test module to qa-module-reviewed.csv with its reviewed module category. "
+        "Use qa_category markers to override individual tests. Unclassified modules: "
+        + ", ".join(unclassified)
+    )
+
+
+def test_new_qa_category_is_used_without_a_dashboard_registry(tmp_path):
+    item = SimpleNamespace(
+        iter_markers=lambda: [
+            SimpleNamespace(name="qa_category", args=("New Product Area",), kwargs={})
+        ],
+        path=tmp_path / "tests" / "unit" / "test_new_product_area.py",
+    )
+
+    assert _category_for_item(item, {}, tmp_path) == "New Product Area"
+
+
+def test_phase_outcome_recognizes_xfail_and_xpass():
+    assert _phase_outcome(_report("call", "skipped", wasxfail="expected")) == "xfailed"
+    assert _phase_outcome(_report("call", "passed", wasxfail="expected")) == "xpassed"
+
+
+def test_final_status_prioritizes_call_failure():
+    assert (
+        _final_test_status(
+            [
+                _report("setup", "passed"),
+                _report("call", "failed"),
+                _report("teardown", "failed"),
+            ]
+        )
+        == "failed"
+    )
+
+
+def test_final_status_classifies_setup_and_teardown_failures_as_errors():
+    assert _final_test_status([_report("setup", "failed")]) == "error"
+    assert (
+        _final_test_status(
+            [
+                _report("setup", "passed"),
+                _report("call", "passed"),
+                _report("teardown", "failed"),
+            ]
+        )
+        == "error"
+    )
+
+
+def test_final_status_handles_xfail_xpass_skip_and_pass():
+    assert (
+        _final_test_status([_report("setup", "passed"), _report("call", "skipped", wasxfail="x")])
+        == "xfailed"
+    )
+    assert (
+        _final_test_status([_report("setup", "passed"), _report("call", "passed", wasxfail="x")])
+        == "xpassed"
+    )
+    assert _final_test_status([_report("setup", "passed"), _report("call", "skipped")]) == "skipped"
+    assert _final_test_status([_report("setup", "passed"), _report("call", "passed")]) == "passed"
+    assert _final_test_status([_report("setup", "passed")]) == "cancelled"
+
+
+def test_collector_aggregates_phase_reports_and_retry_attempts(tmp_path, monkeypatch):
+    class FakeStore:
+        instance = None
+
+        def __init__(self, *_args):
+            self._db_path = tmp_path / "qa.db"
+            self.recorded = None
+            self.completed = None
+            self.closed = False
+            FakeStore.instance = self
+
+        def record_run(self, run):
+            self.recorded = run
+
+        def complete_run(self, run_id, **kwargs):
+            self.completed = (run_id, kwargs)
+
+        def close(self):
+            self.closed = True
+
+    import qa.metrics.pytest_plugin as plugin_module
+
+    monkeypatch.setattr(plugin_module, "QARunStore", FakeStore)
+
+    generated_reports = []
+
+    def fake_generate_report(run_id, **kwargs):
+        generated_reports.append((run_id, kwargs))
+        return tmp_path / "reports" / "sample.html"
+
+    monkeypatch.setattr(
+        plugin_module,
+        "generate_qa_report",
+        fake_generate_report,
+    )
+    config = SimpleNamespace(
+        rootpath=tmp_path,
+        option=SimpleNamespace(collectonly=False, numprocesses=None, qa_metrics=True),
+        invocation_params=SimpleNamespace(args=("-q",)),
+        inipath=None,
+        pluginmanager=SimpleNamespace(
+            list_name_plugin=lambda: [],
+            get_plugin=lambda _name: None,
+        ),
+    )
+    collector = QAMetricsCollector(config)
+    collector.git = {"branch": "test", "commit_sha": "abc", "git_dirty": False}
+    collector.pytest_sessionstart(SimpleNamespace())
+    assert collector.store is not None
+
+    item = SimpleNamespace(
+        nodeid="tests/test_sample.py::test_one",
+        name="test_one",
+        path=tmp_path / "tests" / "test_sample.py",
+        iter_markers=lambda: [],
+    )
+    collector.items = {item.nodeid: item}
+    collector.pytest_runtest_logreport(
+        SimpleNamespace(
+            nodeid=item.nodeid,
+            when="setup",
+            outcome="passed",
+            duration=0.001,
+            sections=[],
+        )
+    )
+    collector.pytest_runtest_logreport(
+        SimpleNamespace(
+            nodeid=item.nodeid,
+            when="call",
+            outcome="failed",
+            duration=0.002,
+            sections=[],
+            longreprtext="assertion",
+        )
+    )
+    collector.pytest_runtest_logreport(
+        SimpleNamespace(
+            nodeid=item.nodeid,
+            when="teardown",
+            outcome="passed",
+            duration=0.001,
+            sections=[],
+        )
+    )
+    collector.pytest_sessionfinish(SimpleNamespace(items=[item]), 1)
+
+    assert collector.store is None
+    assert FakeStore.instance is not None
+    assert FakeStore.instance.closed is True
+    assert FakeStore.instance.recorded["source"] == "pytest"
+    run_id, completed = FakeStore.instance.completed
+    assert run_id == collector.run_id
+    assert completed["total"] == 1
+    assert completed["failed"] == 1
+    assert completed["errors"] == 0
+    assert len(completed["test_results"]) == 1
+    assert completed["test_results"][0]["duration_ms"] == pytest.approx(4.0)
+    assert len(completed["phase_results"]) == 3
+    assert completed["summary"]["executed"] == 1
+
+    assert len(generated_reports) == 1
+    report_run_id, report_kwargs = generated_reports[0]
+    assert report_run_id == collector.run_id
+    assert report_kwargs["report_type"] == "Full_QA"
+    assert report_kwargs["output_dir"] == tmp_path / "reports"
+    assert report_kwargs["store"] is FakeStore.instance
+
+
+def test_collector_records_warning_event_with_source_and_phase(tmp_path):
+    collector = QAMetricsCollector(SimpleNamespace(rootpath=tmp_path))
+    warning_message = SimpleNamespace(
+        message=DeprecationWarning("early warning"),
+        category=DeprecationWarning,
+        filename="tests/conftest.py",
+        lineno=12,
+    )
+    collector.pytest_warning_recorded(warning_message, "config", None, None)
+
+    assert len(collector.warnings) == 1
+    assert collector.warnings[0] == {
+        "category": "DeprecationWarning",
+        "message": "early warning",
+        "filename": "tests/conftest.py",
+        "lineno": 12,
+        "test_id": None,
+        "metadata": {"when": "config"},
+    }
+
+
+def test_pytest_configure_registers_collector_when_enabled(monkeypatch):
+    import qa.metrics.pytest_plugin as plugin_module
+
+    monkeypatch.setattr(plugin_module, "_COLLECTOR", None)
+    registered = []
+    config = SimpleNamespace(
+        option=SimpleNamespace(qa_metrics=True, no_qa_report=False),
+        pluginmanager=SimpleNamespace(
+            get_plugin=lambda _name: None,
+            register=lambda plugin, _name: registered.append(plugin),
+        ),
+        rootpath=__import__("pathlib").Path("."),
+    )
+    plugin_module.pytest_configure(config)
+    assert len(registered) == 1
+    assert plugin_module._COLLECTOR is registered[0]
+
+
+def test_pytest_configure_does_not_register_collector_by_default(monkeypatch):
+    """A plain pytest run must write nothing: reporting is opt-in."""
+    import qa.metrics.pytest_plugin as plugin_module
+
+    monkeypatch.setattr(plugin_module, "_COLLECTOR", None)
+    monkeypatch.delenv("HACHI_QA_METRICS", raising=False)
+    config = SimpleNamespace(
+        option=SimpleNamespace(qa_metrics=False, no_qa_report=False),
+        pluginmanager=SimpleNamespace(
+            get_plugin=lambda _name: None,
+            register=lambda *_args: (_ for _ in ()).throw(
+                AssertionError("collector must not be registered by default")
+            ),
+        ),
+        rootpath=__import__("pathlib").Path("."),
+    )
+    plugin_module.pytest_configure(config)
+    assert plugin_module._COLLECTOR is None
+
+
+def test_pytest_configure_respects_no_qa_report(monkeypatch):
+    import qa.metrics.pytest_plugin as plugin_module
+
+    monkeypatch.setattr(plugin_module, "_COLLECTOR", None)
+    config = SimpleNamespace(
+        option=SimpleNamespace(qa_metrics=False, no_qa_report=True),
+        pluginmanager=SimpleNamespace(
+            get_plugin=lambda _name: None,
+            register=lambda *_args: (_ for _ in ()).throw(
+                AssertionError("collector must not be registered")
+            ),
+        ),
+    )
+    plugin_module.pytest_configure(config)
+    assert plugin_module._COLLECTOR is None
+
+
+def test_xdist_worker_does_not_open_metrics_store(tmp_path):
+    # QA metrics must be enabled for the xdist-worker branch to be reached;
+    # otherwise the opt-in gate short-circuits first.
+    config = SimpleNamespace(
+        rootpath=tmp_path,
+        workerinput={"workerid": "gw0"},
+        option=SimpleNamespace(no_qa_report=False, collectonly=False, qa_metrics=True),
+    )
+    collector = QAMetricsCollector(config)
+    collector.pytest_sessionstart(SimpleNamespace())
+    assert collector.store is None
+    assert collector.disabled_reason == "xdist worker; controller owns QA metrics"
+
+
+def test_xdist_setupnodes_records_resolved_worker_count(tmp_path):
+    collector = QAMetricsCollector(SimpleNamespace(rootpath=tmp_path))
+    collector.pytest_xdist_setupnodes(SimpleNamespace(), [object(), object(), object(), object()])
+    assert collector.worker_count == 4
+    assert collector.active_workers == 4
+
+
+def test_progress_counts_tests_once_and_tracks_file_completion(tmp_path):
+    collector = QAMetricsCollector(SimpleNamespace(rootpath=tmp_path))
+    item_a = SimpleNamespace(nodeid="tests/test_a.py::test_a", path=tmp_path / "tests/test_a.py")
+    item_b = SimpleNamespace(nodeid="tests/test_a.py::test_b", path=tmp_path / "tests/test_a.py")
+    item_c = SimpleNamespace(nodeid="tests/test_b.py::test_c", path=tmp_path / "tests/test_b.py")
+    collector.items = {item.nodeid: item for item in (item_a, item_b, item_c)}
+    collector._file_nodeids = {
+        str(tmp_path / "tests/test_a.py"): {item_a.nodeid, item_b.nodeid},
+        str(tmp_path / "tests/test_b.py"): {item_c.nodeid},
+    }
+    for item, outcome in ((item_a, "passed"), (item_b, "failed")):
+        phases = (("setup", "passed"), ("call", outcome), ("teardown", "passed"))
+        for phase, phase_outcome in phases:
+            collector.pytest_runtest_logreport(
+                SimpleNamespace(
+                    nodeid=item.nodeid,
+                    when=phase,
+                    outcome=phase_outcome,
+                    duration=0.001,
+                    sections=[],
+                    longreprtext=("failure" if phase_outcome == "failed" else ""),
+                )
+            )
+    counts = collector._progress_counts()
+    assert counts[:7] == (1, 2, 2, 3, 1, 1, 0)
+
+
+def test_xdist_controller_receives_collected_node_ids(tmp_path):
+    collector = QAMetricsCollector(SimpleNamespace(rootpath=tmp_path))
+
+    class FakeStore:
+        pass
+
+    collector.store = FakeStore()
+    collector._xdist_mode = True
+    collector.pytest_xdist_node_collection_finished(
+        SimpleNamespace(),
+        ["tests/test_parallel.py::test_one", "tests/test_parallel.py::test_two"],
+    )
+    collector.pytest_xdist_node_collection_finished(
+        SimpleNamespace(),
+        ["tests/test_other.py::test_three"],
+    )
+
+    assert set(collector.items) == {
+        "tests/test_parallel.py::test_one",
+        "tests/test_parallel.py::test_two",
+        "tests/test_other.py::test_three",
+    }
+    assert len(collector._file_nodeids[str(tmp_path / "tests/test_parallel.py")]) == 2
+    assert len(collector._file_nodeids[str(tmp_path / "tests/test_other.py")]) == 1
