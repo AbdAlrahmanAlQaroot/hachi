@@ -10,6 +10,15 @@ const files = vi.hoisted(() => ({
   getFileMeta: vi.fn(),
 }));
 
+const chat = vi.hoisted(() => ({
+  startTaskLive: vi.fn<(text: string, id: number, attachmentIds?: string[]) => Promise<void>>(),
+}));
+
+vi.mock('../../../../lib/data/domains/chat', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../../lib/data/domains/chat')>();
+  return { ...actual, startTaskLive: chat.startTaskLive };
+});
+
 vi.mock('../../../../lib/data/domains/files', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../../lib/data/domains/files')>();
   return { ...actual, uploadFile: files.uploadFile, getFileMeta: files.getFileMeta };
@@ -35,7 +44,14 @@ function choose(input: HTMLInputElement, list: File[]) {
 beforeEach(() => {
   files.uploadFile.mockReset();
   files.getFileMeta.mockReset();
-  useStore.setState({ pendingAttachments: [], streaming: false });
+  chat.startTaskLive.mockReset().mockResolvedValue(undefined);
+  useStore.setState({
+    composer: '',
+    dataMode: 'live',
+    messages: [],
+    pendingAttachments: [],
+    streaming: false,
+  });
 });
 
 afterEach(() => {
@@ -64,6 +80,80 @@ describe('ConversationComposer: attachments', () => {
     const [done] = useStore.getState().pendingAttachments;
     expect(done).toMatchObject({ fileId: 'sha-123', uploading: false, size: 42 });
     expect(screen.getByTitle('Attach a file').hasAttribute('disabled')).toBe(false);
+  });
+
+  it('keeps Attach and Send disabled until both uploads finish', async () => {
+    let finishFirst: (id: string) => void = () => {};
+    let finishSecond: (id: string) => void = () => {};
+    files.uploadFile
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishFirst = resolve;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishSecond = resolve;
+        }),
+      );
+    files.getFileMeta.mockResolvedValue(null);
+    const input = renderComposer();
+    choose(input, [new File(['one'], 'one.txt'), new File(['two'], 'two.txt')]);
+    await act(async () => finishFirst('sha-one'));
+
+    expect(screen.getByTitle('Attach a file')).toHaveProperty('disabled', true);
+    const send = screen.getByRole('button', { name: 'Send message' });
+    expect(send).toHaveProperty('disabled', true);
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message Hachi' }), { key: 'Enter' });
+    expect(chat.startTaskLive).not.toHaveBeenCalled();
+
+    await act(async () => finishSecond('sha-two'));
+    expect(screen.getByTitle('Attach a file')).toHaveProperty('disabled', false);
+    expect(send).toHaveProperty('disabled', false);
+    fireEvent.click(send);
+    expect(chat.startTaskLive).toHaveBeenCalledWith('', expect.any(Number), ['sha-one', 'sha-two']);
+    expect(useStore.getState().messages[0]?.attachments?.map((file) => file.name)).toEqual([
+      'one.txt',
+      'two.txt',
+    ]);
+  });
+
+  it('keeps a failed file in the draft until it is removed', async () => {
+    files.uploadFile.mockRejectedValue(new Error('File is too large'));
+    const input = renderComposer();
+    const textbox = screen.getByRole('textbox', { name: 'Message Hachi' });
+    fireEvent.change(textbox, { target: { value: 'Please read this' } });
+    await act(async () => choose(input, [new File(['x'], 'big.zip')]));
+
+    const send = screen.getByRole('button', { name: 'Send message' });
+    expect(send).toHaveProperty('disabled', true);
+    act(() => useStore.getState().startTask('Please read this'));
+    expect(chat.startTaskLive).not.toHaveBeenCalled();
+    expect(useStore.getState().pendingAttachments).toHaveLength(1);
+    expect(textbox).toHaveProperty('value', 'Please read this');
+
+    fireEvent.click(screen.getByRole('button', { name: /remove/i }));
+    expect(send).toHaveProperty('disabled', false);
+    fireEvent.click(send);
+    expect(chat.startTaskLive).toHaveBeenCalledWith('Please read this', expect.any(Number), []);
+    expect(useStore.getState().messages[0]?.attachments).toEqual([]);
+  });
+
+  it('does not dispatch directly while an upload is pending', async () => {
+    let finish: (id: string) => void = () => {};
+    files.uploadFile.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    files.getFileMeta.mockResolvedValue(null);
+    const input = renderComposer();
+    choose(input, [new File(['one'], 'one.txt')]);
+
+    act(() => useStore.getState().startTask('Please read this'));
+    expect(chat.startTaskLive).not.toHaveBeenCalled();
+    expect(useStore.getState().pendingAttachments).toHaveLength(1);
+    await act(async () => finish('sha-one'));
   });
 
   it('marks the chip when the upload fails', async () => {

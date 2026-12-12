@@ -2507,6 +2507,16 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   Assert GET /memory has `core_memory` after the session boots, and fail if the fact is missing; never skip that path.
 - Locked by: `tests/test_cockpit_gaps.py::TestMemoryCRUD::test_add_and_delete_core_memory_fact`.
 
+### BB-215: Sending a draft could drop attachments
+
+- Symptom: the Attach button became active after the first file finished uploading.
+  Sending before the other files finished could show attachments in the transcript that the gateway never received.
+- Root cause: each upload cleared a single busy flag, and Send used different attachment lists for the request and the transcript.
+- Fix: derive upload state from the draft's attachments.
+  Block sending while any attachment is uploading or has an error, then use the same list for the request and transcript.
+- Avoid: keep a draft intact until every attachment is ready or the user removes it.
+- Locked by: `frontend/src/features/conversation/components/composer/ConversationComposer.attachments.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
