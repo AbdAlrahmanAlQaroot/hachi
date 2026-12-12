@@ -6,6 +6,22 @@ Until 1.0, a minor version can include breaking changes.
 
 ## Unreleased
 
+## 0.2.1 - 2026-12-13
+
+### Added
+
+- Windows subprocess execution uses Job Objects to contain child processes and clean them up on exit.
+- The ObjectGraph tree groups nodes by kind.
+
+### Fixed
+
+- The PowerShell installer handles native command stderr, forces `uv tool install`, and locates the installed launcher directly on disk instead of falling back to a source clone.
+- Prompt routing errors surface clear messages and headers, and the web UI recovers from gateway auth failures during prompts.
+- TUI chat send and streaming work reliably end to end.
+- Memory fact round-trips stay isolated across layers and sessions.
+- Subprocess containment, HTTP exception responses, Telegram allowlist enforcement, REST secret HTTPS checks, and Windows occupied-port detection behave consistently.
+- Web UI polish across the Home, Conversation, Review, Authoring, Spend, and ObjectGraph screens, including pending attachments, hover states, keyboard navigation, and legend wrapping.
+
 ## 0.2.0 - 2026-12-08
 
 ### Added
