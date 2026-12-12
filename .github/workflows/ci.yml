@@ -418,3 +418,48 @@ jobs:
             needs.docker-smoke.result == 'success'
           }}
         run: echo "All required CI jobs passed."
+
+  qa-dashboard:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - test
+      - sqlite-vec
+      - security
+      - lint
+      - skill-lint
+      - eval
+      - frontend-contract
+      - docker-smoke
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      pages: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download QA report
+        uses: actions/download-artifact@v4
+        with:
+          name: qa-dashboard-report
+          path: report
+
+      - name: Build the dashboard page
+        run: python scripts/build_qa_dashboard.py --report-dir report --output-dir site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
