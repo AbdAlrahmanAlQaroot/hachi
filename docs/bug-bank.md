@@ -2577,6 +2577,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: when recording spend for a non-text modality into the daily ledger, tag it in the modality ledger as well so `GET /spend` stays accurate.
 - Locked by: `tests/unit/gateway/test_spend_modality.py`.
 
+### BB-223: Work cards and action buttons never showed their hover border or background
+
+- Symptom: hovering a work card or `.hachi-retry-btn` button on the Work screen changed nothing.
+- Root cause: `.hachi-runcard-home:hover` sets `border-color` and `.hachi-retry-btn:hover` sets `background`, while the elements in `frontend/src/routes/work.tsx` set `border` and `background` inline (the BB-201 pattern).
+- Fix: removed the inline `border` from the work card (its resting border already lives in `.hachi-runcard-home`), and moved `.hachi-retry-btn`'s resting `background` into `frontend/src/styles/interactive.css`.
+- Avoid: never set inline a property that a `:hover`, `:focus`, or `:active` rule of the element's class changes; give the class the resting value instead.
+- Locked by: `frontend/tests/work-hover.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
