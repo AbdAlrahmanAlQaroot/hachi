@@ -2551,6 +2551,32 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: never fold an authentication failure into a reconnect spinner, and always end streaming and abort the old stream before recovering a session.
 - Locked by: `frontend/src/lib/data/domains/chat.test.ts` (`promptFailureMessage`) and `tests/test_cli_gateway_command.py::test_serve_opens_no_browser_without_the_open_flag`.
 
+### BB-220: Failed gateway boots retained session lifecycle state
+
+- Symptom: repeated failed registrations and rehydrations accumulated chat locks and lifecycle tokens for sessions that never became live.
+- Root cause: both methods created per-session metadata before booting and did not remove it when boot raised.
+- Fix: failed boots remove only metadata created by that call, and only while the same token and lock remain current and no agent was installed.
+- Avoid: clean up boot state only when the failing operation still owns it and no live agent uses the session.
+- Locked by: `tests/test_gateway_runtime_registration_races.py::test_failed_registration_removes_unpublished_session_state`, `tests/test_gateway_runtime_registration_races.py::test_failed_rehydration_removes_unpublished_session_state`, and `tests/test_gateway_runtime_lifecycle.py`.
+
+### BB-221: Sending a draft could drop attachments
+
+- Symptom: the Attach button became active after the first file finished uploading.
+  Sending before the other files finished could show attachments in the transcript that the gateway never received.
+- Root cause: each upload cleared a single busy flag, and Send used different attachment lists for the request and the transcript.
+- Fix: derive upload state from the draft's attachments.
+  Block sending while any attachment is uploading or has an error, then use the same list for the request and transcript.
+- Avoid: keep a draft intact until every attachment is ready or the user removes it.
+- Locked by: `frontend/src/features/conversation/components/composer/ConversationComposer.attachments.test.tsx`.
+
+### BB-222: GET /spend omitted voice usage from the modalities breakdown
+
+- Symptom: `GET /spend` always returned `modalities: {"text": text_cost}` even after `record_voice_usage` recorded voice spend into the daily ledger.
+- Root cause: `record_voice_usage` only incremented the aggregate `daily_spend` total without tagging the ledger by modality, so `_ProvidersMixin.get_spend` had no voice total to surface.
+- Fix: added `daily_spend_by_modality` via `src/hachi/core/sessions/_modality_spend.py`, tagged `"voice"` from `record_voice_usage`, and included `"voice"` in `GET /spend` `modalities` when positive.
+- Avoid: when recording spend for a non-text modality into the daily ledger, tag it in the modality ledger as well so `GET /spend` stays accurate.
+- Locked by: `tests/unit/gateway/test_spend_modality.py`.
+
 ### BB-223: Work cards and action buttons never showed their hover border or background
 
 - Symptom: hovering a work card or `.hachi-retry-btn` button on the Work screen changed nothing.
