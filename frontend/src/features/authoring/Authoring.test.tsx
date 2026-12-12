@@ -213,7 +213,7 @@ describe('Authoring viewer', () => {
     expect(screen.getByText('Select a target to view its source.')).toBeTruthy();
   });
 
-  it('exposes the active viewer mode through the pressed state (BB-214)', () => {
+  it('exposes the active viewer mode through the pressed state (BB-225)', () => {
     show();
     expect(screen.getByRole('button', { name: 'Diff', pressed: true })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Source', pressed: false })).toBeTruthy();
