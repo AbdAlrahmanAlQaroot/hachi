@@ -171,7 +171,7 @@ class _ProvidersMixin(_RuntimeBase):
 
         # Per-modality, per-session, and cumulative breakdown for the Spend UI.
         # Text cost = sum of per-model LLM costs; voice cost comes from the
-        # modality-tagged daily ledger (BB-215).
+        # modality-tagged daily ledger (BB-222).
         text_cost = round(sum(float(m["cost_usd"]) for m in models), 6)
         session_total = (
             round(float(usage.get("estimated_cost_usd", 0) or 0), 6) if usage else text_cost
