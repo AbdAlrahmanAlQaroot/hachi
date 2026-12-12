@@ -2559,6 +2559,16 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: clean up boot state only when the failing operation still owns it and no live agent uses the session.
 - Locked by: `tests/test_gateway_runtime_registration_races.py::test_failed_registration_removes_unpublished_session_state`, `tests/test_gateway_runtime_registration_races.py::test_failed_rehydration_removes_unpublished_session_state`, and `tests/test_gateway_runtime_lifecycle.py`.
 
+### BB-221: Sending a draft could drop attachments
+
+- Symptom: the Attach button became active after the first file finished uploading.
+  Sending before the other files finished could show attachments in the transcript that the gateway never received.
+- Root cause: each upload cleared a single busy flag, and Send used different attachment lists for the request and the transcript.
+- Fix: derive upload state from the draft's attachments.
+  Block sending while any attachment is uploading or has an error, then use the same list for the request and transcript.
+- Avoid: keep a draft intact until every attachment is ready or the user removes it.
+- Locked by: `frontend/src/features/conversation/components/composer/ConversationComposer.attachments.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
