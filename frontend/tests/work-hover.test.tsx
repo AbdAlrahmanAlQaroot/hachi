@@ -5,7 +5,7 @@ import { useStore } from '../src/lib/store/store';
 import { Work } from '../src/routes/work';
 import { allRules, shadowed } from './state-rules';
 
-// Regression guard for BB-215 (the BB-201 pattern): the Work screen's cards use
+// Regression guard for BB-223 (the BB-201 pattern): the Work screen's cards use
 // `.hachi-runcard-home`, whose `:hover` rule sets `border-color`, while each card
 // also set `border` inline so the hover border never showed. This renders Work
 // with items and fails on any element whose inline style shadows a state rule.
@@ -36,7 +36,7 @@ vi.mock('../src/lib/data/domains/operator', () => ({
   loadOperator: vi.fn(() => Promise.resolve()),
 }));
 
-describe('Work: inline styles must not shadow hover and focus rules (BB-215)', () => {
+describe('Work: inline styles must not shadow hover and focus rules (BB-223)', () => {
   afterEach(cleanup);
 
   it('every hover and focus rule on Work cards can apply', () => {
