@@ -14,7 +14,6 @@
   background: var(--hachi-canvas);
   font: 14px var(--font-mono);
   color: var(--hachi-ink);
-  outline: none;
   box-sizing: border-box;
 }
 

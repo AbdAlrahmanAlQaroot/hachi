@@ -2551,6 +2551,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: never fold an authentication failure into a reconnect spinner, and always end streaming and abort the old stream before recovering a session.
 - Locked by: `frontend/src/lib/data/domains/chat.test.ts` (`promptFailureMessage`) and `tests/test_cli_gateway_command.py::test_serve_opens_no_browser_without_the_open_flag`.
 
+### BB-220: Text fields and the explainer trigger hid the keyboard focus ring
+
+- Symptom: tabbing into text inputs, textareas, selects, and the `.og` "Why?" trigger showed no visible focus ring (WCAG 2.4.7 Focus Visible).
+- Root cause: CSS Modules and inline `style={{ outline: 'none' }}` rules overrode the global `:focus-visible` ring in `frontend/src/styles/tokens/base.css` and `frontend/src/styles/global.css`.
+- Fix: removed `outline: none` from standalone inputs, selects, textareas, and the "Why?" trigger, and added `:focus-within` brand outlines to the bordered containers in `ConversationComposer.module.css` and `SourceViewer.module.css`.
+- Avoid: never set `outline: none` or `outline: 0` on a focusable control unless a `:focus`, `:focus-visible`, or `:focus-within` indicator is defined on the control or its container.
+- Locked by: `frontend/tests/focus-ring.test.ts`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

@@ -50,7 +50,6 @@ function WhyTooltip({ text }: WhyTooltipProps) {
           color: 'var(--hachi-brand)',
           cursor: 'help',
           borderBottom: '1px dashed var(--hachi-brand)',
-          outline: 'none',
         }}
         onFocus={show}
         onBlur={hide}
