@@ -2507,6 +2507,47 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   Assert GET /memory has `core_memory` after the session boots, and fail if the fact is missing; never skip that path.
 - Locked by: `tests/test_cockpit_gaps.py::TestMemoryCRUD::test_add_and_delete_core_memory_fact`.
 
+### BB-215: The Windows installer cloned the repository after a successful PyPI install
+
+- Symptom: a Windows one-liner install reported "PyPI release unavailable", cloned Hachi into `%USERPROFILE%\.hachi-src`, and then left `hachi` unrecognized in new PowerShell sessions.
+- Root cause: `install.ps1` looked up `hachi` with `Get-Command` after `uv tool install`, but uv writes the launcher to its tool executable directory without refreshing the current process's PATH.
+  The failed lookup made the installer take its source fallback, and step 4 persisted `~/.local/bin` even when uv used a different tool bin directory.
+- Fix: resolve the launcher directory with `uv tool dir --bin` after uv is ready, check `hachi.exe` or `hachi.cmd` on disk before declaring PyPI unavailable, write the source shim into that same directory, and persist it on User PATH.
+- Avoid: never decide an install failed because a command is missing from a PATH the installer itself has not refreshed, and never persist a hard-coded uv directory when uv can report it.
+- Locked by: `tests/test_install_scripts.py::test_powershell_installer_finds_the_pypi_launcher_without_a_path_lookup`, `::test_powershell_installer_writes_the_source_shim_into_the_wired_bin_dir`, and `::test_powershell_installer_wires_the_launcher_directory_into_user_path`.
+
+### BB-216: The PowerShell installer broke caller sessions, aborted on native stderr, and missed PATH reloads
+
+- Symptom: running `install.ps1` via `irm ... | iex` on Windows could fail back to cloning the repo when a stale `hachi.cmd` existed in `$BinDir`, abort on progress output that `git` or `uv sync` wrote to stderr under `$ErrorActionPreference = "Stop"`, crash with `ArgumentNullException` when User PATH was unset in the registry, leave the shell in `.hachi-src` or close the PowerShell window on `exit 1`, and report `$BinDir` as already on PATH without telling the user to open a new shell after `uv`'s installer edited User PATH.
+- Root cause: `install.ps1` ran native commands (`git`, `uv sync`, `hachi quickstart`) with `$ErrorActionPreference = "Stop"`, omitted `--force` on `uv tool install`, passed raw registry PATH values directly to `ExpandEnvironmentVariables`, used `Set-Location` and bare `exit 1` in the caller's live session, joined multiline `uv tool dir --bin` output with `([string]$ToolBinLine)`, and did not capture `$env:Path` before Step 2.
+- Fix: pass `--force` to `uv tool install` and remove any leftover `hachi.cmd` after a PyPI install, wrap native commands in `$ErrorActionPreference = "Continue"` with explicit `$LASTEXITCODE` checks, guard and normalize registry PATH entries, use `Push-Location`/`Pop-Location` and `Fail` (`throw`) with session restoration, take the last non-blank line from `uv tool dir --bin`, and capture `$ProcessPathAtStart` before installing `uv`.
+- Avoid: in a PowerShell script meant for `irm ... | iex`, never call bare `exit`, never leave `Set-Location` or `$ErrorActionPreference = "Stop"` behind, never run native commands that write progress to stderr under `Stop`, and guard null registry values before expanding them.
+- Locked by: `tests/test_install_scripts.py::test_powershell_installer_keeps_expanded_path_and_does_not_throw_on_null_registry_path`, `::test_powershell_installer_does_not_abort_when_native_commands_write_to_stderr`, `::test_powershell_installer_preserves_caller_working_directory_and_session`, `::test_powershell_installer_handles_multiline_uv_tool_dir_output`, `::test_powershell_installer_reports_when_reopen_is_needed_for_hachi`, and `::test_powershell_installer_warns_when_quickstart_exits_early`.
+
+### BB-217: Custom models misrouted to Anthropic, provider errors became HTTP 500, and custom headers were dropped
+
+- Symptom: sending a prompt from either the WebUI or the TUI returned an opaque HTTP 500 (`An unexpected error occurred.`) on missing keys, OpenAI-compatible 4xx/5xx errors, or transport failures, dropped configured `provider.headers`, and routed undeclared OpenRouter/Ollama/OpenAI-compatible models to `AnthropicClient` whenever `ANTHROPIC_API_KEY` was also present.
+- Root cause: `create_gateway_app` only registered a structured handler for `anthropic.APIStatusError`, `OpenAICompatibleClient.generate_stream()` called `resp.raise_for_status()` without reading the streaming error body first, `create_llm_client()` ignored `provider_config["headers"]`, and `ModelRouter._synthetic_descriptor()` always defaulted unrecognized model IDs to `"anthropic"` instead of the configured primary provider.
+- Fix: register gateway handlers for `LLMNotConfiguredError`, `httpx.HTTPStatusError`, and `httpx.RequestError` in `src/hachi/gateway/errors.py`, read error bodies before `raise_for_status()` and forward `headers` in `OpenAICompatibleClient`, and pass the configured primary provider as the fallback in `ModelRouter`.
+- Avoid: map all provider configuration and HTTP transport errors to structured 4xx/503 gateway responses, read error bodies on streaming `httpx` responses before raising, and keep undeclared model IDs on the configured primary provider rather than defaulting to Anthropic.
+- Locked by: `tests/test_prompt_backend_fixes.py`.
+
+### BB-218: TUI chat blocked the UI thread, timed out at 15s, and dropped replies
+
+- Symptom: entering a prompt in the Cockpit TUI froze the interface for the whole turn, failed after 15 seconds on slower turns, lost replies that emitted no SSE text deltas, and printed `Got it. Working on that now.` when session creation failed.
+- Root cause: `ChatView._on_composer_submit` called `CockpitData.start_session()` and `CockpitData.send()` synchronously on the Textual main thread before starting the SSE worker, discarded the POST response, and used the gateway client's 15s metadata timeout for a full agent turn.
+- Fix: run session boot and the POST on a Textual worker thread with a 900s turn timeout, open the SSE stream before sending, render the POST response when no deltas arrive, and show `Could not send:` instead of a fake reply.
+- Avoid: never run a blocking gateway call on a UI event-loop thread, never use a metadata timeout for a full agent turn, and never discard the POST response when the stream may emit no text.
+- Locked by: `tests/test_cockpit_chat_live.py::TestChatViewOffline::test_submit_does_not_block_the_ui_while_sending`, `::test_send_response_renders_when_stream_emits_no_deltas`, `::test_start_session_failure_is_visible`, and `::test_live_send_failure_is_visible_to_the_user`.
+
+### BB-219: WebUI prompts failed silently on 401 and stayed stuck after session expiry
+
+- Symptom: submitting a prompt after opening the plain `hachi serve` URL left an empty assistant bubble and set the reconnect indicator instead of explaining the missing token; after a gateway restart, `unknown_session` left streaming on and `session_expired` discarded the retried reply.
+- Root cause: `startTaskLive` treated every `ensureSession` failure as a network problem, returned early on `unknown_session` without clearing `streaming`, and awaited the `session_expired` retry without rendering its response or aborting the dead SSE stream.
+- Fix: map prompt failures to actionable messages (401 auth, gateway down, provider unavailable), reset streaming and mark the assistant bubble on session errors, abort the stale SSE stream, and render the retry response.
+- Avoid: never fold an authentication failure into a reconnect spinner, and always end streaming and abort the old stream before recovering a session.
+- Locked by: `frontend/src/lib/data/domains/chat.test.ts` (`promptFailureMessage`) and `tests/test_cli_gateway_command.py::test_serve_opens_no_browser_without_the_open_flag`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
