@@ -2593,6 +2593,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: a horizontal flex legend with short labeled items needs `flex-wrap: wrap` on the row and `white-space: nowrap` on each item so items wrap as whole units.
 - Locked by: `frontend/tests/og-legend.test.tsx`, which checks `.legend` and `.item` rules via `frontend/tests/module-css.ts`.
 
+### BB-225: The authoring viewer did not expose its selected mode
+
+- Symptom: a screen reader announced the Diff and Source buttons without their selected state.
+- Root cause: the toggle used CSS classes to identify the active mode but provided no pressed state.
+- Fix: both buttons expose their active state with `aria-pressed`.
+- Avoid: expose the selected state of mode toggle buttons with `aria-pressed`, not color alone.
+- Locked by: `frontend/src/features/authoring/Authoring.test.tsx` (the BB-225 test), which checks both buttons before and after switching modes.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
