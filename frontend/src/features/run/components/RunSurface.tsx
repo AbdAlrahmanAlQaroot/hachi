@@ -111,7 +111,7 @@ export function RunSurface({ onBack }: RunSurfaceProps) {
 
   return (
     <div className={styles.page}>
-      <div className={['hachi-run-header', styles.header].join(' ')}>
+      <div className={styles.header}>
         <button
           type="button"
           className={['hachi-ghost-icon-btn-bg', styles.backButton].join(' ')}
@@ -150,8 +150,8 @@ export function RunSurface({ onBack }: RunSurfaceProps) {
         )}
       </div>
 
-      <div className={['hachi-run-body', styles.body].join(' ')}>
-        <div className={['hachi-scroll', 'hachi-run-left', styles.leftPanel].join(' ')}>
+      <div className={styles.body}>
+        <div className={['hachi-scroll', styles.leftPanel].join(' ')}>
           {hasPlan && (
             <div>
               <div className={styles.sectionLabel}>Plan</div>
@@ -211,7 +211,7 @@ export function RunSurface({ onBack }: RunSurfaceProps) {
             <span className={styles.outputHeaderLabel}>Live output</span>
           </div>
 
-          <div className={['hachi-run-output', styles.outputWrapper].join(' ')}>
+          <div className={styles.outputWrapper}>
             <RunOutputTerminal />
           </div>
 
