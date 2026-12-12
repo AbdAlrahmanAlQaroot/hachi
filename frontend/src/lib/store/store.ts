@@ -1156,16 +1156,12 @@ export const useStore = create<State & Actions>()(
 
         startTask: (text) => {
           const trimmed = text.trim();
-          const pending = get().pendingAttachments;
-          if (!trimmed && pending.length === 0) return;
-          if (get().streaming) return;
+          const { pendingAttachments: attachmentSnapshot, streaming } = get();
+          if (!trimmed && attachmentSnapshot.length === 0) return;
+          if (streaming || attachmentSnapshot.some((a) => a.uploading || a.error)) return;
           const youId = nextId();
           const hachiId = nextId();
-          const attachmentSnapshot = [...pending];
-          // Only include attachments that finished uploading successfully.
-          const attachmentIds = attachmentSnapshot
-            .filter((a) => !a.uploading && !a.error)
-            .map((a) => a.fileId);
+          const attachmentIds = attachmentSnapshot.map((a) => a.fileId);
 
           // Shared state update: always append messages and set streaming=true
           // regardless of mode.  The live/mock divergence happens AFTER this.
