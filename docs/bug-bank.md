@@ -2600,6 +2600,13 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: both buttons expose their active state with `aria-pressed`.
 - Avoid: expose the selected state of mode toggle buttons with `aria-pressed`, not color alone.
 - Locked by: `frontend/src/features/authoring/Authoring.test.tsx` (the BB-225 test), which checks both buttons before and after switching modes.
+### BB-214: QA reports left unclassified tests uncategorized
+
+- Symptom: tests without a marker or reviewed module entry appeared under `uncategorized`, and report sections lacked consistent visual hierarchy.
+- Root cause: category resolution had no fallback for the repository's test directory layout, while report styles were embedded as a dense block in the renderer.
+- Fix: infer Unit and Integration from their test path, classify other tests as General, and keep report styles in a self-contained stylesheet module.
+- Avoid: give unmarked tests a stable category from their directory and keep generated reports self-contained.
+- Locked by: `tests/test_qa_metrics_plugin.py` (layout category cases) and `tests/test_qa_report.py` (embedded executive report styles).
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

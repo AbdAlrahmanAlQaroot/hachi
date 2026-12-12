@@ -7,7 +7,6 @@ owns the metrics database, progress display, and HTML report.
 
 from __future__ import annotations
 
-import csv
 import hashlib
 import math
 import os
@@ -28,6 +27,12 @@ import pytest
 
 from qa.metrics.report import generate_qa_report, retain_qa_reports
 from qa.metrics.run_store import QARunStore
+from qa.metrics.test_categories import (
+    category_for_item as _category_for_item,
+)
+from qa.metrics.test_categories import (
+    load_module_categories as _load_module_categories,
+)
 
 _SECRET_ARG = re.compile(r"(token|password|secret|api[-_]?key)(=|$)", re.IGNORECASE)
 _SECRET_FLAGS = {
@@ -139,54 +144,6 @@ def _peak_memory_bytes() -> int | None:
         return None
     # Linux and the BSDs report KiB; macOS reports bytes.
     return peak if sys.platform == "darwin" else peak * 1024
-
-
-def _load_module_categories(root: Path) -> dict[str, str]:
-    """Load module categories from the reviewed M4 classification CSV."""
-    audit_file = root / "qa-module-reviewed.csv"
-    if not audit_file.is_file():
-        return {}
-
-    categories: dict[str, str] = {}
-    with audit_file.open(encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle)
-        for row in reader:
-            module = (row.get("module") or "").strip().replace("\\\\", "/")
-            category = (row.get("reviewed_primary_category") or "").strip()
-            if module and category:
-                categories[module.removeprefix("./")] = category
-
-    return categories
-
-
-def _category_for_item(
-    item: Any,
-    module_categories: dict[str, str] | None = None,
-    root: Path | None = None,
-) -> str:
-    """Resolve explicit marker first, then the reviewed M4 module category."""
-    for marker in item.iter_markers():
-        if marker.name not in {"qa_category", "category"}:
-            continue
-        value = marker.kwargs.get("name")
-        if value is None and marker.args:
-            value = marker.args[0]
-        if isinstance(value, str) and value.strip():
-            return value.strip().lower()
-
-    if module_categories and root is not None:
-        item_path = getattr(item, "path", None)
-        if item_path is not None:
-            try:
-                module_path = Path(str(item_path)).resolve().relative_to(root.resolve()).as_posix()
-            except (ValueError, OSError):
-                module_path = Path(str(item_path)).as_posix()
-
-            category = module_categories.get(module_path)
-            if category:
-                return category
-
-    return "uncategorized"
 
 
 def _phase_outcome(report: Any) -> str:
@@ -561,7 +518,7 @@ class QAMetricsCollector:
                 category = (
                     _category_for_item(item, self.module_categories, self.root)
                     if item is not None
-                    else "uncategorized"
+                    else "General"
                 )
                 category_counts[category] += 1
                 file_path = None

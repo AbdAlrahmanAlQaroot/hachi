@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from qa.metrics.report_styles import REPORT_STYLES
 from qa.metrics.run_store import QARunStore
 
 _REPORT_TYPE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
@@ -373,7 +374,7 @@ def _render(
 
     category_summary_html = _table(
         [
-            "QA Category",
+            "Test Type",
             "Total",
             "Passed",
             "Failed",
@@ -494,186 +495,7 @@ def _render(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hachi {report_heading} Test Report</title>
-<style>
-:root {{
- --text:#172033;--muted:#64748b;--border:#dbe3ec;--bg:#f4f7fb;
- --card:#fff;--green:#16a34a;--red:#ef2d2d;--orange:#d97706;
- --blue:#2563eb;--cyan:#0891b2;--purple:#7c3aed;
- --shadow:0 8px 26px rgba(15,23,42,.06)
-}}
-*{{box-sizing:border-box}}
-body{{margin:0;
-background:var(--bg);
-color:var(--text);
-font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
-font-size:14px;
-line-height:1.5}}
-.container{{max-width:1720px;margin:auto;padding:28px}}
-.header,.section,.folder-group,.file-group{{background:var(--card);
-border:1px solid var(--border);
-border-radius:14px;
-box-shadow:var(--shadow)}}
-.header{{padding:26px}}
-.eyebrow{{font-size:11px;
-font-weight:800;
-letter-spacing:1.3px;
-color:var(--muted);
-text-transform:uppercase}}
-.header h1{{margin:6px 0;font-size:30px;line-height:1.2}}
-.subtitle{{font-size:13px;color:var(--muted);overflow-wrap:anywhere}}
-.header-meta{{display:grid;
-grid-template-columns:repeat(4,minmax(0,1fr));
-gap:10px;
-margin-top:18px}}
-.meta-card,.card{{border:1px solid var(--border);
-border-radius:10px;
-background:#fbfcfe;
-padding:14px;
-min-width:0}}
-.meta-card span,.card span{{display:block;
-color:var(--muted);
-font-size:10px;
-text-transform:uppercase;
-font-weight:800;
-letter-spacing:.4px}}
-.meta-card strong{{display:block;margin-top:6px;font-size:13px;overflow-wrap:anywhere}}
-.cards{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}}
-.card strong{{display:block;font-size:25px;margin-top:5px;overflow-wrap:anywhere}}
-.green{{color:var(--green)}}.red{{color:var(--red)}}.orange{{color:var(--orange)}}
-.pill{{display:inline-flex;padding:5px 10px;border-radius:999px;font-size:10px;font-weight:850}}
-.pill.passed{{color:#15803d;background:#dcfce7}}.pill.failed{{color:#b91c1c;background:#fee2e2}}
-.section{{padding:20px;margin-top:14px}}
-.section h2{{margin:0 0 14px;font-size:16px;letter-spacing:.2px}}
-.grid2{{display:grid;grid-template-columns:1fr 1fr;gap:14px}}
-.outcome-row{{display:grid;
-grid-template-columns:90px 1fr 55px;
-gap:10px;
-align-items:center;
-padding:7px 0;
-font-size:12px}}
-.category-bar-row{{display:grid;
-grid-template-columns:minmax(120px,190px) 1fr 48px;
-gap:10px;
-align-items:center;
-padding:5px 0;
-font-size:11px}}
-.category-bar-label{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
-.category-bar-row .bar{{height:10px}}
-.category-bar-row .bar i{{background:var(--purple)}}
-.category-bar-row b{{text-align:right;font-variant-numeric:tabular-nums}}
-tr[hidden]{{display:none}}
-.bar{{height:8px;background:#e9eef3;border-radius:99px;overflow:hidden}}
-.bar i{{display:block;height:100%;background:var(--blue)}}
-.bar i.passed{{background:var(--green)}}
-.bar i.failed,.bar i.error,.bar i.xpassed{{background:var(--red)}}
-.bar i.skipped,.bar i.xfailed{{background:var(--orange)}}
-.toolbar{{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px}}
-.toolbar input,.toolbar select{{height:40px;
-border:1px solid #cfd8e3;
-border-radius:8px;
-background:#fff;
-padding:0 11px;
-font-size:12px}}
-.toolbar input{{min-width:min(360px,100%);flex:1}}
-.button{{border:1px solid #cfd8e3;
-border-radius:8px;
-background:#fff;
-color:#1e3a5f;
-padding:9px 12px;
-font-size:11px;
-font-weight:800;
-cursor:pointer}}
-.button.primary{{background:#122b49;color:#fff;border-color:#122b49}}
-.folder-group,.file-group{{margin:10px 0;overflow:hidden;box-shadow:none}}
-.folder-summary,.file-summary{{display:flex;
-justify-content:space-between;
-align-items:center;
-gap:14px;
-cursor:pointer;
-list-style:none;
-padding:14px 16px;
-background:#f8fafc;
-border-bottom:1px solid var(--border)}}
-.folder-summary::-webkit-details-marker,.file-summary::-webkit-details-marker{{display:none}}
-.folder-summary strong,.file-summary strong{{font-size:13px}}
-.folder-summary small,.file-summary small{{display:block;
-color:var(--muted);
-font-size:10px;
-margin-top:3px;
-overflow-wrap:anywhere}}
-.folder-files{{padding:0 12px 10px}}
-.file-group{{border-radius:9px}}
-.file-summary{{background:#fff;padding:12px 14px}}
-.file-stats{{display:flex;gap:8px 12px;flex-wrap:wrap;color:var(--muted);font-size:10px}}
-.good{{color:#15803d;
-font-weight:800}}.bad{{color:#b91c1c;
-font-weight:800}}.warn{{color:#a16207;
-font-weight:800}}
-.status{{display:inline-flex;
-padding:4px 7px;
-border-radius:999px;
-font-size:9px;
-font-weight:850;
-white-space:nowrap}}
-.status-passed{{color:#15803d;
-background:#dcfce7}}.status-failed,.status-error,.status-xpassed{{color:#b91c1c;
-background:#fee2e2}}
-.status-skipped,.status-xfailed{{color:#526173;
-background:#eef2f7}}.status-unknown{{color:#475569;
-background:#e2e8f0}}
-.table-scroll{{overflow:auto}}
-table{{width:100%;border-collapse:collapse}}
-th,td{{padding:10px;
-border-bottom:1px solid #e8edf3;
-text-align:left;
-vertical-align:top;
-font-size:11px}}
-th{{background:#f7f9fb;
-color:var(--muted);
-text-transform:uppercase;
-font-size:9px;
-letter-spacing:.45px;
-white-space:nowrap}}
-.failure-text{{margin:0;
-white-space:pre-wrap;
-word-break:break-word;
-background:#0f172a;
-color:#dbeafe;
-padding:10px;
-border-radius:7px;
-max-height:260px;
-overflow:auto;
-font:10px/1.5 ui-monospace,monospace}}
-details.technical{{border:1px solid var(--border);
-border-radius:9px;
-padding:12px;
-margin-top:9px;
-background:#fbfcfe}}
-details.technical summary{{cursor:pointer;font-size:12px;font-weight:800;color:#334155}}
-.subnote{{color:var(--muted);font-size:11px;margin:9px 0}}
-footer{{text-align:center;color:var(--muted);font-size:11px;padding:18px}}
-@media(max-width:1100px){{
- .cards{{grid-template-columns:repeat(4,minmax(0,1fr))}}
- .header-meta{{grid-template-columns:repeat(2,minmax(0,1fr))}}
-}}
-@media(max-width:650px){{
- .container{{padding:10px}}
- .header{{padding:17px}}
- .header h1{{font-size:24px}}
- .cards{{grid-template-columns:repeat(2,minmax(0,1fr))}}
- .grid2{{grid-template-columns:1fr}}
- .header-meta{{grid-template-columns:1fr}}
- .section{{padding:14px}}
-}}
-@media print{{
- body{{background:#fff}}
- .container{{max-width:none;padding:0}}
- .header,.section,.folder-group,.file-group{{box-shadow:none;break-inside:avoid}}
- .toolbar,.button{{display:none}}
- .folder-group,.file-group{{break-inside:auto}}
- details{{break-inside:avoid}}
-}}
-</style>
+<style>{REPORT_STYLES}</style>
 </head>
 <body>
 <main class="container">
@@ -706,14 +528,14 @@ Collected: {_e(run.get("collected"))} · Executed: {_e(run.get("executed"))}
 </section>
 
 <section class="section">
-<h2>QA CATEGORY SUMMARY</h2>
+<h2>TEST TYPE SUMMARY</h2>
 <p class="subnote">
-Test outcomes grouped by the resolved QA category. M4 module classifications
-are used when no explicit pytest category marker is present.
+Test outcomes grouped by test type. Explicit pytest markers and reviewed module
+classifications take precedence over the test directory layout.
 </p>
 <div class="grid2">
-<div><h3>Category distribution</h3>{category_distribution_html}</div>
-<div><h3>Category totals</h3>{category_summary_html}</div>
+<div><h3>Test type distribution</h3>{category_distribution_html}</div>
+<div><h3>Test type totals</h3>{category_summary_html}</div>
 </div>
 </section>
 
@@ -739,7 +561,7 @@ are used when no explicit pytest category marker is present.
 <option value="flaky">Flaky</option>
 </select>
 <select id="qa-category">
-<option value="">All QA categories</option>
+<option value="">All test types</option>
 {category_filter_options}
 </select>
 <button class="button" id="expand-all" type="button">Expand all</button>

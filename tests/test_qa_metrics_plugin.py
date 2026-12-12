@@ -61,13 +61,26 @@ def test_explicit_category_marker_overrides_m4_mapping(tmp_path):
     assert _category_for_item(item, categories, tmp_path) == "custom-api"
 
 
-def test_missing_m4_mapping_remains_uncategorized(tmp_path):
+@pytest.mark.parametrize(
+    ("relative_path", "expected"),
+    [
+        ("tests/test_legacy.py", "General"),
+        ("tests/unit/core/test_config.py", "Unit"),
+        ("tests/integration/test_gateway.py", "Integration"),
+        ("tests/e2e/test_cli.py", "General"),
+    ],
+)
+def test_missing_explicit_category_is_inferred_from_test_layout(
+    tmp_path,
+    relative_path,
+    expected,
+):
     item = SimpleNamespace(
         iter_markers=lambda: [],
-        path=tmp_path / "tests" / "test_unknown.py",
+        path=tmp_path / relative_path,
     )
 
-    assert _category_for_item(item, {}, tmp_path) == "uncategorized"
+    assert _category_for_item(item, {}, tmp_path) == expected
 
 
 def test_module_category_loader_reads_m4_csv(tmp_path):

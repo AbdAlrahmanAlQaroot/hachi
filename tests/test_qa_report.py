@@ -312,8 +312,12 @@ def test_report_uses_row_level_filters_and_category_distribution(tmp_path, compl
     text = path.read_text(encoding="utf-8")
 
     assert 'id="qa-category"' in text
-    assert "All QA categories" in text
-    assert "Category distribution" in text
+    assert "All test types" in text
+    assert "Test type distribution" in text
+    assert "font-family: Inter" in text
+    assert "<style>" in text
+    assert '<link rel="stylesheet"' not in text
+    assert "TEST TYPE SUMMARY" in text
     assert "data-test-row" in text
     assert 'data-status="passed"' in text
     assert 'data-status="failed"' in text
