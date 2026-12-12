@@ -2602,19 +2602,23 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Locked by: `frontend/src/features/authoring/Authoring.test.tsx` (the BB-225 test), which checks both buttons before and after switching modes.
 ### BB-214: QA reports left unclassified tests uncategorized
 
-- Symptom: tests without a marker or reviewed module entry appeared under `uncategorized`, and report sections lacked consistent visual hierarchy.
-- Root cause: category resolution had no fallback for the repository's test directory layout, while report styles were embedded as a dense block in the renderer.
-- Fix: infer Unit and Integration from their test path, classify other tests as General, and keep report styles in a self-contained stylesheet module.
-- Avoid: give unmarked tests a stable category from their directory and keep generated reports self-contained.
-- Locked by: `tests/test_qa_metrics_plugin.py` (layout category cases) and `tests/test_qa_report.py` (embedded executive report styles).
+- Symptom: `tests/test_cockpit_gaps.py::TestMemoryCRUD::test_add_and_delete_core_memory_fact` could pass, fail, or skip in a full parallel run, and pass when run alone.
+- Root cause: under load ChromaDB could not create another collection in the same process, so the test skipped.
+  The skip path left when ChromaDB was removed in 05967fb.
+  Tests in one worker still shared one Hachi home, so a fact one test added was still there for the next.
+- Avoid: give a live memory round-trip its own Hachi home.
+  Assert GET /memory has `core_memory` after the session boots, and fail if the fact is missing; never skip that path.
+- Locked by: `tests/test_cockpit_gaps.py::TestMemoryCRUD::test_add_and_delete_core_memory_fact`.
 
-### BB-215: QA reports mixed test groups with reviewed module classifications
 
-- Symptom: General, Unit, and Integration appeared as module categories, while reviewed M4 classifications were not visible when their mapping was absent.
-- Root cause: category resolution fell back to the directory group, and the reviewed classification dataset from the full QA reports was not tracked with the dashboard.
-- Fix: keep directory-derived test groups separate from reviewed module categories, include the reviewed module mapping, and show unreviewed modules as Uncategorized.
-- Avoid: report test groups and reviewed module classifications as separate fields, and keep the classification source data with the report generator.
-- Locked by: `tests/test_qa_metrics_plugin.py` and `tests/test_qa_report.py`.
+### BB-215: Failed gateway boots retained session lifecycle state
+
+- Symptom: repeated failed registrations and rehydrations accumulated chat locks and lifecycle tokens for sessions that never became live.
+- Root cause: both methods created per-session metadata before booting and did not remove it when boot raised.
+- Fix: failed boots remove only metadata created by that call, and only while the same token and lock remain current and no agent was installed.
+- Avoid: clean up boot state only when the failing operation still owns it and no live agent uses the session.
+- Locked by: `tests/test_gateway_runtime_registration_races.py::test_failed_registration_removes_unpublished_session_state`, `tests/test_gateway_runtime_registration_races.py::test_failed_rehydration_removes_unpublished_session_state`, and `tests/test_gateway_runtime_lifecycle.py`.
+
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
