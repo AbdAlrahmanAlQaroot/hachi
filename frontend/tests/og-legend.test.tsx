@@ -4,7 +4,7 @@ import { GraphLegend } from '../src/features/og/components/GraphLegend';
 import type { CssModules } from './state-rules';
 import { moduleDeclarations, ruleBody, stylesheet } from './module-css';
 
-// Regression guard for BB-215: on a phone (390px), the OG graph legend's flex row
+// Regression guard for BB-224: on a phone (390px), the OG graph legend's flex row
 // did not wrap, so "root (brain)" broke onto two lines away from its dot.
 
 const MODULES: CssModules = import.meta.glob<{ default: Record<string, string> }>(
@@ -18,7 +18,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe('OG explorer graph legend wrapping (BB-215)', () => {
+describe('OG explorer graph legend wrapping (BB-224)', () => {
   it('wraps between items in the stylesheet and keeps each item on one line', () => {
     const css = stylesheet(LEGEND_CSS);
     const legend = ruleBody(css, 'legend');
