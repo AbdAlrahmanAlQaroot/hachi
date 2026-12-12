@@ -154,6 +154,17 @@ body {
   font-size: 12px;
   font-weight: 750;
 }
+#test-type-summary .grid2 {
+  grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr);
+}
+#test-type-summary .table-scroll th, #test-type-summary .table-scroll td {
+  padding-right: 6px;
+  padding-left: 6px;
+  font-size: 9px;
+}
+#test-type-summary .table-scroll th {
+  font-size: 8px;
+}
 .grid2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -431,6 +442,9 @@ footer {
   padding: 18px 16px;
 }
   .header-meta, .grid2 {
+  grid-template-columns: 1fr;
+}
+#test-type-summary .grid2 {
   grid-template-columns: 1fr;
 }
   .cards {

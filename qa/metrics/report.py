@@ -527,7 +527,7 @@ Collected: {_e(run.get("collected"))} · Executed: {_e(run.get("executed"))}
 </div>
 </section>
 
-<section class="section">
+<section class="section" id="test-type-summary">
 <h2>TEST TYPE SUMMARY</h2>
 <p class="subnote">
 Test outcomes grouped by test type. Explicit pytest markers and reviewed module
