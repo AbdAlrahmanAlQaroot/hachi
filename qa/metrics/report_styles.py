@@ -155,7 +155,7 @@ body {
   font-weight: 750;
 }
 #test-type-summary .grid2 {
-  grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr);
+  grid-template-columns: 1fr;
 }
 #test-type-summary .table-scroll th, #test-type-summary .table-scroll td {
   padding-right: 6px;
@@ -442,9 +442,6 @@ footer {
   padding: 18px 16px;
 }
   .header-meta, .grid2 {
-  grid-template-columns: 1fr;
-}
-#test-type-summary .grid2 {
   grid-template-columns: 1fr;
 }
   .cards {
