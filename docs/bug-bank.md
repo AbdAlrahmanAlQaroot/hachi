@@ -2617,7 +2617,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: both methods created per-session metadata before booting and did not remove it when boot raised.
 - Fix: failed boots remove only metadata created by that call, and only while the same token and lock remain current and no agent was installed.
 - Avoid: clean up boot state only when the failing operation still owns it and no live agent uses the session.
-- Locked by: regression tests for failed registration and rehydration on the `qa/stress-testing-edge-cases` branch. See PR #469.
+- Locked by: regression tests for failed registration and rehydration on the stress-testing branch (PR #469).
 
 
 <!--
