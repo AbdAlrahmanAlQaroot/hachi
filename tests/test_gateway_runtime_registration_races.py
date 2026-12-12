@@ -43,7 +43,7 @@ class _ObservedLock:
 
 
 def test_close_while_register_holds_lock_shuts_down_new_agent() -> None:
-    """BB-215: close during replacement cleanup retires the replacement agent."""
+    """BB-220: close during replacement cleanup retires the replacement agent."""
     runtime = _InProcessGatewayRuntime()
     old_agent = MagicMock()
     new_agent = MagicMock()
@@ -77,7 +77,7 @@ def test_close_while_register_holds_lock_shuts_down_new_agent() -> None:
 
 
 def test_turn_queued_during_reload_runs_on_new_agent_after_old_turn() -> None:
-    """BB-215: a queued turn survives reload and stays serialized with its predecessor."""
+    """BB-220: a queued turn survives reload and stays serialized with its predecessor."""
     runtime = _InProcessGatewayRuntime()
     old_agent = MagicMock()
     new_agent = MagicMock()
@@ -146,7 +146,7 @@ def test_turn_queued_during_reload_runs_on_new_agent_after_old_turn() -> None:
 
 
 def test_multiple_reloads_retire_every_old_agent_after_active_turn() -> None:
-    """BB-215: repeated reloads retain each agent until the active turn ends."""
+    """BB-220: repeated reloads retain each agent until the active turn ends."""
     runtime = _InProcessGatewayRuntime()
     first_agent = MagicMock()
     second_agent = MagicMock()
@@ -196,7 +196,7 @@ def test_multiple_reloads_retire_every_old_agent_after_active_turn() -> None:
 
 
 def test_failed_registration_removes_unpublished_session_state() -> None:
-    """BB-215: a failed registration removes its unpublished session metadata."""
+    """BB-220: a failed registration removes its unpublished session metadata."""
     runtime = _InProcessGatewayRuntime()
 
     def _failed_boot(_session_id: str, resume_session_id: str | None = None) -> Any:
@@ -213,7 +213,7 @@ def test_failed_registration_removes_unpublished_session_state() -> None:
 
 
 def test_failed_rehydration_removes_unpublished_session_state() -> None:
-    """BB-215: a failed rehydration removes its unpublished session metadata."""
+    """BB-220: a failed rehydration removes its unpublished session metadata."""
     runtime = _InProcessGatewayRuntime()
 
     def _failed_boot(_session_id: str, resume_session_id: str | None = None) -> Any:
