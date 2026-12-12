@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from qa.metrics.report_classification import render_classification_sections
 from qa.metrics.report_styles import REPORT_STYLES
 from qa.metrics.run_store import QARunStore
 
@@ -218,7 +219,7 @@ def _grouped_results_html(results: list[dict[str, Any]]) -> tuple[str, int, int]
             file_failed = file_counts.get("failed", 0) + file_counts.get("error", 0)
             file_label = Path(file_path).name
             file_table = _table(
-                ["Status", "Test", "Category", "Duration", "Failure detail"],
+                ["Status", "Test", "Module category", "Duration", "Failure detail"],
                 test_rows,
                 "No test results persisted for this file.",
                 row_attributes=test_row_attributes,
@@ -374,7 +375,7 @@ def _render(
 
     category_summary_html = _table(
         [
-            "Test Type",
+            "Module category",
             "Total",
             "Passed",
             "Failed",
@@ -391,6 +392,9 @@ def _render(
     )
     category_distribution_html = _category_distribution_html(results)
     category_filter_options = _category_filter_options(results)
+    classification_sections = render_classification_sections(
+        results, category_distribution_html, category_summary_html
+    )
     folder_html, folder_count, file_count = _grouped_results_html(results)
     failure_rows = [
         [
@@ -527,17 +531,7 @@ Collected: {_e(run.get("collected"))} · Executed: {_e(run.get("executed"))}
 </div>
 </section>
 
-<section class="section" id="test-type-summary">
-<h2>TEST TYPE SUMMARY</h2>
-<p class="subnote">
-Test outcomes grouped by test type. Explicit pytest markers and reviewed module
-classifications take precedence over the test directory layout.
-</p>
-<div class="grid2">
-<div><h3>Test type distribution</h3>{category_distribution_html}</div>
-<div><h3>Test type totals</h3>{category_summary_html}</div>
-</div>
-</section>
+{classification_sections}
 
 <section class="section">
 <h2>EXECUTION INSIGHTS</h2>
@@ -561,7 +555,7 @@ classifications take precedence over the test directory layout.
 <option value="flaky">Flaky</option>
 </select>
 <select id="qa-category">
-<option value="">All test types</option>
+<option value="">All module categories</option>
 {category_filter_options}
 </select>
 <button class="button" id="expand-all" type="button">Expand all</button>
@@ -569,7 +563,7 @@ classifications take precedence over the test directory layout.
 </div>
 <p class="subnote" id="filter-note">
 {folder_count} folders · {file_count} files · {len(results):,} test results.
-Search, status and category filters operate on individual persisted test records.
+Search, status and module category filters operate on individual persisted test records.
 </p>
 {folder_html or '<p class="subnote">No individual test results were persisted.</p>'}
 </section>

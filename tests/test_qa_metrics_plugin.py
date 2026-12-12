@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -13,6 +14,7 @@ from qa.metrics.pytest_plugin import (
     _phase_outcome,
     _redact_args,
 )
+from qa.metrics.test_categories import test_group_for_path as _test_group_for_path
 
 
 def _report(when: str, outcome: str, *, wasxfail: str | None = None):
@@ -35,7 +37,10 @@ def test_nearest_rank_rejects_invalid_percentile():
 
 def test_redact_args_masks_inline_and_separate_secret_values():
     assert _redact_args(("-q", "--token", "abc123", "api_key=xyz")) == [
-        "-q", "--token", "[REDACTED]", "api_key=[REDACTED]"
+        "-q",
+        "--token",
+        "[REDACTED]",
+        "api_key=[REDACTED]",
     ]
 
 
@@ -51,14 +56,21 @@ def test_category_uses_m4_mapping_when_no_explicit_marker(tmp_path):
 
 def test_explicit_category_marker_overrides_m4_mapping(tmp_path):
     item = SimpleNamespace(
-        iter_markers=lambda: [
-            SimpleNamespace(name="qa_category", args=("custom-api",), kwargs={})
-        ],
+        iter_markers=lambda: [SimpleNamespace(name="qa_category", args=("custom-api",), kwargs={})],
         path=tmp_path / "tests" / "test_api.py",
     )
     categories = {"tests/test_api.py": "API & Gateway"}
 
     assert _category_for_item(item, categories, tmp_path) == "custom-api"
+
+
+def test_missing_module_classification_is_uncategorized(tmp_path):
+    item = SimpleNamespace(
+        iter_markers=lambda: [],
+        path=tmp_path / "tests" / "unit" / "test_unreviewed.py",
+    )
+
+    assert _category_for_item(item, {}, tmp_path) == "Uncategorized"
 
 
 @pytest.mark.parametrize(
@@ -70,29 +82,39 @@ def test_explicit_category_marker_overrides_m4_mapping(tmp_path):
         ("tests/e2e/test_cli.py", "General"),
     ],
 )
-def test_missing_explicit_category_is_inferred_from_test_layout(
-    tmp_path,
-    relative_path,
-    expected,
-):
+def test_test_group_is_inferred_from_test_layout(tmp_path, relative_path, expected):
+    path = tmp_path / relative_path
+
+    assert _test_group_for_path(path, tmp_path) == expected
+
+
+def test_report_keeps_module_category_separate_from_test_group(tmp_path):
     item = SimpleNamespace(
         iter_markers=lambda: [],
-        path=tmp_path / relative_path,
+        path=tmp_path / "tests" / "unit" / "test_api.py",
     )
+    categories = {"tests/unit/test_api.py": "API & Gateway"}
 
-    assert _category_for_item(item, {}, tmp_path) == expected
+    assert _category_for_item(item, categories, tmp_path) == "API & Gateway"
+    assert _test_group_for_path(item.path, tmp_path) == "Unit"
 
 
 def test_module_category_loader_reads_m4_csv(tmp_path):
     (tmp_path / "qa-module-reviewed.csv").write_text(
-        "module,reviewed_primary_category\n"
-        "tests/test_api.py,API & Gateway\n",
+        "module,reviewed_primary_category\ntests/test_api.py,API & Gateway\n",
         encoding="utf-8",
     )
 
-    assert _load_module_categories(tmp_path) == {
-        "tests/test_api.py": "API & Gateway"
-    }
+    assert _load_module_categories(tmp_path) == {"tests/test_api.py": "API & Gateway"}
+
+
+def test_checked_in_m4_classifications_include_reviewed_module_data():
+    repository_root = Path(__file__).resolve().parents[1]
+
+    categories = _load_module_categories(repository_root)
+
+    assert categories["tests/test_action_approval.py"] == "Routing & Permissions"
+    assert len(categories) >= 323
 
 
 def test_phase_outcome_recognizes_xfail_and_xpass():
@@ -101,39 +123,43 @@ def test_phase_outcome_recognizes_xfail_and_xpass():
 
 
 def test_final_status_prioritizes_call_failure():
-    assert _final_test_status(
-        [
-            _report("setup", "passed"),
-            _report("call", "failed"),
-            _report("teardown", "failed"),
-        ]
-    ) == "failed"
+    assert (
+        _final_test_status(
+            [
+                _report("setup", "passed"),
+                _report("call", "failed"),
+                _report("teardown", "failed"),
+            ]
+        )
+        == "failed"
+    )
 
 
 def test_final_status_classifies_setup_and_teardown_failures_as_errors():
     assert _final_test_status([_report("setup", "failed")]) == "error"
-    assert _final_test_status(
-        [
-            _report("setup", "passed"),
-            _report("call", "passed"),
-            _report("teardown", "failed"),
-        ]
-    ) == "error"
+    assert (
+        _final_test_status(
+            [
+                _report("setup", "passed"),
+                _report("call", "passed"),
+                _report("teardown", "failed"),
+            ]
+        )
+        == "error"
+    )
 
 
 def test_final_status_handles_xfail_xpass_skip_and_pass():
-    assert _final_test_status(
-        [_report("setup", "passed"), _report("call", "skipped", wasxfail="x")]
-    ) == "xfailed"
-    assert _final_test_status(
-        [_report("setup", "passed"), _report("call", "passed", wasxfail="x")]
-    ) == "xpassed"
-    assert _final_test_status(
-        [_report("setup", "passed"), _report("call", "skipped")]
-    ) == "skipped"
-    assert _final_test_status(
-        [_report("setup", "passed"), _report("call", "passed")]
-    ) == "passed"
+    assert (
+        _final_test_status([_report("setup", "passed"), _report("call", "skipped", wasxfail="x")])
+        == "xfailed"
+    )
+    assert (
+        _final_test_status([_report("setup", "passed"), _report("call", "passed", wasxfail="x")])
+        == "xpassed"
+    )
+    assert _final_test_status([_report("setup", "passed"), _report("call", "skipped")]) == "skipped"
+    assert _final_test_status([_report("setup", "passed"), _report("call", "passed")]) == "passed"
     assert _final_test_status([_report("setup", "passed")]) == "cancelled"
 
 
@@ -196,19 +222,29 @@ def test_collector_aggregates_phase_reports_and_retry_attempts(tmp_path, monkeyp
     collector.items = {item.nodeid: item}
     collector.pytest_runtest_logreport(
         SimpleNamespace(
-            nodeid=item.nodeid, when="setup", outcome="passed", duration=0.001,
+            nodeid=item.nodeid,
+            when="setup",
+            outcome="passed",
+            duration=0.001,
             sections=[],
         )
     )
     collector.pytest_runtest_logreport(
         SimpleNamespace(
-            nodeid=item.nodeid, when="call", outcome="failed", duration=0.002,
-            sections=[], longreprtext="assertion",
+            nodeid=item.nodeid,
+            when="call",
+            outcome="failed",
+            duration=0.002,
+            sections=[],
+            longreprtext="assertion",
         )
     )
     collector.pytest_runtest_logreport(
         SimpleNamespace(
-            nodeid=item.nodeid, when="teardown", outcome="passed", duration=0.001,
+            nodeid=item.nodeid,
+            when="teardown",
+            outcome="passed",
+            duration=0.001,
             sections=[],
         )
     )
@@ -255,7 +291,6 @@ def test_collector_records_warning_event_with_source_and_phase(tmp_path):
         "test_id": None,
         "metadata": {"when": "config"},
     }
-
 
 
 def test_pytest_configure_registers_collector_when_enabled(monkeypatch):

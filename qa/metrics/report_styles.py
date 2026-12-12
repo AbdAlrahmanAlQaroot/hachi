@@ -154,15 +154,15 @@ body {
   font-size: 12px;
   font-weight: 750;
 }
-#test-type-summary .grid2 {
+#module-classification-summary .grid2 {
   grid-template-columns: 1fr;
 }
-#test-type-summary .table-scroll th, #test-type-summary .table-scroll td {
+#module-classification-summary .table-scroll th, #module-classification-summary .table-scroll td {
   padding-right: 6px;
   padding-left: 6px;
   font-size: 9px;
 }
-#test-type-summary .table-scroll th {
+#module-classification-summary .table-scroll th {
   font-size: 8px;
 }
 .grid2 {

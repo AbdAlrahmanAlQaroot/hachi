@@ -1,0 +1,324 @@
+module,reviewed_primary_category
+tests/test_action_approval.py,Routing & Permissions
+tests/test_agent_session_shutdown.py,Core Runtime & Lifecycle
+tests/test_archive_safety.py,Security & Trust
+tests/test_assertion_eval.py,AI Evaluation
+tests/test_atomic_state_writes.py,Persistence & Data Integrity
+tests/test_authoring_backend.py,API & Gateway
+tests/test_b10_episodic_recall_offload.py,Memory & Context
+tests/test_backend_fixes_issues.py,Backend Functional / Regression
+tests/test_backup_restore.py,Files & Workspace
+tests/test_boot_without_credentials.py,Configuration & Onboarding
+tests/test_brain_constraints.py,Agent Orchestration
+tests/test_browser_tools.py,Tools & Integrations
+tests/test_cache_observability.py,Observability
+tests/test_calendar_tasks_hardening.py,Jobs & Scheduling
+tests/test_channel_whatsapp_cmd.py,Messaging & Channels
+tests/test_channels.py,Messaging & Channels
+tests/test_checkpoints.py,Files & Workspace
+tests/test_cli_creds_and_og.py,CLI & Terminal UI
+tests/test_cli_daemon.py,CLI & Terminal UI
+tests/test_cli_gateway_command.py,API & Gateway
+tests/test_cli_mcp_commands.py,Tools & Integrations
+tests/test_cli_memory.py,Memory & Context
+tests/test_cli_models.py,CLI & Terminal UI
+tests/test_cli_run_once.py,CLI & Terminal UI
+tests/test_cli_skill_assert.py,API & Gateway
+tests/test_cli_skill_benchmark.py,CLI & Terminal UI
+tests/test_cli_skill_changelog.py,CLI & Terminal UI
+tests/test_cli_skill_deps.py,CLI & Terminal UI
+tests/test_cli_skill_graph.py,CLI & Terminal UI
+tests/test_cli_skill_report.py,CLI & Terminal UI
+tests/test_cli_skill_search.py,Search & Retrieval
+tests/test_cli_skill_show.py,CLI & Terminal UI
+tests/test_cli_wizard.py,Configuration & Onboarding
+tests/test_client_gaps.py,Shared Models & Validation
+tests/test_client_models.py,API & Gateway
+tests/test_client_sse.py,API & Gateway
+tests/test_cockpit_chat_live.py,CLI & Terminal UI
+tests/test_cockpit_foundation.py,CLI & Terminal UI
+tests/test_cockpit_gaps.py,API & Gateway
+tests/test_cockpit_live_refresh.py,CLI & Terminal UI
+tests/test_cockpit_overlays.py,CLI & Terminal UI
+tests/test_cockpit_table_views.py,CLI & Terminal UI
+tests/test_cockpit_views_e.py,CLI & Terminal UI
+tests/test_cockpit_views_f.py,CLI & Terminal UI
+tests/test_cold_start_resume.py,Core Runtime & Lifecycle
+tests/test_compaction_summary_applyback.py,Memory & Context
+tests/test_config_get_set.py,Configuration & Onboarding
+tests/test_config_loader.py,Configuration & Onboarding
+tests/test_config_resilience.py,Configuration & Onboarding
+tests/test_config_tools.py,Configuration & Onboarding
+tests/test_config_validate.py,Configuration & Onboarding
+tests/test_connector_credentials.py,Security & Trust
+tests/test_contacts_planning_meet_hardening.py,Tools & Integrations
+tests/test_conversation_memory.py,Memory & Context
+tests/test_core_tool_cost_guard.py,QA Infrastructure
+tests/test_cost_tracking.py,Persistence & Data Integrity
+tests/test_crates_skill.py,Uncategorized
+tests/test_credential_auto_detection.py,Security & Trust
+tests/test_daemon.py,Core Runtime & Lifecycle
+tests/test_daily_cap_enforcement.py,Core Runtime & Lifecycle
+tests/test_daily_spend_ledger.py,Persistence & Data Integrity
+tests/test_delegation_credentials.py,Security & Trust
+tests/test_delegation_failclosed.py,Core Runtime & Lifecycle
+tests/test_dependency_policy.py,QA Infrastructure
+tests/test_docker_assets.py,API & Gateway
+tests/test_docs_cli_reference.py,CLI & Terminal UI
+tests/test_dotenv_hermeticity.py,Configuration & Onboarding
+tests/test_drive_docs_sheets_hardening.py,Tools & Integrations
+tests/test_durable_fact_extraction.py,Memory & Context
+tests/test_durable_store.py,Persistence & Data Integrity
+tests/test_durable_waits.py,Jobs & Scheduling
+tests/test_e2e_loop.py,Core Runtime & Lifecycle
+tests/test_episodic_memory.py,Memory & Context
+tests/test_eval_assertions.py,AI Evaluation
+tests/test_eval_replay.py,AI Evaluation
+tests/test_eval_report.py,AI Evaluation
+tests/test_eval_runner.py,AI Evaluation
+tests/test_eval_scheduled_report.py,AI Evaluation
+tests/test_event_bus.py,Core Runtime & Lifecycle
+tests/test_eventbus_reactivity.py,Core Runtime & Lifecycle
+tests/test_file_platform.py,Files & Workspace
+tests/test_g1_wave1.py,API & Gateway
+tests/test_g3_compaction.py,Memory & Context
+tests/test_g3_session_store.py,Persistence & Data Integrity
+tests/test_g3_turn_lock.py,Core Runtime & Lifecycle
+tests/test_g3_vault_lazy.py,Memory & Context
+tests/test_g4_security_depth.py,Security & Trust
+tests/test_g5_cleanups.py,Search & Retrieval
+tests/test_gateway_500_handler.py,API & Gateway
+tests/test_gateway_auth_default.py,Security & Trust
+tests/test_gateway_config_mutations.py,API & Gateway
+tests/test_gateway_control_plane.py,API & Gateway
+tests/test_gateway_core_fixes.py,API & Gateway
+tests/test_gateway_interrupt.py,API & Gateway
+tests/test_gateway_loopback_auth_gate.py,Security & Trust
+tests/test_gateway_models.py,API & Gateway
+tests/test_gateway_new_endpoints.py,API & Gateway
+tests/test_gateway_openai_channels.py,API & Gateway
+tests/test_gateway_resilience.py,API & Gateway
+tests/test_gateway_runtime_validation.py,API & Gateway
+tests/test_gateway_sse.py,API & Gateway
+tests/test_gateway_status_cmd.py,API & Gateway
+tests/test_gateway_web_endpoints.py,API & Gateway
+tests/test_gmail_hardening.py,Messaging & Channels
+tests/test_google_auth_cmd.py,Security & Trust
+tests/test_google_idempotency.py,Messaging & Channels
+tests/test_google_integrations.py,Messaging & Channels
+tests/test_google_tasks_planning.py,Messaging & Channels
+tests/test_google_tools_wire.py,Messaging & Channels
+tests/test_graph_viz.py,CLI & Terminal UI
+tests/test_hachi_brand.py,Configuration & Onboarding
+tests/test_history_lock_race.py,Core Runtime & Lifecycle
+tests/test_hot_path_routing.py,Routing & Permissions
+tests/test_idempotency.py,Persistence & Data Integrity
+tests/test_ingress_idempotency.py,API & Gateway
+tests/test_install_scripts.py,Files & Workspace
+tests/test_interaction_log.py,Persistence & Data Integrity
+tests/test_interactions_api.py,API & Gateway
+tests/test_iteration_limit.py,Core Runtime & Lifecycle
+tests/test_job_dead_letter.py,Jobs & Scheduling
+tests/test_job_queue.py,Jobs & Scheduling
+tests/test_knowledge_graph_recall.py,Memory & Context
+tests/test_llm_env_resolution.py,Configuration & Onboarding
+tests/test_llm_models.py,CLI & Terminal UI
+tests/test_llm_prompt_caching.py,LLM & Providers
+tests/test_loop_backstop_cancel.py,Core Runtime & Lifecycle
+tests/test_loop_phase5.py,Core Runtime & Lifecycle
+tests/test_loop_resilience.py,Core Runtime & Lifecycle
+tests/test_mcp_client_timeout.py,Tools & Integrations
+tests/test_mcp_injection_guard.py,Security & Trust
+tests/test_mcp_lifecycle.py,Tools & Integrations
+tests/test_mcp_registration.py,Tools & Integrations
+tests/test_mcp_resilience.py,Tools & Integrations
+tests/test_mcp_tool_visibility.py,Tools & Integrations
+tests/test_mcp_transport_and_config.py,Tools & Integrations
+tests/test_measure_turn.py,Observability
+tests/test_memory_cli_crud.py,Memory & Context
+tests/test_memory_decay.py,Memory & Context
+tests/test_memory_fixes.py,Memory & Context
+tests/test_memory_guard.py,Memory & Context
+tests/test_memory_importer.py,Memory & Context
+tests/test_memory_loud_failures.py,Memory & Context
+tests/test_memory_provider.py,Memory & Context
+tests/test_memory_reliability.py,Memory & Context
+tests/test_memory_tools_queue.py,Memory & Context
+tests/test_memory_vault_close.py,Memory & Context
+tests/test_memory_vault_quarantine.py,Memory & Context
+tests/test_messaging_redaction.py,Security & Trust
+tests/test_messaging_tools.py,Messaging & Channels
+tests/test_migrations.py,Persistence & Data Integrity
+tests/test_model_registry_json.py,Routing & Permissions
+tests/test_multi_provider.py,LLM & Providers
+tests/test_net_guard.py,Security & Trust
+tests/test_notification_tools.py,Messaging & Channels
+tests/test_oauth.py,Security & Trust
+tests/test_oauth_integrations.py,Security & Trust
+tests/test_obs_boot_config.py,Observability
+tests/test_obs_envelope.py,Observability
+tests/test_obs_logging.py,Observability
+tests/test_obs_metrics.py,Observability
+tests/test_obs_metrics_activation.py,Observability
+tests/test_obs_middleware.py,Observability
+tests/test_obs_sink.py,Observability
+tests/test_obs_trace.py,Observability
+tests/test_obs_tracing_config.py,Observability
+tests/test_obs_tracing_gate.py,Observability
+tests/test_obs_waterfall.py,Observability
+tests/test_og_benchmark.py,Agent Orchestration
+tests/test_og_changelog.py,Agent Orchestration
+tests/test_og_dependencies.py,Agent Orchestration
+tests/test_og_engine.py,Agent Orchestration
+tests/test_og_engine_hardening.py,Agent Orchestration
+tests/test_og_history_and_config.py,Configuration & Onboarding
+tests/test_og_lint.py,Agent Orchestration
+tests/test_og_parser.py,Shared Models & Validation
+tests/test_og_rbac.py,Security & Trust
+tests/test_og_scope_rbac.py,Routing & Permissions
+tests/test_og_serializer.py,Shared Models & Validation
+tests/test_og_skill_authoring.py,Security & Trust
+tests/test_onboarding_quickstart.py,Configuration & Onboarding
+tests/test_onboarding_validation.py,Configuration & Onboarding
+tests/test_os_tools_hardening.py,Security & Trust
+tests/test_outbound_redaction.py,Security & Trust
+tests/test_p1_06_qualified_ids.py,Search & Retrieval
+tests/test_p1_07_retrieval.py,AI Evaluation
+tests/test_p1_09_paths.py,Files & Workspace
+tests/test_p1_14_mypy_gate.py,QA Infrastructure
+tests/test_p2_02_job_queue.py,Jobs & Scheduling
+tests/test_p2_03b_benchmark_suite.py,AI Evaluation
+tests/test_p2_03c_cost_latency.py,AI Evaluation
+tests/test_p2_04_memory_index.py,Memory & Context
+tests/test_p2_05_memory_writer.py,Memory & Context
+tests/test_p2_07a_ogpack.py,Agent Orchestration
+tests/test_p2_07b_pack_index.py,Agent Orchestration
+tests/test_p2_08_composer.py,Jobs & Scheduling
+tests/test_p2_12_agent_packs.py,Agent Orchestration
+tests/test_p2_14_suggestion_chips.py,Configuration & Onboarding
+tests/test_p3_01_memory_graph.py,Memory & Context
+tests/test_p3_02_memory_gardener.py,Memory & Context
+tests/test_p3_04_embedding_rank.py,Memory & Context
+tests/test_p3_06_sdk_v0.py,API & Gateway
+tests/test_p3_07_ops_hygiene.py,Core Runtime & Lifecycle
+tests/test_p4_01_multi_agent_v2.py,Agent Orchestration
+tests/test_p4_02_shared_services.py,Core Runtime & Lifecycle
+tests/test_p4_03_parallel_tools.py,Agent Orchestration
+tests/test_p4_06_m4_cutover.py,Memory & Context
+tests/test_p5_01_conformance.py,Shared Models & Validation
+tests/test_p5_02_skill_new.py,CLI & Terminal UI
+tests/test_p5_04_git_sync.py,Files & Workspace
+tests/test_p5_05_memoir.py,Memory & Context
+tests/test_pack_security.py,Security & Trust
+tests/test_parallel_delegation.py,Core Runtime & Lifecycle
+tests/test_per_turn_budget.py,QA Infrastructure
+tests/test_perf_regression.py,QA Infrastructure
+tests/test_permission_gate_hardening.py,Security & Trust
+tests/test_permissions_interactive.py,Security & Trust
+tests/test_permissions_path.py,Security & Trust
+tests/test_permissions_update.py,Security & Trust
+tests/test_phase0_security_hardening.py,Security & Trust
+tests/test_phase7_integrations_mcp_sandbox_deployment.py,Tools & Integrations
+tests/test_play_audio.py,Voice & Multimodal
+tests/test_presentation_tools.py,Tools & Integrations
+tests/test_prompt_cache_ordering.py,LLM & Providers
+tests/test_prompt_composer.py,LLM & Providers
+tests/test_provider_admin.py,LLM & Providers
+tests/test_provider_presets.py,Configuration & Onboarding
+tests/test_provider_registry.py,LLM & Providers
+tests/test_qa_metrics_plugin.py,Observability
+tests/test_qa_report.py,QA Infrastructure
+tests/test_qa_report_layout.py,QA Infrastructure
+tests/test_qa_run_store.py,QA Infrastructure
+tests/test_rate_limit.py,Security & Trust
+tests/test_readiness_probe.py,API & Gateway
+tests/test_resilience.py,Core Runtime & Lifecycle
+tests/test_rest_injection_guard.py,Security & Trust
+tests/test_rest_outbound_secret_guard.py,Security & Trust
+tests/test_rest_response_trimming.py,Tools & Integrations
+tests/test_resume_from_session.py,Core Runtime & Lifecycle
+tests/test_retention_sweep.py,Persistence & Data Integrity
+tests/test_routing_capability.py,Routing & Permissions
+tests/test_routing_compat.py,Routing & Permissions
+tests/test_routing_cost_guard.py,Routing & Permissions
+tests/test_routing_hot_reload.py,Routing & Permissions
+tests/test_routing_policy.py,Routing & Permissions
+tests/test_routing_registry.py,Routing & Permissions
+tests/test_routing_router.py,Routing & Permissions
+tests/test_routing_validate.py,Routing & Permissions
+tests/test_runtime_events.py,Core Runtime & Lifecycle
+tests/test_runtime_events_redaction.py,Security & Trust
+tests/test_runtime_read_models.py,CLI & Terminal UI
+tests/test_runtime_state.py,Core Runtime & Lifecycle
+tests/test_sandbox_backend.py,Security & Trust
+tests/test_schedule_job_events.py,Jobs & Scheduling
+tests/test_schedule_pause_resume.py,Jobs & Scheduling
+tests/test_schedule_run_now.py,Jobs & Scheduling
+tests/test_schedule_run_now_gateway.py,Jobs & Scheduling
+tests/test_schedule_show.py,Jobs & Scheduling
+tests/test_scheduler.py,Jobs & Scheduling
+tests/test_scheduler_hardening.py,Jobs & Scheduling
+tests/test_search_platform.py,Tools & Integrations
+tests/test_search_tool_visibility.py,Search & Retrieval
+tests/test_secret_patterns_extended.py,Security & Trust
+tests/test_secret_scanner.py,Security & Trust
+tests/test_secret_scanner_tree.py,Security & Trust
+tests/test_secret_scanner_tree_hardening.py,Security & Trust
+tests/test_secret_store.py,Security & Trust
+tests/test_security_hardening.py,Security & Trust
+tests/test_serve_frontend_routing.py,Routing & Permissions
+tests/test_session_clean.py,Persistence & Data Integrity
+tests/test_session_cli.py,CLI & Terminal UI
+tests/test_session_concurrency.py,Core Runtime & Lifecycle
+tests/test_session_cost_tracking.py,Persistence & Data Integrity
+tests/test_session_delete_export.py,CLI & Terminal UI
+tests/test_session_messages_cold_boot.py,Persistence & Data Integrity
+tests/test_session_ownership.py,Security & Trust
+tests/test_session_stats.py,CLI & Terminal UI
+tests/test_session_store_delete.py,Persistence & Data Integrity
+tests/test_session_store_foreign_keys.py,Persistence & Data Integrity
+tests/test_session_store_model_column.py,Persistence & Data Integrity
+tests/test_session_store_title.py,Persistence & Data Integrity
+tests/test_session_titler.py,Core Runtime & Lifecycle
+tests/test_setup_engine.py,Configuration & Onboarding
+tests/test_shared_services_mcp.py,Tools & Integrations
+tests/test_skill_inventory_dedup.py,Agent Orchestration
+tests/test_skill_md.py,Agent Orchestration
+tests/test_skill_packs.py,Agent Orchestration
+tests/test_slack_notion_fixes.py,Messaging & Channels
+tests/test_slice22_wiring.py,Core Runtime & Lifecycle
+tests/test_ssrf_security.py,Security & Trust
+tests/test_streaming.py,Core Runtime & Lifecycle
+tests/test_sub_agent_budget_caps.py,Core Runtime & Lifecycle
+tests/test_sub_agent_iteration_limit_status.py,Core Runtime & Lifecycle
+tests/test_suite_hermeticity.py,QA Infrastructure
+tests/test_suspend_workflow.py,Core Runtime & Lifecycle
+tests/test_tavily_status_tristate.py,Tools & Integrations
+tests/test_telegram_commands.py,Messaging & Channels
+tests/test_telegram_setup.py,Messaging & Channels
+tests/test_token_window_management.py,Memory & Context
+tests/test_tool_lazy_loading.py,Agent Orchestration
+tests/test_tool_registration.py,Tools & Integrations
+tests/test_tool_result_clearing.py,Memory & Context
+tests/test_tool_timeline.py,Core Runtime & Lifecycle
+tests/test_tracing.py,Observability
+tests/test_transcribe_and_summarize.py,Voice & Multimodal
+tests/test_traverse_hints.py,Search & Retrieval
+tests/test_turn_context.py,Core Runtime & Lifecycle
+tests/test_unofficial_providers.py,LLM & Providers
+tests/test_untrusted_content.py,Security & Trust
+tests/test_user_profile_store.py,Memory & Context
+tests/test_validators.py,Shared Models & Validation
+tests/test_verify_dist.py,QA Infrastructure
+tests/test_vision_routing_gate.py,Voice & Multimodal
+tests/test_vision_tools.py,Voice & Multimodal
+tests/test_vision_url.py,Voice & Multimodal
+tests/test_voice_channel_allowlist.py,Voice & Multimodal
+tests/test_voice_endpoints.py,Voice & Multimodal
+tests/test_voice_pipeline_fixes.py,Voice & Multimodal
+tests/test_voice_registry_gate.py,Voice & Multimodal
+tests/test_voice_tools.py,Voice & Multimodal
+tests/test_web_gui_diag.py,API & Gateway
+tests/test_webhook_guard.py,API & Gateway
+tests/test_workspace_brand_heal.py,Files & Workspace
+tests/test_zero_config_onboarding.py,Configuration & Onboarding

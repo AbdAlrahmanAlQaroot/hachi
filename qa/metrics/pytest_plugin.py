@@ -518,10 +518,10 @@ class QAMetricsCollector:
                 category = (
                     _category_for_item(item, self.module_categories, self.root)
                     if item is not None
-                    else "General"
+                    else "Uncategorized"
                 )
                 category_counts[category] += 1
-                file_path = None
+                file_path = nodeid.split("::", 1)[0]
                 test_name = nodeid.rsplit("::", 1)[-1]
                 markers: list[str] = []
                 if item is not None:

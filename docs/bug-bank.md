@@ -2608,6 +2608,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: give unmarked tests a stable category from their directory and keep generated reports self-contained.
 - Locked by: `tests/test_qa_metrics_plugin.py` (layout category cases) and `tests/test_qa_report.py` (embedded executive report styles).
 
+### BB-215: QA reports mixed test groups with reviewed module classifications
+
+- Symptom: General, Unit, and Integration appeared as module categories, while reviewed M4 classifications were not visible when their mapping was absent.
+- Root cause: category resolution fell back to the directory group, and the reviewed classification dataset from the full QA reports was not tracked with the dashboard.
+- Fix: keep directory-derived test groups separate from reviewed module categories, include the reviewed module mapping, and show unreviewed modules as Uncategorized.
+- Avoid: report test groups and reviewed module classifications as separate fields, and keep the classification source data with the report generator.
+- Locked by: `tests/test_qa_metrics_plugin.py` and `tests/test_qa_report.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

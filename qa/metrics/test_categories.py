@@ -23,8 +23,9 @@ def load_module_categories(root: Path) -> dict[str, str]:
     return categories
 
 
-def _test_type(path: Path, root: Path) -> str:
-    """Infer the test type from the conventional tests directory layout."""
+def test_group_for_path(path: Path | str, root: Path) -> str:
+    """Resolve the General, Unit, or Integration group from a test path."""
+    path = Path(path)
     try:
         relative = path.resolve().relative_to(root.resolve())
     except (OSError, ValueError):
@@ -43,7 +44,7 @@ def category_for_item(
     module_categories: dict[str, str],
     root: Path,
 ) -> str:
-    """Resolve explicit markers, reviewed classifications, then test type."""
+    """Resolve explicit markers and reviewed classifications, or use Uncategorized."""
     for marker in item.iter_markers():
         if marker.name not in {"qa_category", "category"}:
             continue
@@ -55,7 +56,7 @@ def category_for_item(
 
     item_path = getattr(item, "path", None)
     if item_path is None:
-        return "General"
+        return "Uncategorized"
 
     path = Path(str(item_path))
     try:
@@ -64,4 +65,4 @@ def category_for_item(
         module_path = path.as_posix()
     if category := module_categories.get(module_path):
         return category
-    return _test_type(path, root)
+    return "Uncategorized"

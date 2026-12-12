@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from qa.metrics.report import _report_run_id, generate_qa_report, retain_qa_reports
+from qa.metrics.report_classification import render_classification_sections
 from qa.metrics.run_store import QARunStore
 
 
@@ -312,13 +313,15 @@ def test_report_uses_row_level_filters_and_category_distribution(tmp_path, compl
     text = path.read_text(encoding="utf-8")
 
     assert 'id="qa-category"' in text
-    assert "All test types" in text
-    assert "Test type distribution" in text
+    assert "All module categories" in text
     assert "font-family: Inter" in text
     assert "<style>" in text
     assert '<link rel="stylesheet"' not in text
-    assert "TEST TYPE SUMMARY" in text
-    assert '#test-type-summary .grid2' in text
+    assert "TEST GROUP SUMMARY" in text
+    assert "MODULE CLASSIFICATION SUMMARY" in text
+    assert "TEST GROUP SUMMARY" in text
+    assert "Module classification distribution" in text
+    assert "<td>General</td><td>2</td>" in text
     assert "data-test-row" in text
     assert 'data-status="passed"' in text
     assert 'data-status="failed"' in text
@@ -328,8 +331,54 @@ def test_report_uses_row_level_filters_and_category_distribution(tmp_path, compl
     assert "row.dataset.category === selectedCategory" in text
     assert "visibleTests.toLocaleString()" in text
     assert (
-        "Search, status and category filters operate on individual persisted test records." in text
+        "Search, status and module category filters operate on individual persisted test records."
+        in text
     )
+
+
+def test_group_summary_is_separate_from_module_classifications():
+    results = [
+        {
+            "file_path": "tests/test_general.py",
+            "category": "Security & Trust",
+            "status": "passed",
+        },
+        {
+            "file_path": "tests/test_general.py",
+            "category": "Security & Trust",
+            "status": "xfailed",
+        },
+        {
+            "file_path": "tests/unit/test_config.py",
+            "category": "Configuration & Onboarding",
+            "status": "skipped",
+        },
+        {
+            "file_path": "tests/integration/test_gateway.py",
+            "category": "API & Gateway",
+            "status": "failed",
+        },
+    ]
+
+    sections = render_classification_sections(results, "module distribution", "module totals")
+
+    general_summary = "".join(
+        [
+            "<td>General</td>",
+            "<td>2</td>",
+            "<td>1</td>",
+            "<td>0</td>",
+            "<td>0</td>",
+            "<td>0</td>",
+            "<td>1</td>",
+        ]
+    )
+    assert general_summary in sections
+    assert "<td>Unit</td><td>1</td><td>0</td>" in sections
+    assert "<td>Integration</td><td>1</td><td>0</td><td>1</td>" in sections
+    assert "MODULE CLASSIFICATION SUMMARY" in sections
+    assert "module distribution" in sections
+    assert "Security &amp; Trust" not in sections
 
 
 def test_report_displays_pass_rate_denominators_explicitly(tmp_path):
