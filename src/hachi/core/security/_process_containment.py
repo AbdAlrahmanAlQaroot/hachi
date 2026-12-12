@@ -142,14 +142,10 @@ def _kernel32() -> ctypes.CDLL:
     return k32
 
 
-def _create_job() -> int | None:
-    """Create a Windows job that kills all its processes when closed.
-
-    Returns None off Windows, or if the job cannot be set up, in which case the caller
-    falls back to killing only the direct child.
-    """
+def _set_kill_on_close(job: int, *, enabled: bool) -> bool:
+    """Turn the job's kill-on-close limit on or off; return whether the call worked."""
     if sys.platform != "win32":
-        return None
+        return False
 
     class _Basic(ctypes.Structure):
         _fields_ = (
@@ -187,16 +183,31 @@ def _create_job() -> int | None:
             ("PeakJobMemoryUsed", ctypes.c_size_t),
         )
 
+    flags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE if enabled else 0
+    info = _Extended()
+    info.BasicLimitInformation.LimitFlags = flags
+    return bool(
+        _kernel32().SetInformationJobObject(
+            job, _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION, ctypes.byref(info), ctypes.sizeof(info)
+        )
+    )
+
+
+def _create_job() -> int | None:
+    """Create a Windows job that kills all its processes when its handle closes.
+
+    A normal exit clears that limit first (see ``_close_job``). Returns None off Windows,
+    or if the job cannot be set up, in which case the caller falls back to killing only
+    the direct child.
+    """
+    if sys.platform != "win32":
+        return None
     kernel32 = _kernel32()
     job = kernel32.CreateJobObjectW(None, None)
     if not job:
         logger.warning("Could not create a job object; a timeout will kill only the direct child")
         return None
-    info = _Extended()
-    info.BasicLimitInformation.LimitFlags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-    if not kernel32.SetInformationJobObject(
-        job, _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION, ctypes.byref(info), ctypes.sizeof(info)
-    ):
+    if not _set_kill_on_close(int(job), enabled=True):
         kernel32.CloseHandle(job)
         logger.warning("Could not configure the job object; killing only the direct child")
         return None
@@ -213,10 +224,16 @@ def _assign_to_job(job: int, proc: subprocess.Popen[bytes]) -> bool:
 
 
 def _close_job(job: int, *, terminate: bool) -> None:
-    """Close the job handle; with ``terminate``, kill everything still in it first."""
+    """Close the job handle.
+
+    With ``terminate``, kill everything still in the job first. Without it, clear the
+    kill-on-close limit first, so a process the command left running keeps running.
+    """
     kernel32 = _kernel32()
     if terminate:
         kernel32.TerminateJobObject(job, 1)
+    elif not _set_kill_on_close(job, enabled=False):
+        logger.warning("Could not clear the job limit; leftover processes will end")
     kernel32.CloseHandle(job)
 
 
@@ -250,7 +267,8 @@ def run_contained(
 ) -> ContainedResult:
     """Run ``argv`` without a shell and kill its process group (or job) on timeout.
 
-    On Windows the job also ends anything the command left running after it exits.
+    On a normal exit nothing is killed on either platform: a process the command left
+    running keeps running.
     """
     job = _create_job()
     try:
@@ -287,7 +305,7 @@ def run_contained(
         raise
     finally:
         if job is not None:
-            _close_job(job, terminate=True)
+            _close_job(job, terminate=False)
         _join(readers, _READER_JOIN_SEC)
         if any(thread.is_alive() for thread in readers):
             logger.warning("A process outside the command's group still holds its output")

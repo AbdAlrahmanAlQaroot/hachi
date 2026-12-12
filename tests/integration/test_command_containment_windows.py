@@ -78,7 +78,7 @@ def test_normal_command_still_returns_its_output(tmp_path: Path) -> None:
     assert result.stdout.strip() == "hello"
 
 
-def test_background_process_is_ended_when_the_command_exits_normally(tmp_path: Path) -> None:
+def test_background_process_keeps_running_after_a_normal_exit(tmp_path: Path) -> None:
     pidfile = tmp_path / "pids.txt"
     script = textwrap.dedent(
         f"""
@@ -98,6 +98,9 @@ def test_background_process_is_ended_when_the_command_exits_normally(tmp_path: P
     assert result.returncode == 0
 
     pids = [int(pidfile.read_text())]
-    survivors = _wait_until_dead(pids)
-    _cleanup(survivors)
-    assert survivors == [], f"command exited but left a process running: {survivors}"
+    try:
+        # Give a wrongly ended process time to exit before checking it is still there.
+        still_running = _wait_until_dead(pids, seconds=1.0)
+        assert still_running == pids, "a normal exit ended the background process"
+    finally:
+        _cleanup(pids)

@@ -2332,7 +2332,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: `SandboxExecutor.execute` and the shell tools in `src/hachi/tools/os_tools.py` called `subprocess.run(..., timeout=..., capture_output=True)`.
   On timeout Python kills only the direct child, and `capture_output` keeps all output in memory.
 - Fix: `run_contained` in `src/hachi/core/security/_process_containment.py` starts the command in its own session, signals the whole process group on timeout (SIGTERM, a short grace period, then SIGKILL), and keeps only the head and tail of each output stream.
-  On Windows it runs the command in a job object and terminates the job on timeout, which stops the command and every process it started, and also anything the command left running after it exits.
+  On Windows it runs the command in a job object and terminates the job on timeout, which stops the command and every process it started.
+  On a normal exit it clears the job's kill-on-close limit, so a process the command left running keeps running, as on Linux.
 - Avoid: run agent-written commands only through `run_contained`; don't call `subprocess.run` with `timeout` or `capture_output` on them.
   A descendant that calls `setsid()` itself still escapes the group.
   On Windows, a process the command starts in the short gap between its start and its assignment to the job is not tracked.
