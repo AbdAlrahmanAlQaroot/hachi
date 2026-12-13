@@ -29,7 +29,6 @@
   font-family: var(--font-mono);
   font-size: 15px;
   color: var(--hachi-ink);
-  outline: none;
 }
 
 .capInputInvalid {

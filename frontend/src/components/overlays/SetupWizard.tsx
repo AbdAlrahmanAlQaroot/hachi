@@ -439,7 +439,6 @@ function Step1({
               fontFamily: 'var(--font-mono)',
               fontSize: 14,
               color: 'var(--hachi-ink)',
-              outline: 'none',
               boxSizing: 'border-box',
               opacity: isChecking ? 0.6 : 1,
             }}

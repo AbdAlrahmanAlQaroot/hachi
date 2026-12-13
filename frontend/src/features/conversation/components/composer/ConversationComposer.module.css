@@ -32,6 +32,11 @@
   padding: 7px 8px;
 }
 
+.inputRow:focus-within {
+  outline: 2px solid var(--hachi-brand);
+  outline-offset: 2px;
+}
+
 .attachButton {
   flex-shrink: 0;
   width: 42px;

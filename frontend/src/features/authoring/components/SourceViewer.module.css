@@ -5,6 +5,11 @@
   overflow: hidden;
 }
 
+.viewer:focus-within {
+  outline: 2px solid var(--hachi-brand);
+  outline-offset: 2px;
+}
+
 .header {
   display: flex;
   align-items: center;

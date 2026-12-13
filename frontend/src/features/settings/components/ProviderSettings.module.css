@@ -307,7 +307,6 @@
   font-weight: 500;
   font-size: 13px;
   color: var(--hachi-ink);
-  outline: none;
   cursor: pointer;
   box-sizing: border-box;
 }

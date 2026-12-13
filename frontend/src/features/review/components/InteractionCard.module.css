@@ -233,7 +233,6 @@
   color: var(--hachi-ink);
   font: 13px var(--font-body);
   resize: vertical;
-  outline: none;
 }
 
 .saveButton {
