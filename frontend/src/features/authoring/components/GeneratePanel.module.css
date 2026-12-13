@@ -39,7 +39,6 @@
   font: inherit;
   font-size: 13px;
   color: var(--hachi-ink);
-  outline: none;
 }
 
 .generateButton {

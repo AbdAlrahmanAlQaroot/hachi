@@ -117,7 +117,6 @@
   background: var(--hachi-canvas);
   font: 14px var(--font-mono);
   color: var(--hachi-ink);
-  outline: none;
   box-sizing: border-box;
 }
 
@@ -144,7 +143,6 @@
   background: var(--hachi-canvas);
   font: 14px var(--font-mono);
   color: var(--hachi-ink);
-  outline: none;
   box-sizing: border-box;
   padding-right: 38px;
 }
@@ -224,7 +222,6 @@
   border: 0.5px solid var(--hachi-line);
   background: var(--hachi-canvas);
   color: var(--hachi-ink);
-  outline: none;
   box-sizing: border-box;
   cursor: pointer;
   font: 14px var(--font-body);
@@ -275,7 +272,6 @@
   background: var(--hachi-canvas);
   font: 14px var(--font-mono);
   color: var(--hachi-ink);
-  outline: none;
   box-sizing: border-box;
   flex: 1;
 }
@@ -289,7 +285,6 @@
   background: var(--hachi-canvas);
   font: 14px var(--font-mono);
   color: var(--hachi-ink);
-  outline: none;
   box-sizing: border-box;
   flex: 2;
 }

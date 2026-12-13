@@ -338,7 +338,6 @@ export function CommandPalette() {
               font: 'inherit',
               fontSize: 16,
               color: 'var(--hachi-ink)',
-              outline: 'none',
             }}
             role="combobox"
             aria-expanded={!isEmpty}

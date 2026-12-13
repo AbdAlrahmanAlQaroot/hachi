@@ -2610,6 +2610,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: after waiting for a browser audio API, check that the request is still current before starting capture.
 - Locked by: `frontend/src/features/conversation/components/ContinuousVoice.lifecycle.test.tsx`.
 
+### BB-227: Text fields and the explainer trigger hid the keyboard focus ring
+
+- Symptom: tabbing into text inputs, textareas, selects, and the `.og` "Why?" trigger showed no visible focus ring (WCAG 2.4.7 Focus Visible).
+- Root cause: CSS Modules and inline `style={{ outline: 'none' }}` rules overrode the global `:focus-visible` ring in `frontend/src/styles/tokens/base.css` and `frontend/src/styles/global.css`.
+- Fix: removed `outline: none` from standalone inputs, selects, textareas, and the "Why?" trigger, and added `:focus-within` brand outlines to the bordered containers in `ConversationComposer.module.css` and `SourceViewer.module.css`.
+- Avoid: never set `outline: none` or `outline: 0` on a focusable control unless a `:focus`, `:focus-visible`, or `:focus-within` indicator is defined on the control or its container.
+- Locked by: `frontend/tests/focus-ring.test.ts`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
