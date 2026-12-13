@@ -10,6 +10,7 @@ Start with the [README](../README.md) for what Hachi is and how to install it.
 - [Memory](guides/memory.md): how Hachi remembers across turns and sessions.
 - [Git sync](guides/git-sync.md): keep the memory graph in sync across devices.
 - [Releasing](guides/releasing.md): cut and publish a release.
+- [QA dashboard](qa-dashboard.md): publish and inspect the latest full test report.
 
 ## Reference
 

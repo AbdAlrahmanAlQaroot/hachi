@@ -33,6 +33,17 @@ They move into this layout with the cleanup of the area they test.
 New test files go in the new layout.
 The suite runs with `--import-mode=importlib`, so test files in different folders may share a name, and the folders need no `__init__.py`.
 
+## QA report categories
+
+The QA report classifies tests by module using `qa/qa-module-reviewed.csv`.
+When you add a test to a reviewed module, it inherits that module's category.
+When you add a test module, add its path and reviewed category to the CSV when the category is known.
+An unmapped module appears as `Uncategorized` and does not fail pytest.
+Use `@pytest.mark.qa_category("Category name")` to override the module category for one test.
+Use an existing category when it fits.
+If the module belongs to a new area, add a clear category name to the CSV; the report includes new category names automatically.
+General, Unit, and Integration are test groups inferred from the test path, separate from module categories.
+
 Frontend tests sit next to the code they test, as described on [the TypeScript page](typescript.md#tests).
 
 ## Naming

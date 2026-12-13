@@ -1209,7 +1209,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Symptom 1: the operator audit log showed a fabricated timestamp (`new Date().toLocaleTimeString()` called at fetch time) for every historical gateway-sourced audit entry.
   Every page reload re-dated the entire table to the current time.
 - Symptom 2: past-decisions history rows always showed "just now" regardless of how long ago the decision was made.
-- Root cause 1: `frontend/src/lib/data/domains/approvals.ts` adapter called `new Date().toLocaleTimeString()` when adapting `PermissionAuditSnapshot` entries, which carry no timestamp field.
+- Root cause 1: `frontend/src/features/approvals/data.ts` adapter called `new Date().toLocaleTimeString()` when adapting `PermissionAuditSnapshot` entries, which carry no timestamp field.
 - Root cause 2: `resolveApproval` and `tickApprovals` in `store.ts` wrote the literal string `"just now"` into `HistoryItem.when` with no real timestamp alongside.
 - Fix:
   - `approvals.ts`: gateway audit entries now get a dash placeholder string as `ts` (no timestamp from server → render nothing).
@@ -2558,6 +2558,64 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: removed `outline: none` from standalone inputs, selects, textareas, and the "Why?" trigger, and added `:focus-within` brand outlines to the bordered containers in `ConversationComposer.module.css` and `SourceViewer.module.css`.
 - Avoid: never set `outline: none` or `outline: 0` on a focusable control unless a `:focus`, `:focus-visible`, or `:focus-within` indicator is defined on the control or its container.
 - Locked by: `frontend/tests/focus-ring.test.ts`.
+### BB-220: Failed gateway boots retained session lifecycle state
+
+- Symptom: repeated failed registrations and rehydrations accumulated chat locks and lifecycle tokens for sessions that never became live.
+- Root cause: both methods created per-session metadata before booting and did not remove it when boot raised.
+- Fix: failed boots remove only metadata created by that call, and only while the same token and lock remain current and no agent was installed.
+- Avoid: clean up boot state only when the failing operation still owns it and no live agent uses the session.
+- Locked by: `tests/test_gateway_runtime_registration_races.py::test_failed_registration_removes_unpublished_session_state`, `tests/test_gateway_runtime_registration_races.py::test_failed_rehydration_removes_unpublished_session_state`, and `tests/test_gateway_runtime_lifecycle.py`.
+
+### BB-221: Sending a draft could drop attachments
+
+- Symptom: the Attach button became active after the first file finished uploading.
+  Sending before the other files finished could show attachments in the transcript that the gateway never received.
+- Root cause: each upload cleared a single busy flag, and Send used different attachment lists for the request and the transcript.
+- Fix: derive upload state from the draft's attachments.
+  Block sending while any attachment is uploading or has an error, then use the same list for the request and transcript.
+- Avoid: keep a draft intact until every attachment is ready or the user removes it.
+- Locked by: `frontend/src/features/conversation/components/composer/ConversationComposer.attachments.test.tsx`.
+
+### BB-222: GET /spend omitted voice usage from the modalities breakdown
+
+- Symptom: `GET /spend` always returned `modalities: {"text": text_cost}` even after `record_voice_usage` recorded voice spend into the daily ledger.
+- Root cause: `record_voice_usage` only incremented the aggregate `daily_spend` total without tagging the ledger by modality, so `_ProvidersMixin.get_spend` had no voice total to surface.
+- Fix: added `daily_spend_by_modality` via `src/hachi/core/sessions/_modality_spend.py`, tagged `"voice"` from `record_voice_usage`, and included `"voice"` in `GET /spend` `modalities` when positive.
+- Avoid: when recording spend for a non-text modality into the daily ledger, tag it in the modality ledger as well so `GET /spend` stays accurate.
+- Locked by: `tests/unit/gateway/test_spend_modality.py`.
+
+### BB-223: Work cards and action buttons never showed their hover border or background
+
+- Symptom: hovering a work card or `.hachi-retry-btn` button on the Work screen changed nothing.
+- Root cause: `.hachi-runcard-home:hover` sets `border-color` and `.hachi-retry-btn:hover` sets `background`, while the elements in `frontend/src/routes/work.tsx` set `border` and `background` inline (the BB-201 pattern).
+- Fix: removed the inline `border` from the work card (its resting border already lives in `.hachi-runcard-home`), and moved `.hachi-retry-btn`'s resting `background` into `frontend/src/styles/interactive.css`.
+- Avoid: never set inline a property that a `:hover`, `:focus`, or `:active` rule of the element's class changes; give the class the resting value instead.
+- Locked by: `frontend/tests/work-hover.test.tsx`.
+
+### BB-224: The OG explorer's graph legend wrapped inside items on a phone
+
+- Symptom: at phone widths (390px), the legend under the OG explorer's graph broke "root (brain)" onto two lines away from its dot, and squeezed the key on the right.
+- Root cause: `.legend` in `frontend/src/features/og/components/GraphLegend.module.css` was a non-wrapping flex row, and `.item` allowed its text to wrap.
+- Fix: `.legend` sets `flex-wrap: wrap` with `row-gap: var(--space-2)`, and `.item` sets `white-space: nowrap`, so the row wraps between items on narrow screens while desktop layout stays unchanged.
+- Avoid: a horizontal flex legend with short labeled items needs `flex-wrap: wrap` on the row and `white-space: nowrap` on each item so items wrap as whole units.
+- Locked by: `frontend/tests/og-legend.test.tsx`, which checks `.legend` and `.item` rules via `frontend/tests/module-css.ts`.
+
+### BB-225: The authoring viewer did not expose its selected mode
+
+- Symptom: a screen reader announced the Diff and Source buttons without their selected state.
+- Root cause: the toggle used CSS classes to identify the active mode but provided no pressed state.
+- Fix: both buttons expose their active state with `aria-pressed`.
+- Avoid: expose the selected state of mode toggle buttons with `aria-pressed`, not color alone.
+- Locked by: `frontend/src/features/authoring/Authoring.test.tsx` (the BB-225 test), which checks both buttons before and after switching modes.
+
+### BB-226: Continuous voice could restart after it stopped
+
+- Symptom: closing or muting continuous voice while the audio context resumed could restart recording.
+- Root cause: the code resumed after an `await` without checking whether teardown had canceled that request.
+- Fix: give each microphone start its own token and invalidate it when capture stops.
+  Only the current request can start a recorder.
+- Avoid: after waiting for a browser audio API, check that the request is still current before starting capture.
+- Locked by: `frontend/src/features/conversation/components/ContinuousVoice.lifecycle.test.tsx`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
