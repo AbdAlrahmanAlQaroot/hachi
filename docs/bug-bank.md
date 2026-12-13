@@ -1209,7 +1209,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Symptom 1: the operator audit log showed a fabricated timestamp (`new Date().toLocaleTimeString()` called at fetch time) for every historical gateway-sourced audit entry.
   Every page reload re-dated the entire table to the current time.
 - Symptom 2: past-decisions history rows always showed "just now" regardless of how long ago the decision was made.
-- Root cause 1: `frontend/src/lib/data/domains/approvals.ts` adapter called `new Date().toLocaleTimeString()` when adapting `PermissionAuditSnapshot` entries, which carry no timestamp field.
+- Root cause 1: `frontend/src/features/approvals/data.ts` adapter called `new Date().toLocaleTimeString()` when adapting `PermissionAuditSnapshot` entries, which carry no timestamp field.
 - Root cause 2: `resolveApproval` and `tickApprovals` in `store.ts` wrote the literal string `"just now"` into `HistoryItem.when` with no real timestamp alongside.
 - Fix:
   - `approvals.ts`: gateway audit entries now get a dash placeholder string as `ts` (no timestamp from server → render nothing).
@@ -2600,6 +2600,15 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: both buttons expose their active state with `aria-pressed`.
 - Avoid: expose the selected state of mode toggle buttons with `aria-pressed`, not color alone.
 - Locked by: `frontend/src/features/authoring/Authoring.test.tsx` (the BB-225 test), which checks both buttons before and after switching modes.
+
+### BB-226: Continuous voice could restart after it stopped
+
+- Symptom: closing or muting continuous voice while the audio context resumed could restart recording.
+- Root cause: the code resumed after an `await` without checking whether teardown had canceled that request.
+- Fix: give each microphone start its own token and invalidate it when capture stops.
+  Only the current request can start a recorder.
+- Avoid: after waiting for a browser audio API, check that the request is still current before starting capture.
+- Locked by: `frontend/src/features/conversation/components/ContinuousVoice.lifecycle.test.tsx`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
