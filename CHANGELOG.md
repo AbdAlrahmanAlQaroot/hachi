@@ -6,6 +6,10 @@ Until 1.0, a minor version can include breaking changes.
 
 ## Unreleased
 
+### Added
+
+- `hachi upgrade` upgrades the installed package with the manager that installed it: `uv`, `pipx`, or `pip`.
+
 ## 0.2.1 - 2026-12-13
 
 ### Added
