@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { GLOBAL_CSS, stateRules } from './state-rules';
 
-// Regression guard for BB-220 (WCAG 2.4.7 Focus Visible): text fields and custom
+// Regression guard for BB-227 (WCAG 2.4.7 Focus Visible): text fields and custom
 // controls must not hide the global keyboard focus ring with `outline: none` or
 // `outline: 0` unless a replacement focus indicator is defined on the element or
 // its container (`:focus`, `:focus-visible`, or `:focus-within`).
