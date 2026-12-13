@@ -214,34 +214,6 @@
     grid-template-columns: 1fr !important;
   }
 
-  /* ── Run / Operator ── */
-
-  .hachi-run-header {
-    padding: 0 12px !important;
-    height: auto !important;
-    min-height: 56px;
-    flex-wrap: wrap;
-    padding-top: 8px !important;
-    padding-bottom: 8px !important;
-    gap: 8px !important;
-    row-gap: 6px !important;
-  }
-
-  /* Body: stack left panel above terminal on mobile */
-  .hachi-run-body {
-    flex-direction: column !important;
-  }
-
-  /* Left panel: fixed 312px → full width, reduced height */
-  .hachi-run-left {
-    width: 100% !important;
-    flex-shrink: unset !important;
-    border-right: none !important;
-    border-bottom: 0.5px solid var(--hachi-line) !important;
-    max-height: 240px !important;
-    padding: 16px 16px 20px !important;
-  }
-
   /* Work spend stat grid: 4-col → 2-col on mobile */
   .hachi-spend-stat-grid {
     grid-template-columns: 1fr 1fr !important;
@@ -251,11 +223,6 @@
 /* ── Tablet (481px–767px): 2-col kennel instead of fully collapsed ── */
 @media (min-width: 481px) and (max-width: 767px) {
   /* OG stat cards: 2x2 on tablet is fine; already set above */
-
-  /* Run left panel: a bit more height on wider phones */
-  .hachi-run-left {
-    max-height: 280px !important;
-  }
 }
 
 /* Hide top-bar on desktop */
