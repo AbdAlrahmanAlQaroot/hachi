@@ -6,7 +6,7 @@ import { PushToTalkRow } from '../src/features/conversation/components/composer/
 import { AttachmentChip } from '../src/features/conversation/components/composer/AttachmentChip';
 import { type CssModules, GLOBAL_CSS, allRules, shadowed, stateRules } from './state-rules';
 
-// Regression guard for BB-201 / BB-226: composer attach, push-to-talk leave-voice,
+// Regression guard for BB-201 / BB-228: composer attach, push-to-talk leave-voice,
 // and attachment remove buttons must not shadow their global :hover background/color
 // rules with inline styles.
 
@@ -15,7 +15,7 @@ const MODULES: CssModules = import.meta.glob<{ default: Record<string, string> }
   { eager: true },
 );
 
-describe('Conversation composer: inline styles must not shadow hover rules (BB-226)', () => {
+describe('Conversation composer: inline styles must not shadow hover rules (BB-228)', () => {
   afterEach(cleanup);
 
   it('loaded interactive.css hover rules for composer attach and attachment remove buttons', () => {
