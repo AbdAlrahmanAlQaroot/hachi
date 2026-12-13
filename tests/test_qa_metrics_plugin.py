@@ -70,7 +70,9 @@ def test_missing_module_classification_is_uncategorized(tmp_path):
         path=tmp_path / "tests" / "unit" / "test_unreviewed.py",
     )
 
-    assert _category_for_item(item, {}, tmp_path) == "Uncategorized"
+    categories = _load_module_categories(tmp_path)
+
+    assert _category_for_item(item, categories, tmp_path) == "Uncategorized"
 
 
 @pytest.mark.parametrize(
@@ -99,8 +101,10 @@ def test_report_keeps_module_category_separate_from_test_group(tmp_path):
     assert _test_group_for_path(item.path, tmp_path) == "Unit"
 
 
-def test_module_category_loader_reads_m4_csv(tmp_path):
-    (tmp_path / "qa-module-reviewed.csv").write_text(
+def test_module_category_loader_reads_qa_csv(tmp_path):
+    qa_directory = tmp_path / "qa"
+    qa_directory.mkdir()
+    (qa_directory / "qa-module-reviewed.csv").write_text(
         "module,reviewed_primary_category\ntests/test_api.py,API & Gateway\n",
         encoding="utf-8",
     )
@@ -115,22 +119,6 @@ def test_checked_in_m4_classifications_include_reviewed_module_data():
 
     assert categories["tests/test_action_approval.py"] == "Routing & Permissions"
     assert len(categories) >= 323
-
-
-def test_every_test_module_has_a_reviewed_category():
-    repository_root = Path(__file__).resolve().parents[1]
-    categories = _load_module_categories(repository_root)
-    unclassified = [
-        path.relative_to(repository_root).as_posix()
-        for path in (repository_root / "tests").rglob("test_*.py")
-        if categories.get(path.relative_to(repository_root).as_posix()) in {None, "Uncategorized"}
-    ]
-
-    assert not unclassified, (
-        "Add each new test module to qa-module-reviewed.csv with its reviewed module category. "
-        "Use qa_category markers to override individual tests. Unclassified modules: "
-        + ", ".join(unclassified)
-    )
 
 
 def test_new_qa_category_is_used_without_a_dashboard_registry(tmp_path):

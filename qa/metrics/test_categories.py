@@ -9,7 +9,7 @@ from typing import Any
 
 def load_module_categories(root: Path) -> dict[str, str]:
     """Load reviewed module categories when the optional classification file exists."""
-    audit_file = root / "qa-module-reviewed.csv"
+    audit_file = root / "qa" / "qa-module-reviewed.csv"
     if not audit_file.is_file():
         return {}
 

@@ -2600,25 +2600,6 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: both buttons expose their active state with `aria-pressed`.
 - Avoid: expose the selected state of mode toggle buttons with `aria-pressed`, not color alone.
 - Locked by: `frontend/src/features/authoring/Authoring.test.tsx` (the BB-225 test), which checks both buttons before and after switching modes.
-### BB-214: QA reports left unclassified tests uncategorized
-
-- Symptom: `tests/test_cockpit_gaps.py::TestMemoryCRUD::test_add_and_delete_core_memory_fact` could pass, fail, or skip in a full parallel run, and pass when run alone.
-- Root cause: under load ChromaDB could not create another collection in the same process, so the test skipped.
-  The skip path left when ChromaDB was removed in 05967fb.
-  Tests in one worker still shared one Hachi home, so a fact one test added was still there for the next.
-- Avoid: give a live memory round-trip its own Hachi home.
-  Assert GET /memory has `core_memory` after the session boots, and fail if the fact is missing; never skip that path.
-- Locked by: `tests/test_cockpit_gaps.py::TestMemoryCRUD::test_add_and_delete_core_memory_fact`.
-
-
-### BB-215: Failed gateway boots retained session lifecycle state
-
-- Symptom: repeated failed registrations and rehydrations accumulated chat locks and lifecycle tokens for sessions that never became live.
-- Root cause: both methods created per-session metadata before booting and did not remove it when boot raised.
-- Fix: failed boots remove only metadata created by that call, and only while the same token and lock remain current and no agent was installed.
-- Avoid: clean up boot state only when the failing operation still owns it and no live agent uses the session.
-- Locked by: regression tests for failed registration and rehydration on the stress-testing branch (PR #469).
-
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

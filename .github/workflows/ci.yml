@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - codex/qa-dashboard-github-pages
   pull_request:
 
 permissions:
@@ -432,7 +431,7 @@ jobs:
         run: echo "All required CI jobs passed."
 
   qa-dashboard:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/qa-dashboard-github-pages')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs:
       - test
       - sqlite-vec
