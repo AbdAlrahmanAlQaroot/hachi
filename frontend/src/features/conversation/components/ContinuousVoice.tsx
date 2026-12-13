@@ -90,7 +90,7 @@ export default function ContinuousVoice({
   const rafRef = useRef<number | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const maxUtteranceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isAcquiringRef = useRef(false);
+  const acquisitionRef = useRef<symbol | null>(null);
 
   // browser STT
   const recognizerRef = useRef<RecognizerHandle | null>(null);
@@ -132,7 +132,7 @@ export default function ContinuousVoice({
     mediaRecorderRef.current = null;
     // NOTE: streamRef / audioContextRef / analyserRef are NOT closed here.
     // They are shared across utterances and only closed by teardownGatewayAudio.
-    isAcquiringRef.current = false;
+    acquisitionRef.current = null;
   }, []);
 
   /**
@@ -270,29 +270,27 @@ export default function ContinuousVoice({
   }, []);
 
   const startGatewayListening = useCallback(async () => {
-    if (isAcquiringRef.current || phaseRef.current === 'listening') return;
-    isAcquiringRef.current = true;
+    if (acquisitionRef.current || mediaRecorderRef.current?.state === 'recording') return;
+    const acquisition = Symbol();
+    acquisitionRef.current = acquisition;
     chunksRef.current = [];
     silenceCountRef.current = 0;
     heardSpeechRef.current = false;
 
     // FIX P2: Reuse the existing MediaStream + AudioContext across utterances.
     // Only acquire getUserMedia when we don't already have a live stream.
-    if (
-      !streamRef.current ||
-      streamRef.current.getTracks().every((t) => t.readyState === 'ended')
-    ) {
-      let stream: MediaStream;
+    let stream = streamRef.current;
+    if (!stream || stream.getTracks().every((track) => track.readyState === 'ended')) {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch {
-        isAcquiringRef.current = false;
+        if (acquisitionRef.current !== acquisition) return;
+        acquisitionRef.current = null;
         setErrorText('Microphone access denied');
         return;
       }
-      if (!openRef.current || mutedRef.current) {
+      if (acquisitionRef.current !== acquisition) {
         for (const t of stream.getTracks()) t.stop();
-        isAcquiringRef.current = false;
         return;
       }
       streamRef.current = stream;
@@ -315,9 +313,10 @@ export default function ContinuousVoice({
       }
     }
 
-    // Build a fresh MediaRecorder from the shared stream (cheap; no getUserMedia).
+    if (acquisitionRef.current !== acquisition) return;
+    acquisitionRef.current = null;
     const mimeType = pickAudioMime();
-    const recorder = new MediaRecorder(streamRef.current!, mimeType ? { mimeType } : undefined);
+    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
     mediaRecorderRef.current = recorder;
     recorder.ondataavailable = (e) => {
       if (e.data.size > 0) chunksRef.current.push(e.data);
@@ -327,7 +326,6 @@ export default function ContinuousVoice({
       void handleGatewayStop();
     };
     recorder.start(200);
-    isAcquiringRef.current = false;
 
     setPhase('listening');
     setErrorText(null);

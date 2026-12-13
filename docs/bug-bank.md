@@ -2601,6 +2601,15 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: expose the selected state of mode toggle buttons with `aria-pressed`, not color alone.
 - Locked by: `frontend/src/features/authoring/Authoring.test.tsx` (the BB-225 test), which checks both buttons before and after switching modes.
 
+### BB-226: Continuous voice could restart after it stopped
+
+- Symptom: closing or muting continuous voice while the audio context resumed could restart recording.
+- Root cause: the code resumed after an `await` without checking whether teardown had canceled that request.
+- Fix: give each microphone start its own token and invalidate it when capture stops.
+  Only the current request can start a recorder.
+- Avoid: after waiting for a browser audio API, check that the request is still current before starting capture.
+- Locked by: `frontend/src/features/conversation/components/ContinuousVoice.lifecycle.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
