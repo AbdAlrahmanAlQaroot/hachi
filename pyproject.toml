@@ -181,6 +181,9 @@ norecursedirs = ["tokoboros", "*.egg", ".git", ".venv", "node_modules", "build",
 # --import-mode=importlib lets test files in different folders share a name, which the
 # tests/unit layout mirroring src/hachi needs (docs/engineering/testing.md).
 addopts = "--dist=loadfile --import-mode=importlib"
+markers = [
+    "qa_category(name): assign a reviewed module category to a test module or test",
+]
 
 # Coverage for `pytest --cov`, which CI and scripts/preflight.py run. The floor only goes
 # up: when a change raises the total by a point or more, raise fail_under with it.

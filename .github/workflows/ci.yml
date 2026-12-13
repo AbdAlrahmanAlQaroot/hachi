@@ -33,7 +33,18 @@ jobs:
         run: uv sync --extra dev
 
       - name: Run tests with coverage
+        env:
+          HACHI_QA_METRICS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && '1' || '0' }}
         run: uv run pytest -q --cov --cov-report=term:skip-covered
+
+      - name: Upload QA report
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-dashboard-report
+          path: reports/Hachi_Full_QA_Test_Report_*.html
+          if-no-files-found: error
+          retention-days: 1
 
   # The sqlite memory backend loads sqlite-vec as a SQLite extension, which some Python
   # builds don't allow (ADR-0009). The python.org build for macOS is one, so this job
@@ -418,3 +429,48 @@ jobs:
             needs.docker-smoke.result == 'success'
           }}
         run: echo "All required CI jobs passed."
+
+  qa-dashboard:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - test
+      - sqlite-vec
+      - security
+      - lint
+      - skill-lint
+      - eval
+      - frontend-contract
+      - docker-smoke
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      pages: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download QA report
+        uses: actions/download-artifact@v4
+        with:
+          name: qa-dashboard-report
+          path: report
+
+      - name: Build the dashboard page
+        run: python scripts/build_qa_dashboard.py --report-dir report --output-dir site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
