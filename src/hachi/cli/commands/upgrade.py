@@ -73,15 +73,17 @@ def detect_upgrade(
     )
 
 
-def subprocess_run(command: list[str], *, shell: bool) -> int:
+def subprocess_run(command: list[str]) -> int:
     """Run an upgrade command and return its exit code."""
-    completed = subprocess.run(command, shell=shell, check=False)
+    # S603: the command is built from fixed manager names and this process's
+    # interpreter path, never from user input, and the shell is never used.
+    completed = subprocess.run(command, shell=False, check=False)  # noqa: S603
     return completed.returncode
 
 
 def run_upgrade(plan: UpgradePlan) -> int:
     """Run the upgrade and return the manager's exit code."""
-    return subprocess_run(list(plan.command), shell=False)
+    return subprocess_run(list(plan.command))
 
 
 def upgrade() -> None:

@@ -46,21 +46,21 @@ def test_launcher_location_decides_manager_when_both_are_available() -> None:
 
 
 def test_run_upgrade_calls_subprocess_without_a_shell(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[tuple[list[str], bool]] = []
+    calls: list[list[str]] = []
 
-    def fake_run(command: list[str], *, shell: bool) -> int:
-        calls.append((command, shell))
+    def fake_run(command: list[str]) -> int:
+        calls.append(command)
         return 0
 
     monkeypatch.setattr("hachi.cli.commands.upgrade.subprocess_run", fake_run)
     plan = UpgradePlan(command=("uv", "tool", "upgrade", "hachi-og"))
     assert run_upgrade(plan) == 0
-    assert calls == [(["uv", "tool", "upgrade", "hachi-og"], False)]
+    assert calls == [["uv", "tool", "upgrade", "hachi-og"]]
 
 
 def test_upgrade_command_reports_plan_and_success(monkeypatch: pytest.MonkeyPatch) -> None:
     launcher = Path("/Users/dest/.local/share/uv/tools/hachi-og/bin/hachi")
-    calls: list[tuple[list[str], bool]] = []
+    calls: list[list[str]] = []
     monkeypatch.setattr(
         "hachi.cli.commands.upgrade.shutil.which",
         lambda name: "/opt/homebrew/bin/uv" if name == "uv" else None,
@@ -75,7 +75,7 @@ def test_upgrade_command_reports_plan_and_success(monkeypatch: pytest.MonkeyPatc
     )
     monkeypatch.setattr(
         "hachi.cli.commands.upgrade.subprocess_run",
-        lambda command, *, shell: calls.append((command, shell)) or 0,
+        lambda command: calls.append(command) or 0,
     )
 
     result = runner.invoke(app, ["upgrade"])
@@ -83,7 +83,7 @@ def test_upgrade_command_reports_plan_and_success(monkeypatch: pytest.MonkeyPatc
     assert result.exit_code == 0, result.output
     assert "uv tool upgrade hachi-og" in result.output
     assert "Upgrade complete" in result.output
-    assert calls == [(["uv", "tool", "upgrade", "hachi-og"], False)]
+    assert calls == [["uv", "tool", "upgrade", "hachi-og"]]
 
 
 def test_upgrade_command_exits_with_manager_failure_code(monkeypatch: pytest.MonkeyPatch) -> None:
