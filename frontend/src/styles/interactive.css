@@ -389,6 +389,11 @@ g:focus-visible > .og-focus-ring {
   color: var(--hachi-danger);
 }
 
+.hachi-attachment-remove-btn {
+  background: transparent;
+  color: var(--hachi-muted);
+}
+
 .hachi-attachment-remove-btn:hover {
   background: var(--hachi-cream);
   color: var(--hachi-ink);
@@ -404,6 +409,11 @@ g:focus-visible > .og-focus-ring {
 
 .hachi-slash-item:hover {
   background: var(--hachi-cream);
+}
+
+.hachi-composer-attach-btn {
+  background: transparent;
+  color: var(--hachi-muted);
 }
 
 .hachi-composer-attach-btn:hover:not(:disabled) {

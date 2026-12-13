@@ -2618,6 +2618,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: never set `outline: none` or `outline: 0` on a focusable control unless a `:focus`, `:focus-visible`, or `:focus-within` indicator is defined on the control or its container.
 - Locked by: `frontend/tests/focus-ring.test.ts`.
 
+### BB-228: Composer attach, leave-voice, and attachment remove buttons never showed hover
+
+- Symptom: hovering the composer attach button, the push-to-talk leave-voice button, or an attachment chip's remove button on the Conversation screen kept the background transparent and the icon muted.
+- Root cause: `.hachi-composer-attach-btn:hover:not(:disabled)` and `.hachi-attachment-remove-btn:hover` set `background` and `color` in `frontend/src/styles/interactive.css`, while `ConversationComposer.tsx`, `PushToTalkRow.tsx`, and `AttachmentChip.tsx` set `background` and `color` inline (the BB-201 pattern).
+- Fix: moved the resting `background` and `color` declarations into `.hachi-composer-attach-btn` and `.hachi-attachment-remove-btn` in `frontend/src/styles/interactive.css`, added `.attachButtonUploading` in `ConversationComposer.module.css` for the uploading color state, and removed the inline `style` props from all three buttons.
+- Avoid: never set `background` or `color` inline on a button that relies on a CSS `:hover` class; put the resting values and state variants in CSS instead.
+- Locked by: `frontend/tests/conversation-hover.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
