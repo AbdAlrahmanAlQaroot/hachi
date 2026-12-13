@@ -38,6 +38,7 @@ from hachi.cli.commands.run import register as register_run_commands
 from hachi.cli.commands.schedule import schedule_app
 from hachi.cli.commands.session import session_app
 from hachi.cli.commands.skill import skill_app
+from hachi.cli.commands.upgrade import register as register_upgrade_command
 from hachi.cli.launch import _launch_assistant
 from hachi.core.config import read_env
 
@@ -185,6 +186,7 @@ register_setup(app)
 register_config_commands(app)
 register_providers_commands(app)
 register_diagnostics_commands(app)
+register_upgrade_command(app)
 register_memoir_commands(app)
 register_credentials_commands(app)
 register_backup_commands(app)
