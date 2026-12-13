@@ -21,7 +21,6 @@ export function PushToTalkRow({ recording, onHoldStart, onHoldEnd, onLeave }: Pu
         onClick={onLeave}
         title="Leave voice"
         aria-label="Leave voice"
-        style={{ background: 'transparent', color: 'var(--hachi-muted)' }}
       >
         <Icon name="x" size={18} />
       </button>

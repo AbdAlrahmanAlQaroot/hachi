@@ -46,6 +46,10 @@
   cursor: default;
 }
 
+.attachButtonUploading {
+  color: var(--hachi-brand);
+}
+
 .attachButtonReady {
   cursor: pointer;
 }

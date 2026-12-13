@@ -138,6 +138,7 @@ export const ConversationComposer = memo(function ConversationComposer({
               className={[
                 'hachi-composer-attach-btn',
                 styles.attachButton,
+                uploading ? styles.attachButtonUploading : '',
                 uploading || streaming ? styles.attachButtonBusy : styles.attachButtonReady,
                 streaming ? styles.attachButtonDimmed : styles.attachButtonFull,
               ]
@@ -146,10 +147,6 @@ export const ConversationComposer = memo(function ConversationComposer({
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading || streaming}
               title="Attach a file"
-              style={{
-                background: 'transparent',
-                color: uploading ? 'var(--hachi-brand)' : 'var(--hachi-muted)',
-              }}
             >
               <Icon name={uploading ? 'refresh' : 'paperclip'} size={18} />
             </button>

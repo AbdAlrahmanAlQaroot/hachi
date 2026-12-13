@@ -93,7 +93,6 @@ export function AttachmentChip({ attachment, onRemove }: AttachmentChipProps) {
         onClick={onRemove}
         title="Remove"
         aria-label={`Remove ${attachment.name}`}
-        style={{ background: 'transparent', color: 'var(--hachi-muted)' }}
       >
         <Icon name="x" size={13} />
       </button>
