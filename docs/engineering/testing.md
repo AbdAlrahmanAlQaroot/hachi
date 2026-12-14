@@ -2,6 +2,10 @@
 
 This page says how Hachi's tests are organized and written.
 The rules in `AGENTS.md` come first: never weaken a test to get to green, and for every bug write a failing test, then the fix, then a bug bank entry.
+For the command sequence from one test through the full local gate, see the [test suite guide](../testing/test-suite-guide.md).
+When a pull request changes source, frontend, test, or script code, add or update a human-written guide in the test documentation folder.
+The guide must explain the behavior and give the steps to exercise it.
+The pull request workflow checks for a changed guide in the same folder as the [test suite guide](../testing/test-suite-guide.md).
 
 ## Layout
 
