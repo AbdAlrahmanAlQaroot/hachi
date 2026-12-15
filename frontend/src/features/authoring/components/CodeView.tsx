@@ -18,7 +18,7 @@ export function CodeView({ lines, isDiff, fetchError, isGenerating }: CodeViewPr
       {fetchError ? (
         <div className={styles.error}>
           <Icon name="x" size={14} />
-          <span>{fetchError}</span>
+          <span className={styles.errorText}>{fetchError}</span>
         </div>
       ) : lines.length === 0 ? (
         <div className={styles.placeholder}>
