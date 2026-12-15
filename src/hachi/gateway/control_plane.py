@@ -6,9 +6,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from hachi.gateway._startup import GatewayStartup, startup_timeout_seconds
+
+if TYPE_CHECKING:
+    from hachi.jobs.queue import JobQueue
 
 PROTOCOL_VERSION = "1.0"
 
@@ -253,6 +256,9 @@ class GatewayControlPlane:
         self._connections_lock = threading.Lock()
         self._max_active_sessions = max(1, max_active_sessions)
         self._max_prompt_chars = max(1, max_prompt_chars)
+        self.job_queue: JobQueue | None = None
+        self._wake_queue_provider: Callable[[], JobQueue | None] | None = None
+        self._wake_cleanup: Callable[[], None] | None = None
 
     def _require_handler(self, handler: Any, operation: str) -> Any:
         if handler is None:
@@ -1506,3 +1512,5 @@ class GatewayHTTPServer:
 
         self._startup = None
         self._bound_port = 0
+        if self._control_plane._wake_cleanup is not None:
+            self._control_plane._wake_cleanup()

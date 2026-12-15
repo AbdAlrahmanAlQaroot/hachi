@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 from hachi.core.events import now_iso
+from hachi.core.runtime.job_handlers import handle_resume_run
 from hachi.core.runtime.state import RunState, RunStatus, WaitCondition, WaitKind
 from hachi.core.runtime.store import RunStateStore
 from hachi.gateway.control_plane import GatewayControlPlane
 from hachi.gateway.fastapi_app import create_gateway_app
+from hachi.gateway.shared_services import ProcessSharedServices
+from hachi.jobs.queue import InMemoryJobQueue, JobRegistry, JobStatus, JobWorker, SQLiteJobQueue
 
 
 def test_wake_resumes_the_run_without_a_job_queue_detour(
@@ -46,3 +50,110 @@ def test_wake_resumes_the_run_without_a_job_queue_detour(
     assert response.json() == {"status": "waking", "run_id": "run-1", "source": "webhook"}
     assert resumed == [("run-1", {"approved": True})]
     assert "failed to enqueue" not in caplog.text
+
+
+def _seed_waiting_run(run_id: str = "run-1", session_id: str = "session-1") -> None:
+    RunStateStore().upsert(
+        RunState(
+            run_id=run_id,
+            session_id=session_id,
+            status=RunStatus.WAITING,
+            wait=WaitCondition(kind=WaitKind.USER, key=run_id, created_at=now_iso()),
+            resume_cursor=1,
+            payload={},
+            updated_at=now_iso(),
+        )
+    )
+
+
+def test_wake_enqueues_resume_job_when_job_queue_is_wired(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """POST /runs/{run_id}/wake enqueues a durable resume_run job instead of running inline."""
+    monkeypatch.setenv("HACHI_GATEWAY_NO_AUTH", "1")
+    _seed_waiting_run()
+    inline_calls: list[tuple[str, dict[str, Any]]] = []
+    monkeypatch.setattr(
+        "hachi.core.runtime.resume.resume_run",
+        lambda run_id, payload: inline_calls.append((run_id, payload)),
+    )
+
+    queue = InMemoryJobQueue()
+    cp = GatewayControlPlane()
+    cp.job_queue = queue
+    client = TestClient(create_gateway_app(cp, auth_token=None))
+
+    response = client.post("/runs/run-1/wake", json={"result": {"approved": True}})
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {"status": "waking", "run_id": "run-1", "source": "webhook"}
+    assert inline_calls == []
+    pending = queue.get_pending()
+    assert len(pending) == 1
+    assert pending[0].handler_name == "resume_run"
+    assert pending[0].payload == {"run_id": "run-1", "result": {"approved": True}}
+    assert pending[0].session_id == "session-1"
+    assert pending[0].status == JobStatus.PENDING
+
+
+def test_wake_uses_process_shared_services_job_queue(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """When ProcessSharedServices owns a JobQueue, bare GatewayControlPlane uses it."""
+    monkeypatch.setenv("HACHI_GATEWAY_NO_AUTH", "1")
+    _seed_waiting_run(run_id="run-shared", session_id="session-shared")
+    queue = SQLiteJobQueue(db_path=tmp_path / "jobs.db")
+    shared = ProcessSharedServices(
+        skill_engine=None,
+        mcp_manager=None,
+        graph_index=None,
+        memory_writer=None,
+        brain_dir=str(tmp_path),
+        job_queue=queue,
+    )
+    monkeypatch.setattr(ProcessSharedServices, "instance", classmethod(lambda cls: shared))
+
+    try:
+        client = TestClient(create_gateway_app(GatewayControlPlane(), auth_token=None))
+        response = client.post("/runs/run-shared/wake", json={"result": {"ok": True}})
+
+        assert response.status_code == 200, response.text
+        pending = queue.get_pending()
+        assert len(pending) == 1
+        assert pending[0].handler_name == "resume_run"
+        assert pending[0].payload == {"run_id": "run-shared", "result": {"ok": True}}
+    finally:
+        queue.shutdown()
+
+
+def test_wake_job_survives_restart_and_runs_handler(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A wake enqueued to SQLiteJobQueue survives a queue restart and runs handle_resume_run."""
+    monkeypatch.setenv("HACHI_GATEWAY_NO_AUTH", "1")
+    _seed_waiting_run(run_id="run-restart", session_id="session-restart")
+    db_path = tmp_path / "jobs.db"
+
+    queue_before = SQLiteJobQueue(db_path=db_path)
+    cp = GatewayControlPlane()
+    cp.job_queue = queue_before
+    client = TestClient(create_gateway_app(cp, auth_token=None))
+    response = client.post("/runs/run-restart/wake", json={"result": {"step": "go"}})
+    assert response.status_code == 200
+    queue_before.shutdown()
+
+    resumed: list[tuple[str, dict[str, Any]]] = []
+    monkeypatch.setattr(
+        "hachi.core.runtime.resume.resume_run",
+        lambda run_id, payload: resumed.append((run_id, payload)) or "done",
+    )
+
+    queue_after = SQLiteJobQueue(db_path=db_path)
+    try:
+        registry = JobRegistry()
+        registry.register("resume_run", handle_resume_run)
+        worker = JobWorker(queue_after, registry=registry)
+        assert worker.execute_one() is True
+        assert resumed == [("run-restart", {"step": "go"})]
+    finally:
+        queue_after.shutdown()

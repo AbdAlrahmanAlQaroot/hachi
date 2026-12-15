@@ -2547,6 +2547,7 @@ def boot_agent(
     from hachi.gateway.shared_services import ProcessSharedServices
 
     _shared = ProcessSharedServices.get_or_create(config, str(get_hachi_paths().data_dir))
+    _shared.bind_job_queue(job_queue)
     # Publish the EventBus on the shared singleton so resume.py and the
     # observability sink can find it via ProcessSharedServices.instance().
     if _event_bus is not None:
