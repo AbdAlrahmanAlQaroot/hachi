@@ -2626,13 +2626,13 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: never set `background` or `color` inline on a button that relies on a CSS `:hover` class; put the resting values and state variants in CSS instead.
 - Locked by: `frontend/tests/conversation-hover.test.tsx`.
 
-### BB-229: Authoring's .og explainer banner sat flush on the lead text
+### BB-229: Gateway app factory allowed unauthenticated protected routes by default
 
-- Symptom: when `OgExplainer` was visible on the Authoring screen, its bottom border touched the first line of the lead copy below it.
-- Root cause: `OgExplainer` has no outer margin and relies on its parent to space it, while `.column` in `frontend/src/features/authoring/Authoring.module.css` was a plain block container with no `gap` and `.lead` only had `margin-bottom: 18px`.
-- Fix: turned `.column` into a flex column with `gap: 18px` (matching `OgExplorer.module.css`) and removed `margin-bottom: 18px` from `.lead` so spacing without the banner stays unchanged.
-- Avoid: when placing `OgExplainer` inside a column, give the column a flex `gap` rather than adding outer margin inside `OgExplainer` or relying only on sibling bottom margins.
-- Locked by: `frontend/tests/authoring-banner-gap.test.tsx`.
+- Symptom: serving an app from `create_gateway_app(control_plane)` exposed protected routes without a bearer token.
+- Root cause: omitting `bind_host` skipped startup guards, and a missing token disabled the auth dependency.
+- Fix: require an auth token by default, with explicit opt-ins for tests and OpenAPI schema export.
+- Avoid: fail closed when creating a gateway app without a token, regardless of whether `bind_host` is supplied.
+- Locked by: `tests/test_gateway_auth_default.py` and `tests/test_gateway_loopback_auth_gate.py`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
