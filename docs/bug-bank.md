@@ -2626,13 +2626,29 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: never set `background` or `color` inline on a button that relies on a CSS `:hover` class; put the resting values and state variants in CSS instead.
 - Locked by: `frontend/tests/conversation-hover.test.tsx`.
 
-### BB-229: Settings setup, nav, and spend-cap buttons never showed hover or active state
+### BB-229: Gateway app factory allowed unauthenticated protected routes by default
 
-- Symptom: hovering `SetupButton` on Settings -> General, `SettingsNav` buttons, or the spend-cap display buttons on Settings -> Spend left their background or border unchanged (and `SettingsNav`'s active item lost its brand-tint background).
-- Root cause: `.hachi-setup-btn:hover`, `.hachi-settings-navbtn:hover`, `.hachi-settings-navbtn[aria-current="page"]`, and `.hachi-spend-cap-display-btn:hover` set `background` or `border-color` in `frontend/src/styles/interactive.css`, while `GeneralSection.tsx`, `SettingsNav.tsx`, and `SpendSection.tsx` set those properties inline (the BB-201 pattern).
-- Fix: moved the resting `background` and `border` rules into `.hachi-setup-btn`, `.hachi-settings-navbtn`, and `.hachi-spend-cap-display-btn` in `frontend/src/styles/interactive.css` (plus `border-radius` in `SpendSection.module.css`), and removed the shadowing inline `style` props from `GeneralSection.tsx`, `SettingsNav.tsx`, and `SpendSection.tsx`.
-- Avoid: never set `background` or `border` inline on a button that relies on a CSS `:hover` or `[aria-current="page"]` rule; put the resting declarations in CSS instead.
-- Locked by: `frontend/tests/settings-hover.test.tsx`.
+- Symptom: serving an app from `create_gateway_app(control_plane)` exposed protected routes without a bearer token.
+- Root cause: omitting `bind_host` skipped startup guards, and a missing token disabled the auth dependency.
+- Fix: require an auth token by default, with explicit opt-ins for tests and OpenAPI schema export.
+- Avoid: fail closed when creating a gateway app without a token, regardless of whether `bind_host` is supplied.
+- Locked by: `tests/test_gateway_auth_default.py` and `tests/test_gateway_loopback_auth_gate.py`.
+
+### BB-230: Authoring's .og explainer banner sat flush on the lead text
+
+- Symptom: when `OgExplainer` was visible on the Authoring screen, its bottom border touched the first line of the lead copy below it.
+- Root cause: `OgExplainer` has no outer margin and relies on its parent to space it, while `.column` in `frontend/src/features/authoring/Authoring.module.css` was a plain block container with no `gap` and `.lead` only had `margin-bottom: 18px`.
+- Fix: turned `.column` into a flex column with `gap: 18px` (matching `OgExplorer.module.css`) and removed `margin-bottom: 18px` from `.lead` so spacing without the banner stays unchanged.
+- Avoid: when placing `OgExplainer` inside a column, give the column a flex `gap` rather than adding outer margin inside `OgExplainer` or relying only on sibling bottom margins.
+- Locked by: `frontend/tests/authoring-banner-gap.test.tsx`.
+
+### BB-231: Authoring source errors quoting a long target name ran off the code view on phones
+
+- Symptom: on a 390px phone viewport, an Authoring source-fetch error quoting a long unspaced target name overflowed `.view` horizontally instead of wrapping.
+- Root cause: `.error` in `frontend/src/features/authoring/components/CodeView.module.css` is a flex row whose error text `<span>` lacked `min-width: 0` and `overflow-wrap: anywhere`, so the flex item refused to shrink below the unspaced name (the BB-204 pattern).
+- Fix: added `.errorText` (`min-width: 0; overflow-wrap: anywhere;`) in `CodeView.module.css` and applied it to the error message `<span>` in `CodeView.tsx`.
+- Avoid: inside a flex row, any text node that can contain unspaced identifiers needs `min-width: 0` and `overflow-wrap: anywhere`.
+- Locked by: `frontend/tests/authoring-phone.test.tsx`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
