@@ -36,6 +36,9 @@
 .column {
   max-width: 1000px;
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .ogFormat {
@@ -48,7 +51,6 @@
   color: var(--hachi-muted);
   line-height: 22px;
   max-width: 740px;
-  margin-bottom: 18px;
 }
 
 .grid {
