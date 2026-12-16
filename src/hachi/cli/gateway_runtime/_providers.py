@@ -8,10 +8,9 @@ from datetime import date as _date
 from typing import TYPE_CHECKING, Any
 
 from hachi.cli.gateway_runtime._base import _RuntimeBase
-from hachi.core.config import (
-    load_effective_config,
-)
+from hachi.core.config import ResolvedConfig, load_effective_config
 from hachi.core.llm import today_utc_str
+from hachi.core.providers.registry import ProviderRegistry
 from hachi.core.sessions import SessionStore
 from hachi.gateway.control_plane import GatewayProtocolError
 
@@ -340,6 +339,19 @@ class _ProvidersMixin(_RuntimeBase):
 
         return _get_routing()
 
+    def _provider_registry_for_routing(self, config: ResolvedConfig) -> ProviderRegistry:
+        """Return the ProviderRegistry that a fresh routing snapshot should use."""
+        with self._agents_lock:
+            agent = next(iter(self._agents.values()), None)
+        registry: ProviderRegistry | None = (
+            getattr(agent, "_provider_registry", None) if agent is not None else None
+        )
+        if registry is not None:
+            return registry
+        from hachi.core.security import create_default_secret_store
+
+        return ProviderRegistry.from_config(config, create_default_secret_store())
+
     def set_routing(self, default_model: str, capabilities: dict[str, Any]) -> dict[str, Any]:
         """Persist the routing matrix (PUT /config/routing).
 
@@ -375,7 +387,8 @@ class _ProvidersMixin(_RuntimeBase):
             store = getattr(shared, "routing_store", None) if shared is not None else None
             if store is not None:
                 fresh_cfg = load_effective_config()
-                fresh_registry = ModelRegistry.build(fresh_cfg, None)
+                fresh_providers = self._provider_registry_for_routing(fresh_cfg)
+                fresh_registry = ModelRegistry.build(fresh_cfg, fresh_providers)
                 fresh_policy = RoutingPolicy.from_config(fresh_cfg)
                 if fresh_policy.auto:
                     fresh_policy = fresh_policy.derive_auto_policy(fresh_registry)

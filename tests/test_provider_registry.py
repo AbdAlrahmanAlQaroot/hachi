@@ -127,3 +127,11 @@ class TestProviderRegistry:
         caps = p.capabilities()
         # Groq is not in the vision-capable preset list.
         assert Capability.VISION not in caps
+
+    def test_gemini_provider_rehomes_bundled_google_models(self) -> None:
+        from hachi.core.providers.openai_compat_provider import OpenAICompatProvider
+
+        p = OpenAICompatProvider(kind="gemini")
+        models = p.models()
+        assert any(m.id == "gemini-2.5-flash" for m in models)
+        assert all(m.provider == "gemini" for m in models)
