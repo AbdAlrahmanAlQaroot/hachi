@@ -2642,6 +2642,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: when placing `OgExplainer` inside a column, give the column a flex `gap` rather than adding outer margin inside `OgExplainer` or relying only on sibling bottom margins.
 - Locked by: `frontend/tests/authoring-banner-gap.test.tsx`.
 
+### BB-231: Authoring source errors quoting a long target name ran off the code view on phones
+
+- Symptom: on a 390px phone viewport, an Authoring source-fetch error quoting a long unspaced target name overflowed `.view` horizontally instead of wrapping.
+- Root cause: `.error` in `frontend/src/features/authoring/components/CodeView.module.css` is a flex row whose error text `<span>` lacked `min-width: 0` and `overflow-wrap: anywhere`, so the flex item refused to shrink below the unspaced name (the BB-204 pattern).
+- Fix: added `.errorText` (`min-width: 0; overflow-wrap: anywhere;`) in `CodeView.module.css` and applied it to the error message `<span>` in `CodeView.tsx`.
+- Avoid: inside a flex row, any text node that can contain unspaced identifiers needs `min-width: 0` and `overflow-wrap: anywhere`.
+- Locked by: `frontend/tests/authoring-phone.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
