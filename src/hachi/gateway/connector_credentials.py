@@ -111,20 +111,23 @@ def search_fallback_active() -> bool:
     Contract C-SEARCHFALLBACK: the frontend shows a "web search unavailable" badge on
     the Tavily integration card when this is True.
     """
-    _fallback_active = True
     try:
         from hachi.gateway.shared_services import ProcessSharedServices
 
         _shared = ProcessSharedServices.instance()
-        if _shared is not None:
-            # A ProviderRegistry on the shared services has a registered search
-            # provider when Tavily is active; absence means fallback is in use.
-            _pr = getattr(_shared, "provider_registry", None)
-            if _pr is not None and hasattr(_pr, "get_search"):
-                _fallback_active = _pr.get_search() is None
+        _pr = getattr(_shared, "provider_registry", None) if _shared is not None else None
+        if _pr is not None and hasattr(_pr, "get_search"):
+            return bool(_pr.get_search() is None)
+        # No booted session has published a registry yet. Evaluate the saved
+        # config and credentials so a key stored in Integrations clears the
+        # fallback notice before the first chat starts (BB-231).
+        from hachi.core.config import load_effective_config
+        from hachi.core.providers.registry import ProviderRegistry
+
+        registry = ProviderRegistry.from_config(load_effective_config())
+        return bool(registry.get_search() is None)
     except Exception:
-        pass
-    return _fallback_active
+        return True
 
 
 def probe_connector_credentials(connector_id: str) -> dict[str, Any]:
