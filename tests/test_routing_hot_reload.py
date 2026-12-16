@@ -438,7 +438,7 @@ def test_set_routing_snapshot_uses_configured_provider_registry(monkeypatch) -> 
         "instance",
         classmethod(lambda cls: SimpleNamespace(routing_store=store)),
     )
-    monkeypatch.setattr("hachi.core.config.load_effective_config", lambda: cfg)
+    monkeypatch.setattr("hachi.core.config._loader.load_effective_config", lambda: cfg)
     monkeypatch.setattr("hachi.gateway.provider_admin.set_routing", lambda *_a, **_k: {})
 
     runtime.set_routing("gemini-2.5-flash", {"reasoning": ["gemini-2.5-flash"]})
