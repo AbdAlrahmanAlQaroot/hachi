@@ -2634,6 +2634,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: fail closed when creating a gateway app without a token, regardless of whether `bind_host` is supplied.
 - Locked by: `tests/test_gateway_auth_default.py` and `tests/test_gateway_loopback_auth_gate.py`.
 
+### BB-230: The onboarding provider stayed primary and Gemini models were missing from pickers
+
+- Symptom: after onboarding selected Gemini, the primary provider card could not change provider kind and the routing model picker showed no Gemini models, so the user could not switch provider or model.
+- Root cause: `AddProviderDialog` hid the kind picker in edit mode and its kind list omitted `gemini`; `provider_admin.add_or_update_provider` kept the previous provider's model and key refs when the kind changed; `list_all_models` looked up bundled descriptors under kind `gemini` while the registry stores them under provider `google`.
+- Fix: edit mode now shows the kind picker (including Gemini) and clears the model when the kind changes; `add_or_update_provider` normalizes the model via `resolve_provider_model` and drops previous-kind key refs; `list_all_models` maps `gemini` to `google`.
+- Avoid: any flow that changes provider kind must normalize the model and drop the previous kind's key ref; bundled model lookups must map config kind to descriptor provider.
+- Locked by: `tests/test_provider_admin.py::TestAddOrUpdateProvider` (kind switch, default model, and key ref tests), `tests/test_provider_admin.py::TestListAllModels::test_gemini_provider_lists_bundled_models`, and `frontend/src/features/settings/components/AddProviderDialog.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
