@@ -5,7 +5,7 @@ import { useStore } from '../src/lib/store/store';
 import { moduleDeclarations } from './module-css';
 import type { CssModules } from './state-rules';
 
-// Regression guard for BB-229: OgExplainer has no outer margin, so Authoring's
+// Regression guard for BB-230: OgExplainer has no outer margin, so Authoring's
 // `.column` must space the banner, the lead copy, and the grid with a flex
 // column gap instead of letting the banner sit flush on the lead text.
 
@@ -31,7 +31,7 @@ afterEach(() => {
   useStore.setState(INITIAL, true);
 });
 
-describe('Authoring banner spacing (BB-229)', () => {
+describe('Authoring banner spacing (BB-230)', () => {
   it('spaces OgExplainer and the lead copy with a flex column gap', () => {
     localStorage.removeItem('hachi.og.explainer.dismissed');
     useStore.setState({
