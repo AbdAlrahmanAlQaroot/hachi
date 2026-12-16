@@ -2641,6 +2641,13 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: `ProcessSharedServices` carries `provider_registry`; boot and live search reload publish it; `GET /integrations` uses `search_fallback_active()`, which also evaluates saved config when no session has booted yet.
 - Avoid: every place that builds or rebuilds the ProviderRegistry must publish it to the shared singleton that status consumers read.
 - Locked by: `tests/test_search_fallback_status.py` (boot publication, live reload, and pre-boot saved config).
+### BB-230: Authoring's .og explainer banner sat flush on the lead text
+
+- Symptom: when `OgExplainer` was visible on the Authoring screen, its bottom border touched the first line of the lead copy below it.
+- Root cause: `OgExplainer` has no outer margin and relies on its parent to space it, while `.column` in `frontend/src/features/authoring/Authoring.module.css` was a plain block container with no `gap` and `.lead` only had `margin-bottom: 18px`.
+- Fix: turned `.column` into a flex column with `gap: 18px` (matching `OgExplorer.module.css`) and removed `margin-bottom: 18px` from `.lead` so spacing without the banner stays unchanged.
+- Avoid: when placing `OgExplainer` inside a column, give the column a flex `gap` rather than adding outer margin inside `OgExplainer` or relying only on sibling bottom margins.
+- Locked by: `frontend/tests/authoring-banner-gap.test.tsx`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
