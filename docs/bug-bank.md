@@ -2642,13 +2642,13 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: when placing `OgExplainer` inside a column, give the column a flex `gap` rather than adding outer margin inside `OgExplainer` or relying only on sibling bottom margins.
 - Locked by: `frontend/tests/authoring-banner-gap.test.tsx`.
 
-### BB-232: Web search always showed the Playwright fallback even when Tavily was active
+### BB-231: Authoring source errors quoting a long target name ran off the code view on phones
 
-- Symptom: the Integrations page kept showing "Using Playwright fallback because Tavily is not reachable" after a Tavily key was saved, even when the live session had registered `web_search`.
-- Root cause: `search_fallback_active()` and `GET /integrations` read `ProcessSharedServices.provider_registry`, but `boot_agent` and `AgentSession.reload_search_provider` built a registry without publishing it on the shared services singleton, so the status always fell back to `True`.
-- Fix: `ProcessSharedServices` carries `provider_registry`; boot and live search reload publish it; `GET /integrations` uses `search_fallback_active()`, which also evaluates saved config when no session has booted yet.
-- Avoid: every place that builds or rebuilds the ProviderRegistry must publish it to the shared singleton that status consumers read.
-- Locked by: `tests/test_search_fallback_status.py` (boot publication, live reload, and pre-boot saved config).
+- Symptom: on a 390px phone viewport, an Authoring source-fetch error quoting a long unspaced target name overflowed `.view` horizontally instead of wrapping.
+- Root cause: `.error` in `frontend/src/features/authoring/components/CodeView.module.css` is a flex row whose error text `<span>` lacked `min-width: 0` and `overflow-wrap: anywhere`, so the flex item refused to shrink below the unspaced name (the BB-204 pattern).
+- Fix: added `.errorText` (`min-width: 0; overflow-wrap: anywhere;`) in `CodeView.module.css` and applied it to the error message `<span>` in `CodeView.tsx`.
+- Avoid: inside a flex row, any text node that can contain unspaced identifiers needs `min-width: 0` and `overflow-wrap: anywhere`.
+- Locked by: `frontend/tests/authoring-phone.test.tsx`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
