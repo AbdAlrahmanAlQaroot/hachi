@@ -162,7 +162,7 @@ def add_or_update_provider(name: str, spec: dict[str, Any]) -> dict[str, Any]:
             fallback_env = default_api_key_env_for(kind) or None
 
         # Build the new ProviderSettings. Switching kind must not carry the
-        # previous provider's model id (BB-230).
+        # previous provider's model id (BB-231).
         ps = ProviderSettings(
             kind=kind,
             model=resolve_provider_model(
@@ -345,7 +345,7 @@ def list_all_models() -> dict[str, Any]:
             return list(ps.allowed_models)
         kind = str(ps.kind).lower()
         # Bundled descriptors key OpenAI-compatible kinds as "openai" and
-        # Gemini as "google" (BB-230).
+        # Gemini as "google" (BB-231).
         bundled_kind = {"openai-compatible": "openai", "openai": "openai", "gemini": "google"}.get(
             kind, kind
         )
