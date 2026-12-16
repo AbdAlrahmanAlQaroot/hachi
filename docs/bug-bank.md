@@ -2642,13 +2642,13 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: when placing `OgExplainer` inside a column, give the column a flex `gap` rather than adding outer margin inside `OgExplainer` or relying only on sibling bottom margins.
 - Locked by: `frontend/tests/authoring-banner-gap.test.tsx`.
 
-### BB-231: The onboarding provider stayed primary and Gemini models were missing from pickers
+### BB-231: Authoring source errors quoting a long target name ran off the code view on phones
 
-- Symptom: after onboarding selected Gemini, the primary provider card could not change provider kind and the routing model picker showed no Gemini models, so the user could not switch provider or model.
-- Root cause: `AddProviderDialog` hid the kind picker in edit mode and its kind list omitted `gemini`; `provider_admin.add_or_update_provider` kept the previous provider's model and key refs when the kind changed; `list_all_models` looked up bundled descriptors under kind `gemini` while the registry stores them under provider `google`.
-- Fix: edit mode now shows the kind picker (including Gemini) and clears the model when the kind changes; `add_or_update_provider` normalizes the model via `resolve_provider_model` and drops previous-kind key refs; `list_all_models` maps `gemini` to `google`.
-- Avoid: any flow that changes provider kind must normalize the model and drop the previous kind's key ref; bundled model lookups must map config kind to descriptor provider.
-- Locked by: `tests/test_provider_admin.py::TestAddOrUpdateProvider` (kind switch, default model, and key ref tests), `tests/test_provider_admin.py::TestListAllModels::test_gemini_provider_lists_bundled_models`, and `frontend/src/features/settings/components/AddProviderDialog.test.tsx`.
+- Symptom: on a 390px phone viewport, an Authoring source-fetch error quoting a long unspaced target name overflowed `.view` horizontally instead of wrapping.
+- Root cause: `.error` in `frontend/src/features/authoring/components/CodeView.module.css` is a flex row whose error text `<span>` lacked `min-width: 0` and `overflow-wrap: anywhere`, so the flex item refused to shrink below the unspaced name (the BB-204 pattern).
+- Fix: added `.errorText` (`min-width: 0; overflow-wrap: anywhere;`) in `CodeView.module.css` and applied it to the error message `<span>` in `CodeView.tsx`.
+- Avoid: inside a flex row, any text node that can contain unspaced identifiers needs `min-width: 0` and `overflow-wrap: anywhere`.
+- Locked by: `frontend/tests/authoring-phone.test.tsx`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
