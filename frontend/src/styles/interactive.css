@@ -14,6 +14,9 @@
   background: var(--hachi-brand-tint);
 }
 
+.hachi-settings-navbtn {
+  background: transparent;
+}
 .hachi-settings-navbtn:hover {
   background: var(--hachi-cream);
 }
@@ -100,6 +103,9 @@
   background: var(--hachi-cream);
 }
 
+.hachi-setup-btn {
+  background: var(--hachi-canvas);
+}
 .hachi-setup-btn:hover {
   background: var(--hachi-cream);
 }
@@ -186,6 +192,9 @@ g:focus-visible > .og-focus-ring {
   opacity: 1;
 }
 
+.hachi-spend-cap-display-btn {
+  border: 0.5px solid var(--hachi-line);
+}
 .hachi-spend-cap-display-btn:hover {
   border-color: var(--hachi-trust);
 }
