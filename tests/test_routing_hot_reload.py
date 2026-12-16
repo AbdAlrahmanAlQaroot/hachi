@@ -410,3 +410,41 @@ class TestPerSessionConcurrencySafety:
         # router_b is still on the old config.
         assert router_b._policy.default_model == "claude-haiku-4-5"
         assert router_b._registry.get("gpt-4o-mini") is None
+
+
+def test_set_routing_snapshot_uses_configured_provider_registry(monkeypatch) -> None:
+    """A routing snapshot must keep provider-rehomed descriptors, not bundled provider keys."""
+    from types import SimpleNamespace
+
+    from hachi.cli.gateway_runtime import _InProcessGatewayRuntime
+    from hachi.core.config import ProviderSettings, ResolvedConfig, RoutingSettings
+    from hachi.core.providers.registry import ProviderRegistry
+    from hachi.gateway.routing_store import RoutingConfigStore
+    from hachi.gateway.shared_services import ProcessSharedServices
+
+    cfg = ResolvedConfig(provider=ProviderSettings(kind="gemini", model="gemini-2.5-flash"))
+    cfg.routing = RoutingSettings(
+        default_model="gemini-2.5-flash",
+        capabilities={"reasoning": ["gemini-2.5-flash"]},
+    )
+    runtime = _InProcessGatewayRuntime()
+    runtime._agents["s1"] = SimpleNamespace(
+        _provider_registry=ProviderRegistry.from_config(cfg, None)
+    )
+    store = RoutingConfigStore()
+    store.init(_snapshot(version=0))
+    monkeypatch.setattr(
+        ProcessSharedServices,
+        "instance",
+        classmethod(lambda cls: SimpleNamespace(routing_store=store)),
+    )
+    monkeypatch.setattr("hachi.core.config._loader.load_effective_config", lambda: cfg)
+    monkeypatch.setattr("hachi.gateway.provider_admin.set_routing", lambda *_a, **_k: {})
+
+    runtime.set_routing("gemini-2.5-flash", {"reasoning": ["gemini-2.5-flash"]})
+
+    snap = store.current_snapshot
+    assert snap is not None
+    desc = snap.registry.get("gemini-2.5-flash")
+    assert desc is not None
+    assert desc.provider == "gemini"
