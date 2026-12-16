@@ -118,6 +118,9 @@ class ProcessSharedServices:
     wait_registry: Any = field(default=None)  # WaitConditionRegistry | None
     # Hot-reload routing store (None until first session boots with routing).
     routing_store: Any = field(default=None)  # RoutingConfigStore | None
+    # ProviderRegistry published at boot and on live search reload, so the
+    # search-fallback status reflects the active registry (BB-233).
+    provider_registry: Any = field(default=None)  # ProviderRegistry | None
     # One Scheduler per process. A per-session Scheduler+ScheduleRunner pair over
     # the same schedules_file double-fires schedules and clobbers writes when two
     # sessions share a process.
