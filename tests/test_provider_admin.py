@@ -210,6 +210,94 @@ class TestAddOrUpdateProvider:
         assert result["model"] == "claude-opus-4-8"
         assert written
 
+    def test_kind_change_normalizes_stale_previous_model(self) -> None:
+        """Switching provider kind must not keep the previous provider's model."""
+        cfg = _make_config()
+        cfg.provider = ProviderSettings(kind="gemini", model="gemini-2.0-flash")
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        with ctx_load, ctx_write:
+            result = add_or_update_provider(
+                "__primary__",
+                {"kind": "anthropic", "model": "gemini-2.0-flash"},
+            )
+        assert result["kind"] == "anthropic"
+        assert result["model"] == "claude-haiku-4-5"
+
+    def test_kind_change_preserves_explicit_new_model(self) -> None:
+        cfg = _make_config()
+        cfg.provider = ProviderSettings(kind="gemini", model="gemini-2.0-flash")
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        with ctx_load, ctx_write:
+            result = add_or_update_provider(
+                "__primary__",
+                {"kind": "anthropic", "model": "claude-sonnet-4-6"},
+            )
+        assert result["model"] == "claude-sonnet-4-6"
+
+    def test_blank_model_uses_provider_default_including_gemini(self) -> None:
+        cfg = _make_config()
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        with ctx_load, ctx_write:
+            result = add_or_update_provider("__primary__", {"kind": "gemini", "model": ""})
+        assert result["model"] == "gemini-2.0-flash"
+
+    def test_primary_kind_change_clears_saved_routing(self) -> None:
+        from hachi.core.config import RoutingSettings
+
+        cfg = _make_config()
+        cfg.provider = ProviderSettings(kind="gemini", model="gemini-2.0-flash")
+        cfg.routing = RoutingSettings(
+            default_model="gemini-2.0-flash",
+            capabilities={"reasoning": ["gemini-2.0-flash"]},
+        )
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        with ctx_load, ctx_write:
+            add_or_update_provider("__primary__", {"kind": "anthropic", "model": ""})
+        from hachi.core.llm import Capability
+
+        assert cfg.routing is not None
+        assert cfg.routing.default_model == "claude-haiku-4-5"
+        assert set(cfg.routing.capabilities) == {cap.value for cap in Capability}
+        assert all(models == ["claude-haiku-4-5"] for models in cfg.routing.capabilities.values())
+
+    def test_primary_model_change_retargets_saved_routing(self) -> None:
+        from hachi.core.config import RoutingSettings
+
+        cfg = _make_config()
+        cfg.provider = ProviderSettings(kind="openai-compatible", model="gpt-4o-mini")
+        cfg.routing = RoutingSettings(
+            default_model="gpt-4o-mini",
+            capabilities={
+                "reasoning": ["gpt-4o-mini"],
+                "coding": ["claude-haiku-4-5"],
+            },
+        )
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        with ctx_load, ctx_write:
+            add_or_update_provider("__primary__", {"kind": "openai-compatible", "model": "gpt-4o"})
+        assert cfg.routing is not None
+        assert cfg.routing.default_model == "gpt-4o"
+        assert cfg.routing.capabilities["reasoning"] == ["gpt-4o"]
+        assert cfg.routing.capabilities["coding"] == ["claude-haiku-4-5"]
+
+    def test_kind_change_drops_previous_provider_key_ref(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        cfg = _make_config()
+        cfg.provider = ProviderSettings(
+            kind="gemini",
+            model="gemini-2.0-flash",
+            api_key_ref="GEMINI_API_KEY",
+            api_key_env="GEMINI_API_KEY",
+        )
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        with ctx_load, ctx_write:
+            add_or_update_provider("__primary__", {"kind": "anthropic", "model": ""})
+        assert cfg.provider.kind == "anthropic"
+        assert cfg.provider.api_key_ref is None
+        assert cfg.provider.api_key_env is None
+
     def test_base_url_persisted(self) -> None:
         cfg = _make_config()
         ctx_load, ctx_write, written = _patch_config(cfg)
@@ -364,6 +452,16 @@ class TestListAllModels:
         primary_models = result["__primary__"]
         # The bundled defaults contain at least one Anthropic model
         assert any("claude" in m for m in primary_models)
+
+    def test_gemini_provider_lists_bundled_models(self) -> None:
+        """Gemini descriptors are bundled under provider 'google'; kind 'gemini' must map."""
+        cfg = _make_config()
+        cfg.provider = ProviderSettings(kind="gemini", model="gemini-2.5-flash")
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        with ctx_load, ctx_write:
+            result = list_all_models()
+        assert "gemini-2.5-flash" in result["__primary__"]
+        assert "gemini-2.5-pro" in result["__primary__"]
 
 
 # ---------------------------------------------------------------------------

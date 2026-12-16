@@ -29,7 +29,6 @@ function SetupButton({ onClick, children }: { onClick: () => void; children: Rea
       type="button"
       className={['hachi-setup-btn', styles.setupButton].filter(Boolean).join(' ')}
       onClick={onClick}
-      style={{ background: 'var(--hachi-canvas)' }}
     >
       {children}
     </button>

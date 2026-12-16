@@ -503,6 +503,11 @@ class AgentSession:
 
             cfg = load_effective_config()
             self._provider_registry = ProviderRegistry.from_config(cfg, self._secret_store)
+            from hachi.gateway.shared_services import ProcessSharedServices
+
+            shared = ProcessSharedServices.instance()
+            if shared is not None:
+                shared.provider_registry = self._provider_registry
             provider = self._provider_registry.get_search()
             if provider is None:
                 return False
@@ -2662,6 +2667,7 @@ def boot_agent(
 
         _resolved_cfg = ResolvedConfig.model_validate(config)
         _provider_registry = ProviderRegistry.from_config(_resolved_cfg, secret_store)
+        _shared.provider_registry = _provider_registry
         _model_registry = ModelRegistry.build(_resolved_cfg, _provider_registry)
         _routing_policy = RoutingPolicy.from_config(_resolved_cfg)
         # Apply auto-policy if requested.

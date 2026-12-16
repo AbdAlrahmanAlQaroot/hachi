@@ -60,6 +60,7 @@
   color: var(--hachi-ink);
   cursor: pointer;
   text-align: left;
+  border-radius: 10px;
 }
 
 .editIcon {

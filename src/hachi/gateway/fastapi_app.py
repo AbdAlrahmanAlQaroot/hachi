@@ -84,6 +84,48 @@ def _parse_allowlist(raw: str | None) -> set[str]:
     return {item.strip() for item in raw.split(",")} - {""} if raw else set()
 
 
+def _validate_auth_configuration(
+    auth_token: str | None,
+    bind_host: str | None,
+    *,
+    allow_unauthenticated: bool,
+) -> bool:
+    """Validate gateway authentication settings and return whether auth is enabled."""
+    no_auth_override = (read_env("HACHI_GATEWAY_NO_AUTH") or "").strip() == "1"
+    allow_unauthenticated = allow_unauthenticated or (
+        bind_host is None and (read_env("HACHI_GATEWAY_ALLOW_UNAUTHENTICATED") or "").strip() == "1"
+    )
+
+    if allow_unauthenticated and not auth_token and bind_host is not None:
+        raise ValueError("Unauthenticated app construction is only allowed without a bind host.")
+
+    if no_auth_override and bind_host is not None and not _is_loopback_host(bind_host):
+        raise ValueError(
+            f"HACHI_GATEWAY_NO_AUTH=1 is not permitted when binding to a non-loopback "
+            f"host ('{bind_host}'). Remove the env var or bind to 127.0.0.1/::1/localhost."
+        )
+
+    if bind_host is not None and not _is_loopback_host(bind_host) and not auth_token:
+        raise ValueError(
+            f"Gateway cannot start on non-loopback host '{bind_host}' without an auth token. "
+            "Set HACHI_GATEWAY_API_TOKEN (or HACHI_GATEWAY_API_TOKEN_FILE) before starting."
+        )
+
+    if not auth_token and not no_auth_override and not allow_unauthenticated:
+        raise ValueError(
+            "Gateway requires an auth token. Configure HACHI_GATEWAY_API_TOKEN, "
+            "or explicitly enable unauthenticated mode for tests or schema export."
+        )
+
+    if no_auth_override:
+        _log.warning(
+            "HACHI_GATEWAY_NO_AUTH=1 is set: "
+            "the gateway control plane is running WITHOUT authentication. "
+            "Do NOT expose this gateway on a network-accessible interface."
+        )
+    return not no_auth_override
+
+
 class RuntimeEventsResponseItem(BaseModel):
     """One runtime event; its fields depend on the event type."""
 
@@ -163,23 +205,28 @@ def create_gateway_app(
     *,
     bind_host: str | None = None,
     frontend_dist: Path | None = None,
+    allow_unauthenticated: bool = False,
 ) -> FastAPI:
     """Create the Hachi gateway FastAPI application.
 
     Args:
         control_plane: The :class:`GatewayControlPlane` that backs all routes.
-        auth_token: Bearer token required on all protected routes.  When *None*
-            the token is still enforced unless the opt-out env var
-            ``HACHI_GATEWAY_NO_AUTH=1`` is set (power-user escape hatch).
+        auth_token: Bearer token required on all protected routes.  When *None*,
+            app creation fails unless ``HACHI_GATEWAY_NO_AUTH=1`` is set for
+            loopback use or ``allow_unauthenticated`` is explicitly enabled for
+            tests and schema export.
         bind_host: The host address the server will bind to.  When supplied the
             function enforces the loopback-only constraint for NO_AUTH mode and
-            the hard-error for non-loopback binds without a token.  When *None*
-            (default, used by unit-test helpers and the OpenAPI export command)
-            these startup guards are skipped.
+            rejects non-loopback binds without a token.  Omitting it does not
+            disable authentication checks.
         frontend_dist: Path to the pre-built frontend ``dist`` directory.  When
             provided, the directory is mounted as a static files handler at the
             root ``/`` route after all API routes (used by ``hachi serve``).
             When *None* (default) no static files are mounted.
+        allow_unauthenticated: Explicitly allow an app with no token.  Use only
+            for tests and OpenAPI schema export; never serve such an app. The
+            ``HACHI_GATEWAY_ALLOW_UNAUTHENTICATED=1`` environment setting is an
+            equivalent explicit opt-in for test harnesses.
 
     Auth posture:
         All protected routes require ``Authorization: Bearer <token>``.
@@ -195,46 +242,11 @@ def create_gateway_app(
         ``allow_origins=["*"]`` is intentionally NOT used together with
         credentials / auth headers, because that combination is a security anti-pattern.
     """
-    # Determine effective auth posture.
-    _no_auth_override = (read_env("HACHI_GATEWAY_NO_AUTH") or "").strip() == "1"
-
-    # Guard 1: NO_AUTH is only allowed on loopback.
-    if _no_auth_override and bind_host is not None and not _is_loopback_host(bind_host):
-        raise ValueError(
-            f"HACHI_GATEWAY_NO_AUTH=1 is not permitted when binding to a non-loopback "
-            f"host ('{bind_host}'). Remove the env var or bind to 127.0.0.1/::1/localhost."
-        )
-
-    # Guard 2: non-loopback bind without a token is a hard startup error.
-    if bind_host is not None and not _is_loopback_host(bind_host) and not auth_token:
-        raise ValueError(
-            f"Gateway cannot start on non-loopback host '{bind_host}' without an auth token. "
-            "Set HACHI_GATEWAY_API_TOKEN (or HACHI_GATEWAY_API_TOKEN_FILE) before starting."
-        )
-
-    # Guard 3: fail-closed when a bind_host is known but no token was
-    # configured AND no-auth override is absent.  Unit tests that call
-    # create_gateway_app(cp) without a bind_host keep working (bind_host=None skips
-    # this check); the gateway-openapi export path passes bind_host=None explicitly.
-    if (
-        bind_host is not None
-        and _is_loopback_host(bind_host)
-        and not auth_token
-        and not _no_auth_override
-    ):
-        raise ValueError(
-            "Gateway cannot start on loopback without an auth token and no "
-            "HACHI_GATEWAY_NO_AUTH=1 override. "
-            "The CLI always generates a token; this error indicates a misconfiguration."
-        )
-
-    _auth_enabled = not _no_auth_override
-    if _no_auth_override:
-        _log.warning(
-            "HACHI_GATEWAY_NO_AUTH=1 is set: "
-            "the gateway control plane is running WITHOUT authentication. "
-            "Do NOT expose this gateway on a network-accessible interface."
-        )
+    _auth_enabled = _validate_auth_configuration(
+        auth_token,
+        bind_host,
+        allow_unauthenticated=allow_unauthenticated,
+    )
 
     app = FastAPI(title="Hachi Gateway", version="1.0.0", lifespan=_lifespan)
 
