@@ -120,7 +120,7 @@ def search_fallback_active() -> bool:
             return bool(_pr.get_search() is None)
         # No booted session has published a registry yet. Evaluate the saved
         # config and credentials so a key stored in Integrations clears the
-        # fallback notice before the first chat starts (BB-232).
+        # fallback notice before the first chat starts (BB-233).
         from hachi.core.config import load_effective_config
         from hachi.core.providers.registry import ProviderRegistry
 

@@ -2650,6 +2650,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: inside a flex row, any text node that can contain unspaced identifiers needs `min-width: 0` and `overflow-wrap: anywhere`.
 - Locked by: `frontend/tests/authoring-phone.test.tsx`.
 
+### BB-233: Web search always showed the Playwright fallback even when Tavily was active
+
+- Symptom: the Integrations page kept showing "Using Playwright fallback because Tavily is not reachable" after a Tavily key was saved, even when the live session had registered `web_search`.
+- Root cause: `search_fallback_active()` and `GET /integrations` read `ProcessSharedServices.provider_registry`, but `boot_agent` and `AgentSession.reload_search_provider` built a registry without publishing it on the shared services singleton, so the status always fell back to `True`.
+- Fix: `ProcessSharedServices` carries `provider_registry`; boot and live search reload publish it; `GET /integrations` uses `search_fallback_active()`, which also evaluates saved config when no session has booted yet.
+- Avoid: every place that builds or rebuilds the ProviderRegistry must publish it to the shared singleton that status consumers read.
+- Locked by: `tests/test_search_fallback_status.py` (boot publication, live reload, and pre-boot saved config).
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
