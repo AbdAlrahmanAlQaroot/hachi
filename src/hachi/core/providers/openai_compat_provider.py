@@ -31,6 +31,9 @@ _VISION_CAPABLE_KINDS: frozenset[str] = frozenset({"openai", "openai-compatible"
 _OPENAI_DEFAULTS: list[ModelDescriptor] = [
     d for d in BUNDLED_MODEL_DEFAULTS if d.provider == "openai"
 ]
+_GOOGLE_DEFAULTS: list[ModelDescriptor] = [
+    d for d in BUNDLED_MODEL_DEFAULTS if d.provider == "google"
+]
 
 
 class OpenAICompatProvider:
@@ -72,17 +75,20 @@ class OpenAICompatProvider:
         return caps
 
     def models(self) -> list[ModelDescriptor]:
-        """Return known OpenAI model descriptors, re-homed to THIS provider's name.
+        """Return known bundled model descriptors, re-homed to THIS provider's name.
 
-        The bundled descriptors declare ``provider="openai"``; we rewrite the provider to
-        this instance's registry name (e.g. ``"openai-compatible"``) so the router resolves
-        them to THIS provider (which carries the configured ``base_url`` and API key)
-        instead of falling back to a keyless generic ``"openai"`` client. Without this,
-        routing to gpt-4o-mini builds an unauthenticated client and silently runs on the
-        primary model instead (Issue 11).
+        The bundled descriptors declare ``provider="openai"`` or ``provider="google"``;
+        we rewrite the provider to this instance's registry name (e.g.
+        ``"openai-compatible"`` or ``"gemini"``) so the router resolves them to THIS
+        provider (which carries the configured ``base_url`` and API key) instead of
+        falling back to a keyless generic client. Without this, routing to gpt-4o-mini
+        or gemini-2.5-flash builds an unauthenticated or unsupported client and silently
+        runs on the primary model instead (Issue 11).
         """
         if self._kind in ("openai", "openai-compatible"):
             return [d.model_copy(update={"provider": self.name}) for d in _OPENAI_DEFAULTS]
+        if self._kind == "gemini":
+            return [d.model_copy(update={"provider": self.name}) for d in _GOOGLE_DEFAULTS]
         # Other compat providers: no bundled descriptors; let config overrides fill them.
         return []
 

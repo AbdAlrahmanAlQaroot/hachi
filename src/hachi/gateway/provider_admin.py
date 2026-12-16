@@ -27,6 +27,11 @@ from hachi.core.config import (
 )
 from hachi.core.llm import BUNDLED_MODEL_DEFAULTS, Capability, RoutingPolicy
 from hachi.core.security import CredentialVault, create_default_secret_store
+from hachi.gateway.provider_routing import (
+    carry_provider_key_fields,
+    resolve_updated_model,
+    sync_routing_for_provider_update,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -143,6 +148,7 @@ def add_or_update_provider(name: str, spec: dict[str, Any]) -> dict[str, Any]:
 
     with _CONFIG_LOCK:
         config = load_effective_config()
+        previous = config.provider if name == "__primary__" else (config.providers or {}).get(name)
 
         # Determine the vault key name for this provider's secret
         vault_key = f"provider.{name}.api_key"
@@ -159,29 +165,25 @@ def add_or_update_provider(name: str, spec: dict[str, Any]) -> dict[str, Any]:
             # provider still works if the vault is cleared (e.g. clean install).
             fallback_env = default_api_key_env_for(kind) or None
 
-        # Build the new ProviderSettings
+        # Build the new ProviderSettings. Switching kind must not carry the
+        # previous provider's model id (BB-232).
         ps = ProviderSettings(
             kind=kind,
-            model=model or _default_model_for_kind(kind),
+            model=resolve_updated_model(kind, model, previous),
             base_url=base_url,
             allowed_models=allowed_models,
             headers=headers,
         )
-        if api_key_ref is not None:
-            ps.api_key_ref = api_key_ref
-            if fallback_env is not None:
-                ps.api_key_env = fallback_env
-        elif name != "__primary__" and (config.providers or {}).get(name) is not None:
-            # Preserve existing api_key_ref when no new key supplied
-            existing = (config.providers or {})[name]
-            ps.api_key_ref = existing.api_key_ref
-            ps.api_key_env = existing.api_key_env
-        elif name == "__primary__":
-            if not api_key_ref:
-                ps.api_key_ref = config.provider.api_key_ref
-                ps.api_key_env = config.provider.api_key_env
+        carry_provider_key_fields(
+            ps,
+            api_key_ref=api_key_ref,
+            fallback_env=fallback_env,
+            previous=previous,
+            kind=kind,
+        )
 
         if name == "__primary__":
+            sync_routing_for_provider_update(config, previous, kind, ps.model)
             config.provider = ps
         else:
             if config.providers is None:
@@ -336,10 +338,12 @@ def list_all_models() -> dict[str, Any]:
         if ps.allowed_models:
             return list(ps.allowed_models)
         kind = str(ps.kind).lower()
-        # Map openai-compat kinds to bundled "openai" key
-        if kind in {"openai-compatible", "openai"}:
-            return list(bundled_by_provider.get("openai", []))
-        return list(bundled_by_provider.get(kind, []))
+        # Bundled descriptors key OpenAI-compatible kinds as "openai" and
+        # Gemini as "google" (BB-232).
+        bundled_kind = {"openai-compatible": "openai", "openai": "openai", "gemini": "google"}.get(
+            kind, kind
+        )
+        return list(bundled_by_provider.get(bundled_kind, []))
 
     result["__primary__"] = _models_for("__primary__", config.provider)
     for pname, ps in (config.providers or {}).items():
@@ -533,19 +537,6 @@ def _resolve_key(ps: ProviderSettings) -> str | None:
         except Exception:
             return None
     return None
-
-
-def _default_model_for_kind(kind: str) -> str:
-    _DEFAULTS: dict[str, str] = {
-        "anthropic": "claude-haiku-4-5",
-        "openai-compatible": "gpt-4o-mini",
-        "openrouter": "openai/gpt-4o-mini",
-        "groq": "llama-3.1-8b-instant",
-        "together": "meta-llama/Llama-3-8b-chat-hf",
-        "deepseek": "deepseek-chat",
-        "ollama": "llama3.1:8b",
-    }
-    return _DEFAULTS.get(kind.lower(), "")
 
 
 def _preset_base(kind: str) -> str:
