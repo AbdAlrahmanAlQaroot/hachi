@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Settings } from '../src/features/settings/Settings';
 import { type CssModules, allRules, shadowed } from './state-rules';
 
-// Regression guard for BB-229 (the BB-201 pattern): buttons on Settings used
+// Regression guard for BB-232 (the BB-201 pattern): buttons on Settings used
 // `.hachi-setup-btn`, `.hachi-settings-navbtn`, and `.hachi-spend-cap-display-btn`,
 // whose `:hover` rules change `background` or `border-color`, while setting
 // those properties inline so hover never showed.
@@ -28,7 +28,7 @@ const MODULES: CssModules = import.meta.glob<{ default: Record<string, string> }
   { eager: true },
 );
 
-describe('Settings: inline styles must not shadow hover and focus rules (BB-229)', () => {
+describe('Settings: inline styles must not shadow hover and focus rules (BB-232)', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
