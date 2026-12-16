@@ -2666,6 +2666,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: every place that builds or rebuilds the ProviderRegistry must publish it to the shared singleton that status consumers read.
 - Locked by: `tests/test_search_fallback_status.py` (boot publication, live reload, and pre-boot saved config).
 
+### BB-234: Settings setup, nav, and spend-cap buttons never showed hover or active state
+
+- Symptom: hovering `SetupButton` on Settings -> General, `SettingsNav` buttons, or the spend-cap display buttons on Settings -> Spend left their background or border unchanged (and `SettingsNav`'s active item lost its brand-tint background).
+- Root cause: `.hachi-setup-btn:hover`, `.hachi-settings-navbtn:hover`, `.hachi-settings-navbtn[aria-current="page"]`, and `.hachi-spend-cap-display-btn:hover` set `background` or `border-color` in `frontend/src/styles/interactive.css`, while `GeneralSection.tsx`, `SettingsNav.tsx`, and `SpendSection.tsx` set those properties inline (the BB-201 pattern).
+- Fix: moved the resting `background` and `border` rules into `.hachi-setup-btn`, `.hachi-settings-navbtn`, and `.hachi-spend-cap-display-btn` in `frontend/src/styles/interactive.css` (plus `border-radius` in `SpendSection.module.css`), and removed the shadowing inline `style` props from `GeneralSection.tsx`, `SettingsNav.tsx`, and `SpendSection.tsx`.
+- Avoid: never set `background` or `border` inline on a button that relies on a CSS `:hover` or `[aria-current="page"]` rule; put the resting declarations in CSS instead.
+- Locked by: `frontend/tests/settings-hover.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
