@@ -87,6 +87,9 @@ describe('ConversationComposer: voice menu', () => {
     const menu = screen.getByRole('menu', { name: 'Talk to Hachi' });
     expect(menu.textContent).toContain('Push to talk');
     expect(menu.textContent).toContain('Dictate');
+    expect(
+      screen.getByRole('menuitem', { name: /^Dictate\s*Speak and Hachi types it into the box\.$/ }),
+    ).toBeTruthy();
     expect(menu.textContent).toContain('Continuous');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('menu', { name: 'Talk to Hachi' })).toBeNull();
