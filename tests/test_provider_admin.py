@@ -241,6 +241,45 @@ class TestAddOrUpdateProvider:
             result = add_or_update_provider("__primary__", {"kind": "gemini", "model": ""})
         assert result["model"] == "gemini-2.0-flash"
 
+    def test_primary_kind_change_clears_saved_routing(self) -> None:
+        from hachi.core.config import RoutingSettings
+
+        cfg = _make_config()
+        cfg.provider = ProviderSettings(kind="gemini", model="gemini-2.0-flash")
+        cfg.routing = RoutingSettings(
+            default_model="gemini-2.0-flash",
+            capabilities={"reasoning": ["gemini-2.0-flash"]},
+        )
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        with ctx_load, ctx_write:
+            add_or_update_provider("__primary__", {"kind": "anthropic", "model": ""})
+        from hachi.core.llm import Capability
+
+        assert cfg.routing is not None
+        assert cfg.routing.default_model == "claude-haiku-4-5"
+        assert set(cfg.routing.capabilities) == {cap.value for cap in Capability}
+        assert all(models == ["claude-haiku-4-5"] for models in cfg.routing.capabilities.values())
+
+    def test_primary_model_change_retargets_saved_routing(self) -> None:
+        from hachi.core.config import RoutingSettings
+
+        cfg = _make_config()
+        cfg.provider = ProviderSettings(kind="openai-compatible", model="gpt-4o-mini")
+        cfg.routing = RoutingSettings(
+            default_model="gpt-4o-mini",
+            capabilities={
+                "reasoning": ["gpt-4o-mini"],
+                "coding": ["claude-haiku-4-5"],
+            },
+        )
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        with ctx_load, ctx_write:
+            add_or_update_provider("__primary__", {"kind": "openai-compatible", "model": "gpt-4o"})
+        assert cfg.routing is not None
+        assert cfg.routing.default_model == "gpt-4o"
+        assert cfg.routing.capabilities["reasoning"] == ["gpt-4o"]
+        assert cfg.routing.capabilities["coding"] == ["claude-haiku-4-5"]
+
     def test_kind_change_drops_previous_provider_key_ref(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

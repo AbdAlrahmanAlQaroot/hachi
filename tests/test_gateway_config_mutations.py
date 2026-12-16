@@ -243,6 +243,45 @@ def test_update_provider_currently_accepts_malformed_base_url(monkeypatch) -> No
     assert result["provider"]["base_url"] == "not-a-url"
 
 
+def test_update_provider_retargets_routing_on_model_change(monkeypatch) -> None:
+    runtime = _InProcessGatewayRuntime()
+    cfg = _FakeConfig()
+    cfg.provider.kind = "openai-compatible"
+    cfg.provider.model = "gpt-4o-mini"
+    cfg.routing = SimpleNamespace(
+        default_model="gpt-4o-mini",
+        capabilities={"reasoning": ["gpt-4o-mini"], "coding": ["claude-haiku-4-5"]},
+    )
+    monkeypatch.setattr("hachi.cli.gateway_runtime._config.load_effective_config", lambda: cfg)
+    monkeypatch.setattr(
+        "hachi.cli.gateway_runtime._config.write_global_config", lambda _config: None
+    )
+
+    runtime.update_provider({"provider": {"model": "gpt-4o"}})
+
+    assert cfg.routing.default_model == "gpt-4o"
+    assert cfg.routing.capabilities["reasoning"] == ["gpt-4o"]
+    assert cfg.routing.capabilities["coding"] == ["claude-haiku-4-5"]
+
+
+def test_update_provider_kind_change_clears_saved_routing(monkeypatch) -> None:
+    runtime = _InProcessGatewayRuntime()
+    cfg = _FakeConfig()
+    cfg.routing = SimpleNamespace(
+        default_model="claude-haiku-4-5",
+        capabilities={"reasoning": ["claude-haiku-4-5"]},
+    )
+    monkeypatch.setattr("hachi.cli.gateway_runtime._config.load_effective_config", lambda: cfg)
+    monkeypatch.setattr(
+        "hachi.cli.gateway_runtime._config.write_global_config", lambda _config: None
+    )
+
+    runtime.update_provider({"provider": {"kind": "openai-compatible"}})
+
+    assert cfg.routing.default_model == "gpt-4o-mini"
+    assert cfg.routing.capabilities["reasoning"] == ["gpt-4o-mini"]
+
+
 def test_validate_provider_reports_expected_warnings_and_errors() -> None:
     runtime = _InProcessGatewayRuntime()
 

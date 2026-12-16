@@ -23,11 +23,15 @@ from hachi.core.config import (
     default_api_key_env_for,
     load_effective_config,
     read_env,
-    resolve_provider_model,
     write_global_config,
 )
 from hachi.core.llm import BUNDLED_MODEL_DEFAULTS, Capability, RoutingPolicy
 from hachi.core.security import CredentialVault, create_default_secret_store
+from hachi.gateway.provider_routing import (
+    carry_provider_key_fields,
+    resolve_updated_model,
+    sync_routing_for_provider_update,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -162,34 +166,24 @@ def add_or_update_provider(name: str, spec: dict[str, Any]) -> dict[str, Any]:
             fallback_env = default_api_key_env_for(kind) or None
 
         # Build the new ProviderSettings. Switching kind must not carry the
-        # previous provider's model id (BB-231).
+        # previous provider's model id (BB-232).
         ps = ProviderSettings(
             kind=kind,
-            model=resolve_provider_model(
-                kind,
-                model or None,
-                previous_kind=str(previous.kind) if previous is not None else None,
-                previous_model=str(previous.model) if previous is not None else None,
-            ),
+            model=resolve_updated_model(kind, model, previous),
             base_url=base_url,
             allowed_models=allowed_models,
             headers=headers,
         )
-        if api_key_ref is not None:
-            ps.api_key_ref = api_key_ref
-            if fallback_env is not None:
-                ps.api_key_env = fallback_env
-        elif previous is not None and str(previous.kind).lower() == kind:
-            ps.api_key_ref = previous.api_key_ref
-            ps.api_key_env = previous.api_key_env
-        elif previous is not None:
-            # A kind switch must not keep the previous provider's key ref. Only
-            # pre-fill the new kind's env var when it is already populated.
-            default_env = default_api_key_env_for(kind)
-            if default_env and read_env(default_env):
-                ps.api_key_env = default_env
+        carry_provider_key_fields(
+            ps,
+            api_key_ref=api_key_ref,
+            fallback_env=fallback_env,
+            previous=previous,
+            kind=kind,
+        )
 
         if name == "__primary__":
+            sync_routing_for_provider_update(config, previous, kind, ps.model)
             config.provider = ps
         else:
             if config.providers is None:
@@ -345,7 +339,7 @@ def list_all_models() -> dict[str, Any]:
             return list(ps.allowed_models)
         kind = str(ps.kind).lower()
         # Bundled descriptors key OpenAI-compatible kinds as "openai" and
-        # Gemini as "google" (BB-231).
+        # Gemini as "google" (BB-232).
         bundled_kind = {"openai-compatible": "openai", "openai": "openai", "gemini": "google"}.get(
             kind, kind
         )
