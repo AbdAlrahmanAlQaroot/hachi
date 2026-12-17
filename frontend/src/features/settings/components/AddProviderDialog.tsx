@@ -5,7 +5,7 @@
 // button probes the gateway (which calls the provider server-side) to verify the
 // key AND fetch the real model list, so the default-model field becomes a picker
 // instead of a guess that 404s. Allowed-models and custom headers live under
-// "Advanced". Edit mode: kind + name are locked; Test reuses the stored key.
+// "Advanced". Edit mode: name is locked, kind can be switched; Test reuses the stored key.
 //
 // Submit delegates to the parent via onSave(name, spec), the same contract the
 // previous inline form used.
@@ -99,6 +99,17 @@ export const PROVIDER_KINDS: ProviderKind[] = [
     defaultBaseUrl: '',
   },
   {
+    value: 'gemini',
+    label: 'Gemini',
+    monogram: 'GE',
+    brand: '#4285F4',
+    needsBase: false,
+    needsKey: true,
+    headers: false,
+    modelPlaceholder: 'gemini-2.0-flash',
+    defaultBaseUrl: '',
+  },
+  {
     value: 'ollama',
     label: 'Ollama (local)',
     monogram: 'OL',
@@ -178,9 +189,14 @@ export function AddProviderDialog({
 
   function selectKind(value: string) {
     const next = kindOf(value);
+    const switchingKind = value !== kind;
     setKind(value);
     if (nameAuto) setName(value);
     if (baseAuto) setBaseUrl(next.defaultBaseUrl);
+    else if (switchingKind && (!baseUrl.trim() || baseUrl.trim() === meta.defaultBaseUrl)) {
+      setBaseUrl(next.defaultBaseUrl);
+    }
+    if (switchingKind) setModel('');
     // Target changed, so any earlier probe result no longer applies.
     setModels([]);
     setProbeResult(null);
@@ -286,54 +302,52 @@ export function AddProviderDialog({
 
       {/* Body */}
       <div className={styles.body}>
-        {!isEditing && (
-          <div className={styles.kindPicker}>
-            <div className={styles.kindGrid}>
-              {PROVIDER_KINDS.map((pk) => {
-                const sel = pk.value === kind;
-                return (
-                  <button
-                    key={pk.value}
-                    type="button"
-                    onClick={() => selectKind(pk.value)}
+        <div className={styles.kindPicker}>
+          <div className={styles.kindGrid}>
+            {PROVIDER_KINDS.map((pk) => {
+              const sel = pk.value === kind;
+              return (
+                <button
+                  key={pk.value}
+                  type="button"
+                  onClick={() => selectKind(pk.value)}
+                  className={[
+                    styles.kindOption,
+                    sel ? styles.kindOptionSelected : styles.kindOptionUnselected,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  style={{
+                    borderRadius: 10,
+                    border: `1px solid ${sel ? 'var(--hachi-brand)' : 'var(--hachi-line)'}`,
+                  }}
+                >
+                  <span
                     className={[
-                      styles.kindOption,
-                      sel ? styles.kindOptionSelected : styles.kindOptionUnselected,
+                      styles.monogram,
+                      pk.monogram.length > 1 ? styles.monogramMulti : styles.monogramSingle,
                     ]
                       .filter(Boolean)
                       .join(' ')}
-                    style={{
-                      borderRadius: 10,
-                      border: `1px solid ${sel ? 'var(--hachi-brand)' : 'var(--hachi-line)'}`,
-                    }}
+                    style={{ background: pk.brand }}
                   >
-                    <span
-                      className={[
-                        styles.monogram,
-                        pk.monogram.length > 1 ? styles.monogramMulti : styles.monogramSingle,
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                      style={{ background: pk.brand }}
-                    >
-                      {pk.monogram}
-                    </span>
-                    <span
-                      className={[
-                        styles.kindLabel,
-                        sel ? styles.kindLabelSelected : styles.kindLabelUnselected,
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                    >
-                      {pk.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    {pk.monogram}
+                  </span>
+                  <span
+                    className={[
+                      styles.kindLabel,
+                      sel ? styles.kindLabelSelected : styles.kindLabelUnselected,
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    {pk.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        )}
+        </div>
 
         <div className={styles.fields}>
           {/* Name */}

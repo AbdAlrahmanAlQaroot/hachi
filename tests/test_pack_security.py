@@ -11,6 +11,8 @@ tier-gated or explicitly approved, not auto-executed.
 from __future__ import annotations
 
 import io
+import json
+import tarfile
 import zipfile
 from pathlib import Path
 
@@ -19,7 +21,7 @@ import pytest
 from hachi.core.security import ArchiveSecurityError
 from hachi.core.security._permissions import MCPRules, PermissionGate
 from hachi.core.skills import _community_packs as community_packs
-from hachi.core.skills._community_packs import _extract_zip
+from hachi.core.skills._community_packs import _extract_tar, _extract_zip, install_pack, remove_pack
 from hachi.gateway.orchestrator import _node_is_community_pack
 from hachi.og_engine.parser import OGNode
 
@@ -77,6 +79,104 @@ class TestZipExtractionSecurity:
         data = _zip_bytes({"pack/big.og": b"x" * 4096})
         with pytest.raises(ArchiveSecurityError):
             _extract_zip(data, tmp_path)
+
+    def test_zip_does_not_strip_unrelated_top_level_prefix(self, tmp_path: Path) -> None:
+        data = _zip_bytes({"alpha/a.og": b"::node[a]\n", "beta/b.og": b"::node[b]\n"})
+        written = _extract_zip(data, tmp_path)
+        assert (tmp_path / "alpha" / "a.og").exists()
+        assert (tmp_path / "beta" / "b.og").exists()
+        assert len(written) == 2
+
+
+def _tar_bytes(entries: list[tuple[str, bytes, bytes, str]]) -> bytes:
+    """Build an in-memory .tar.gz from (name, data, typeflag, linkname) tuples."""
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        for name, content, kind, linkname in entries:
+            info = tarfile.TarInfo(name=name)
+            info.type = kind
+            if linkname:
+                info.linkname = linkname
+            if kind == tarfile.REGTYPE:
+                info.size = len(content)
+                tf.addfile(info, io.BytesIO(content))
+            else:
+                info.size = 0
+                tf.addfile(info)
+    return buf.getvalue()
+
+
+# ── TAR tar-slip, symlinks + bomb ──────────────────────────────────────────
+
+
+class TestTarExtractionSecurity:
+    def test_clean_tar_extracts_nested_og_files(self, tmp_path: Path) -> None:
+        data = _tar_bytes(
+            [
+                ("pack/sub/dir/skill.og", b"::node[x]\n", tarfile.REGTYPE, ""),
+                ("pack/pack.json", b"{}", tarfile.REGTYPE, ""),
+                ("pack/README.md", b"ignored", tarfile.REGTYPE, ""),
+            ]
+        )
+        written = _extract_tar(data, tmp_path)
+        assert (tmp_path / "sub" / "dir" / "skill.og").exists()
+        assert (tmp_path / "pack.json").exists()
+        assert not (tmp_path / "README.md").exists()
+        assert len(written) == 1
+
+    def test_tar_member_count_cap(self, tmp_path: Path, monkeypatch) -> None:
+        monkeypatch.setattr(community_packs, "_MAX_ARCHIVE_FILES", 2)
+        entries = [(f"pack/s{i}.og", b"x", tarfile.REGTYPE, "") for i in range(5)]
+        with pytest.raises(ArchiveSecurityError):
+            _extract_tar(_tar_bytes(entries), tmp_path)
+
+    def test_tar_total_uncompressed_size_cap(self, tmp_path: Path, monkeypatch) -> None:
+        monkeypatch.setattr(community_packs, "_MAX_ARCHIVE_TOTAL_BYTES", 16)
+        data = _tar_bytes([("pack/big.og", b"x" * 4096, tarfile.REGTYPE, "")])
+        with pytest.raises(ArchiveSecurityError):
+            _extract_tar(data, tmp_path)
+
+    def test_tar_rejects_symlink_and_hardlink(self, tmp_path: Path) -> None:
+        symlink_tar = _tar_bytes([("pack/evil.og", b"", tarfile.SYMTYPE, "/etc/passwd")])
+        hardlink_tar = _tar_bytes([("pack/evil.og", b"", tarfile.LNKTYPE, "pack/other.og")])
+        with pytest.raises(ArchiveSecurityError):
+            _extract_tar(symlink_tar, tmp_path)
+        with pytest.raises(ArchiveSecurityError):
+            _extract_tar(hardlink_tar, tmp_path)
+
+    def test_tar_slip_escape_is_rejected(self, tmp_path: Path) -> None:
+        data = _tar_bytes([("pack/../../evil.og", b"pwned", tarfile.REGTYPE, "")])
+        dest = tmp_path / "dest"
+        with pytest.raises(ArchiveSecurityError):
+            _extract_tar(data, dest)
+        assert not (tmp_path / "evil.og").exists()
+
+    def test_install_pack_rejects_traversal_in_pack_json_name(self, tmp_path: Path) -> None:
+        skills_dir = tmp_path / "skills"
+        skills_dir.mkdir()
+        malicious_meta = json.dumps({"name": "../../escaped"}).encode()
+        data = _tar_bytes(
+            [
+                ("pack/skill.og", b"::node[x]\n", tarfile.REGTYPE, ""),
+                ("pack/pack.json", malicious_meta, tarfile.REGTYPE, ""),
+            ]
+        )
+        with pytest.raises(ValueError, match="pack name"):
+            install_pack(
+                "https://example.com/evil.tar.gz",
+                skills_dir,
+                fetcher=lambda _url: data,
+            )
+        assert not (tmp_path / "escaped").exists()
+
+    def test_remove_pack_rejects_traversal_name(self, tmp_path: Path) -> None:
+        skills_dir = tmp_path / "skills"
+        (skills_dir / "packs").mkdir(parents=True)
+        outside = tmp_path / "keep_me"
+        outside.mkdir()
+        with pytest.raises(ValueError, match="pack name"):
+            remove_pack("../../keep_me", skills_dir)
+        assert outside.exists()
 
 
 # ── MCP server tier gate + provenance ─────────────────────────────────────

@@ -310,6 +310,19 @@ function RoutingPanel({
     setCaps((prev) => ({ ...prev, [name]: model ? [model] : [] }));
   }
 
+  function changeDefaultModel(next: string) {
+    const previous = defaultModel;
+    setDefaultModel(next);
+    if (!next) return;
+    setCaps((prev) => {
+      const updated: Record<string, string[]> = {};
+      for (const [name, models] of Object.entries(prev)) {
+        updated[name] = models.length === 1 && models[0] === previous ? [next] : models;
+      }
+      return updated;
+    });
+  }
+
   async function handleSave() {
     setSaving(true);
     setToast(null);
@@ -334,7 +347,7 @@ function RoutingPanel({
         <ModelSelect
           id={defaultModelId}
           value={defaultModel}
-          onChange={setDefaultModel}
+          onChange={changeDefaultModel}
           allModels={allModels}
           placeholder="Keep current"
           className={styles.modelSelectTall}
@@ -460,14 +473,6 @@ export default function ProviderSettings() {
     void load();
   }, [load]);
 
-  async function refreshModels() {
-    try {
-      setAllModels(await listAllModels());
-    } catch {
-      /* non-fatal */
-    }
-  }
-
   async function handleSaveProvider(name: string, spec: ProviderSpec) {
     if (dialog?.mode === 'edit') {
       const entry = await updateProvider(name, spec);
@@ -478,7 +483,7 @@ export default function ProviderSettings() {
       setProviders((prev) => [...prev, entry]);
       showToast('Provider added', 'success');
     }
-    void refreshModels();
+    void load();
   }
 
   async function handleRemove(name: string) {

@@ -15,6 +15,7 @@ from hachi.core.config import (
 )
 from hachi.core.security import create_default_secret_store
 from hachi.gateway.control_plane import GatewayProtocolError
+from hachi.gateway.provider_routing import sync_routing_after_provider_switch
 from hachi.gateway.workspace import get_permissions_file
 
 _logger = logging.getLogger(__name__)
@@ -157,6 +158,14 @@ class _ConfigMixin(_RuntimeBase):
 
         if api_key_env is not None:
             config.provider.api_key_env = str(api_key_env).strip() or None
+
+        sync_routing_after_provider_switch(
+            config,
+            current_provider_kind,
+            current_provider_model,
+            str(config.provider.kind),
+            str(config.provider.model),
+        )
 
         if raw_api_key:
             env_name = persist_provider_api_key(

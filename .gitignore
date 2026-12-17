@@ -91,5 +91,6 @@ settings.toml
 
 node_modules/
 frontend/.vite/
+*.tsbuildinfo
 # Local QA metrics artifacts
 .qa/

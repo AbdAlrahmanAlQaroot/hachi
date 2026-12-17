@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useStore } from '../src/lib/store/store';
+import { loadAuthoringSource } from '../src/lib/data/domains/authoring';
 import type { AuthTarget, DiffLine } from '../src/lib/data/types';
 import { Authoring } from '../src/features/authoring/Authoring';
 import type { CssModules } from './state-rules';
@@ -123,5 +124,19 @@ describe('Authoring on a phone (BB-204)', () => {
     expect(moduleDeclarations(row).get('flex-wrap')).toBe('wrap');
     expect(moduleDeclarations(text).get('min-width')).toBe('0');
     expect(moduleDeclarations(text).get('overflow-wrap')).toBe('anywhere');
+  });
+
+  it('lets a source error quoting a long target name shrink and wrap', async () => {
+    const longTarget = 'very_long_unspaced_skill_target_name_that_exceeds_390px_viewport.og';
+    const message = `"${longTarget}" is not in the allowed target set.`;
+    vi.mocked(loadAuthoringSource).mockResolvedValueOnce({
+      source: '',
+      diff: [],
+      fetchError: message,
+    });
+    show();
+    const errorText = await screen.findByText(message);
+    expect(moduleDeclarations(errorText).get('min-width')).toBe('0');
+    expect(moduleDeclarations(errorText).get('overflow-wrap')).toBe('anywhere');
   });
 });
