@@ -2674,6 +2674,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: never set `background` or `border` inline on a button that relies on a CSS `:hover` or `[aria-current="page"]` rule; put the resting declarations in CSS instead.
 - Locked by: `frontend/tests/settings-hover.test.tsx`.
 
+### BB-235: Work inspector action buttons never showed their hover background
+
+- Symptom: hovering Run now, Pause/Resume, Delete, or Cancel run inside the Work inspector drawer left the button background at its resting color.
+- Root cause: `.hachi-cancel-btn:hover:not(:disabled)`, `.hachi-pause-resume-btn:hover`, and `.hachi-danger-outline-btn:hover` set `background` in `frontend/src/styles/interactive.css`, while `Inspector` in `frontend/src/routes/work.tsx` set `background` inline on those buttons (the BB-201 pattern), and `frontend/tests/work-hover.test.tsx` only rendered the Work list without opening the drawer.
+- Fix: moved the resting `background: var(--hachi-canvas)` rules into `.hachi-pause-resume-btn` and `.hachi-danger-outline-btn` in `frontend/src/styles/interactive.css` (`.hachi-cancel-btn` already set `background: transparent`), removed the inline `background` properties in `frontend/src/routes/work.tsx`, and expanded `frontend/tests/work-hover.test.tsx` to open routine and failed-task inspectors.
+- Avoid: hover regression tests for screens with drawers or modals must open them, and action buttons using `:hover` classes must not set resting `background` inline.
+- Locked by: `frontend/tests/work-hover.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

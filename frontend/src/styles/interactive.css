@@ -379,10 +379,16 @@ g:focus-visible > .og-focus-ring {
   background: var(--hachi-brand-hover);
 }
 
+.hachi-danger-outline-btn {
+  background: var(--hachi-canvas);
+}
 .hachi-danger-outline-btn:hover {
   background: var(--hachi-danger-tint);
 }
 
+.hachi-pause-resume-btn {
+  background: var(--hachi-canvas);
+}
 .hachi-pause-resume-btn:hover {
   background: var(--hachi-cream);
 }
