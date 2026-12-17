@@ -1,6 +1,3 @@
-Failed to create stream fd: Operation not permitted
-Failed to create stream fd: Operation not permitted
-Failed to create stream fd: Operation not permitted
 # Test suite guide
 
 Use this guide to run Hachi's tests from one focused test through the full local gate.
