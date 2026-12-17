@@ -31,8 +31,10 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import sqlite3
 import threading
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -40,6 +42,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from hachi.core.config import MemorySettings
     from hachi.core.memory import MemoryIndex, MemoryProvider, MemoryWriter
+    from hachi.jobs.queue import JobQueue
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +129,8 @@ class ProcessSharedServices:
     # sessions share a process.
     scheduler: Any = field(default=None)  # Scheduler | None
     scheduler_runner_started: bool = field(default=False)
+    # Process-level durable JobQueue shared with GatewayControlPlane for /runs/{id}/wake (ADR-0004).
+    job_queue: JobQueue | None = field(default=None)
 
     # ------------------------------------------------------------------
     # Public API
@@ -236,6 +241,7 @@ class ProcessSharedServices:
         """Destroy all cached singletons (for testing only)."""
         global _INSTANCES
         with _LOCK:
+            _shutdown_shared_queues(_INSTANCES.values())
             _INSTANCES.clear()
 
     @classmethod
@@ -244,14 +250,30 @@ class ProcessSharedServices:
         global _INSTANCES
         fp = _config_fingerprint(config, brain_dir)
         with _LOCK:
-            _INSTANCES.pop(fp, None)
+            removed = _INSTANCES.pop(fp, None)
+            if removed is not None:
+                _shutdown_shared_queues([removed])
 
     @classmethod
     def shutdown_all(cls) -> None:
         """Clear every cached singleton, as the test suite does when it ends."""
         global _INSTANCES
         with _LOCK:
+            _shutdown_shared_queues(_INSTANCES.values())
             _INSTANCES.clear()
+
+    def ensure_job_queue(self) -> JobQueue:
+        """Return the process-level durable JobQueue, creating it lazily once."""
+        if self.job_queue is None:
+            from hachi.jobs.queue import SQLiteJobQueue
+
+            self.job_queue = SQLiteJobQueue()
+        return self.job_queue
+
+    def bind_job_queue(self, queue: JobQueue) -> None:
+        """Register *queue* as the shared queue if none is bound yet."""
+        if self.job_queue is None:
+            self.job_queue = queue
 
     def uptime_seconds(self) -> float:
         """How long (seconds) since this singleton was first created."""
@@ -376,3 +398,30 @@ def resolve_session_store() -> Any:
         return SessionStore()
     except Exception:  # pragma: no cover - store is best-effort; never break the turn
         return None
+
+
+def _shutdown_shared_queues(instances: Iterable[ProcessSharedServices]) -> None:
+    """Close any durable job queues held by *instances* (best-effort)."""
+    for inst in instances:
+        queue = getattr(inst, "job_queue", None)
+        shutdown = getattr(queue, "shutdown", None)
+        if callable(shutdown):
+            try:
+                shutdown()
+            except (sqlite3.Error, OSError, RuntimeError):
+                logger.debug("ProcessSharedServices: job_queue shutdown failed", exc_info=True)
+
+
+def resolve_wake_job_queue(control_plane: object = None) -> JobQueue | None:
+    """Return the durable JobQueue for POST /runs/{run_id}/wake, or None."""
+    if control_plane is not None:
+        queue: JobQueue | None = getattr(control_plane, "job_queue", None)
+        if queue is not None:
+            return queue
+        provider = getattr(control_plane, "_wake_queue_provider", None)
+        if callable(provider):
+            provided: JobQueue | None = provider()
+            if provided is not None:
+                return provided
+    shared = ProcessSharedServices.instance()
+    return shared.ensure_job_queue() if shared is not None else None

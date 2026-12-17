@@ -1709,9 +1709,9 @@ export interface paths {
          * Wake a WAITING run
          * @description Wake a WAITING run by resolving its wait condition.
          *
-         *     The run transitions WAITING→RUNNING, and the resumed turn runs in a worker
-         *     thread before the response returns. Durable dispatch through a job queue
-         *     (ADR-0004) isn't built for this endpoint yet.
+         *     Enqueues a durable ``resume_run`` job on the process-level job queue
+         *     (ADR-0004) when wired, falling back to inline execution in bare
+         *     control-plane test harnesses.
          *
          *     Returns ``{"status": "waking", "run_id": "..."}``. If the run is not WAITING,
          *     returns 409.
