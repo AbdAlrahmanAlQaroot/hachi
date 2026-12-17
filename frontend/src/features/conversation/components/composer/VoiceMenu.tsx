@@ -22,7 +22,7 @@ export function VoiceMenu({ menuRef, onPick }: VoiceMenuProps) {
       <VoiceOption
         icon="audio-lines"
         name="Dictate"
-        desc="Speak and I'll type it into the box."
+        desc="Speak and Hachi types it into the box."
         onPick={() => onPick('dictate')}
       />
       <VoiceOption

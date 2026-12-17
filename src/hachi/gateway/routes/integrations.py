@@ -121,18 +121,7 @@ def _add_list_route(integrations_router: APIRouter) -> None:
         from hachi.integrations.oauth_flow import all_connector_statuses
 
         statuses = await anyio.to_thread.run_sync(all_connector_statuses)
-
-        fallback_active = True
-        try:
-            from hachi.gateway.shared_services import ProcessSharedServices
-
-            _shared = ProcessSharedServices.instance()
-            if _shared is not None:
-                _pr = getattr(_shared, "provider_registry", None)
-                if _pr is not None and hasattr(_pr, "get_search"):
-                    fallback_active = _pr.get_search() is None
-        except Exception:
-            pass
+        fallback_active = await anyio.to_thread.run_sync(search_fallback_active)
 
         for entry in statuses:
             if isinstance(entry, dict) and entry.get("id") == "tavily":

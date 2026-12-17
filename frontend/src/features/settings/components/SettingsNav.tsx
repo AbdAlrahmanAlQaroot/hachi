@@ -48,7 +48,6 @@ function NavButton({
         padding: horizontal ? '8px 14px' : '9px 11px',
         borderRadius: 10,
         border: horizontal && active ? '0.5px solid var(--hachi-brand)' : '0.5px solid transparent',
-        background: 'transparent',
         color,
         font: `${active ? 500 : 400} 13px var(--font-body)`,
         cursor: 'pointer',

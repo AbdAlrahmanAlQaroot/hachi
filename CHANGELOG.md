@@ -6,6 +6,18 @@ Until 1.0, a minor version can include breaking changes.
 
 ## Unreleased
 
+## 0.2.3 - 2026-12-17
+
+### Fixed
+
+- The gateway app factory fails closed when no auth token is configured, and tests and OpenAPI export opt in explicitly.
+- Provider settings allow switching the provider kind and model after onboarding, including Gemini models.
+- Search fallback status reports Tavily when it is active instead of always reporting the Playwright fallback.
+- Authoring keeps space below the `.og` explainer banner and wraps long source error text on phones.
+- Settings buttons show their hover and active states again.
+- The Dictate menu names Hachi instead of speaking as "I".
+- TypeScript build info files are ignored by Git.
+
 ## 0.2.2 - 2026-12-13
 
 ### Added

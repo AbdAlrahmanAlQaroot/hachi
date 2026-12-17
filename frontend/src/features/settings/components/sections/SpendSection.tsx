@@ -147,7 +147,6 @@ function SpendCapInput({ label, value, onCommit }: SpendCapInputProps) {
           id={inputId}
           onClick={() => setEditing(true)}
           title="Click to edit"
-          style={{ borderRadius: 10, border: '0.5px solid var(--hachi-line)' }}
         >
           ${value.toFixed(2)}
           <span className={styles.editIcon}>
