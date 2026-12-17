@@ -121,7 +121,11 @@ def pack_remove(
     from hachi.gateway.workspace import get_skills_dir
 
     skills_dir = get_skills_dir()
-    removed = remove_pack(name, skills_dir)
+    try:
+        removed = remove_pack(name, skills_dir)
+    except ValueError:
+        console.print(f"[red]Invalid pack name:[/red] {name}")
+        raise typer.Exit(1) from None
     if removed:
         console.print(f"[green]Removed[/green] pack [bold]{name}[/bold].")
     else:

@@ -260,6 +260,19 @@ class GatewayControlPlane:
         self._wake_queue_provider: Callable[[], JobQueue | None] | None = None
         self._wake_cleanup: Callable[[], None] | None = None
 
+    def set_wake_queue_provider(
+        self, provider: Callable[[], JobQueue | None], cleanup: Callable[[], None]
+    ) -> None:
+        """Wire the lazy wake queue provider and its cleanup hook."""
+        self._wake_queue_provider = provider
+        self._wake_cleanup = cleanup
+
+    def resolve_wake_queue(self) -> JobQueue | None:
+        """Return the queue for run wakes, creating it through the provider if wired."""
+        if self.job_queue is not None:
+            return self.job_queue
+        return self._wake_queue_provider() if self._wake_queue_provider else None
+
     def _require_handler(self, handler: Any, operation: str) -> Any:
         if handler is None:
             raise GatewayUnavailableError(f"{operation} is not attached")

@@ -397,6 +397,19 @@ def test_cli_pack_remove(tmp_path: Path) -> None:
     assert not pack_dir.exists()
 
 
+def test_cli_pack_remove_rejects_traversal_name(tmp_path: Path) -> None:
+    skills_dir = tmp_path / "skills"
+    (skills_dir / "packs").mkdir(parents=True)
+    outside = tmp_path / "keep_me"
+    outside.mkdir()
+
+    with patch("hachi.gateway.workspace.get_skills_dir", return_value=skills_dir):
+        result = runner.invoke(app, ["skill", "pack", "remove", "../../keep_me"])
+    assert result.exit_code == 1, result.output
+    assert "Invalid pack name" in result.output
+    assert outside.exists()
+
+
 # ---------------------------------------------------------------------------
 # 18. CLI: skill pack install failure exits 1
 # ---------------------------------------------------------------------------

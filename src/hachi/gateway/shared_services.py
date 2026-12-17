@@ -42,6 +42,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from hachi.core.config import MemorySettings
     from hachi.core.memory import MemoryIndex, MemoryProvider, MemoryWriter
+    from hachi.gateway.control_plane import GatewayControlPlane
     from hachi.jobs.queue import JobQueue
 
 logger = logging.getLogger(__name__)
@@ -412,16 +413,11 @@ def _shutdown_shared_queues(instances: Iterable[ProcessSharedServices]) -> None:
                 logger.debug("ProcessSharedServices: job_queue shutdown failed", exc_info=True)
 
 
-def resolve_wake_job_queue(control_plane: object = None) -> JobQueue | None:
+def resolve_wake_job_queue(control_plane: GatewayControlPlane | None = None) -> JobQueue | None:
     """Return the durable JobQueue for POST /runs/{run_id}/wake, or None."""
     if control_plane is not None:
-        queue: JobQueue | None = getattr(control_plane, "job_queue", None)
+        queue = control_plane.resolve_wake_queue()
         if queue is not None:
             return queue
-        provider = getattr(control_plane, "_wake_queue_provider", None)
-        if callable(provider):
-            provided: JobQueue | None = provider()
-            if provided is not None:
-                return provided
     shared = ProcessSharedServices.instance()
     return shared.ensure_job_queue() if shared is not None else None
