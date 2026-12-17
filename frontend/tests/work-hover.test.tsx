@@ -1,14 +1,17 @@
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { finished, routines, runs } from '../src/lib/data/fixtures';
+import { failed, finished, routines, runs } from '../src/lib/data/fixtures';
+import * as workDomain from '../src/lib/data/domains/work';
 import { useStore } from '../src/lib/store/store';
 import { Work } from '../src/routes/work';
 import { allRules, shadowed } from './state-rules';
 
-// Regression guard for BB-223 (the BB-201 pattern): the Work screen's cards use
-// `.hachi-runcard-home`, whose `:hover` rule sets `border-color`, while each card
-// also set `border` inline so the hover border never showed. This renders Work
-// with items and fails on any element whose inline style shadows a state rule.
+// Regression guard for BB-223 and BB-236 (the BB-201 pattern): Work cards use
+// `.hachi-runcard-home`, and Inspector action buttons use `.hachi-cancel-btn`,
+// `.hachi-pause-resume-btn`, and `.hachi-danger-outline-btn`, whose `:hover`
+// rules set `background` while inline `style` props shadowed them. This renders
+// Work cards and open inspector drawers and fails if an inline style shadows
+// a state rule.
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>();
@@ -36,15 +39,21 @@ vi.mock('../src/lib/data/domains/operator', () => ({
   loadOperator: vi.fn(() => Promise.resolve()),
 }));
 
-describe('Work: inline styles must not shadow hover and focus rules (BB-223)', () => {
-  afterEach(cleanup);
+describe('Work: inline styles must not shadow hover and focus rules (BB-223, BB-236)', () => {
+  afterEach(() => {
+    cleanup();
+    useStore.setState({ selectedWork: null });
+    vi.mocked(workDomain.isDurableRun).mockReturnValue(false);
+  });
 
   it('every hover and focus rule on Work cards can apply', () => {
     useStore.setState({
       runs,
       routines,
       finished,
+      failed,
       workFilter: 'routines',
+      selectedWork: null,
       loaded: {
         ...useStore.getState().loaded,
         work: true,
@@ -54,6 +63,56 @@ describe('Work: inline styles must not shadow hover and focus rules (BB-223)', (
     expect(container.querySelectorAll('.hachi-runcard-home').length).toBeGreaterThan(0);
     const { findings, checked } = shadowed(container, allRules({}));
     expect(checked).toBeGreaterThanOrEqual(1);
+    expect(findings).toEqual([]);
+  });
+
+  it('every hover rule on routine inspector action buttons can apply', () => {
+    useStore.setState({
+      runs,
+      routines,
+      finished,
+      failed,
+      workFilter: 'routines',
+      selectedWork: null,
+      loaded: {
+        ...useStore.getState().loaded,
+        work: true,
+      },
+    });
+    const { container } = render(<Work />);
+    const card = container.querySelector('.hachi-runcard-home');
+    expect(card).not.toBeNull();
+    fireEvent.click(card as Element);
+    expect(container.querySelector('.hachi-cancel-btn')).not.toBeNull();
+    expect(container.querySelector('.hachi-pause-resume-btn')).not.toBeNull();
+    expect(container.querySelector('.hachi-danger-outline-btn')).not.toBeNull();
+    const { findings, checked } = shadowed(container, allRules({}));
+    expect(checked).toBeGreaterThanOrEqual(4);
+    expect(findings).toEqual([]);
+  });
+
+  it('every hover rule on failed task inspector action buttons can apply', () => {
+    vi.mocked(workDomain.isDurableRun).mockReturnValue(true);
+    useStore.setState({
+      runs,
+      routines,
+      finished,
+      failed,
+      workFilter: 'needs',
+      selectedWork: null,
+      loaded: {
+        ...useStore.getState().loaded,
+        work: true,
+      },
+    });
+    const { container } = render(<Work />);
+    const card = container.querySelector('.hachi-runcard-home');
+    expect(card).not.toBeNull();
+    fireEvent.click(card as Element);
+    expect(container.querySelector('.hachi-retry-btn')).not.toBeNull();
+    expect(container.querySelector('.hachi-danger-outline-btn')).not.toBeNull();
+    const { findings, checked } = shadowed(container, allRules({}));
+    expect(checked).toBeGreaterThanOrEqual(3);
     expect(findings).toEqual([]);
   });
 });
