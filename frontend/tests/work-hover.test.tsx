@@ -6,7 +6,7 @@ import { useStore } from '../src/lib/store/store';
 import { Work } from '../src/routes/work';
 import { allRules, shadowed } from './state-rules';
 
-// Regression guard for BB-223 and BB-235 (the BB-201 pattern): Work cards use
+// Regression guard for BB-223 and BB-236 (the BB-201 pattern): Work cards use
 // `.hachi-runcard-home`, and Inspector action buttons use `.hachi-cancel-btn`,
 // `.hachi-pause-resume-btn`, and `.hachi-danger-outline-btn`, whose `:hover`
 // rules set `background` while inline `style` props shadowed them. This renders
@@ -39,7 +39,7 @@ vi.mock('../src/lib/data/domains/operator', () => ({
   loadOperator: vi.fn(() => Promise.resolve()),
 }));
 
-describe('Work: inline styles must not shadow hover and focus rules (BB-223, BB-235)', () => {
+describe('Work: inline styles must not shadow hover and focus rules (BB-223, BB-236)', () => {
   afterEach(() => {
     cleanup();
     useStore.setState({ selectedWork: null });
