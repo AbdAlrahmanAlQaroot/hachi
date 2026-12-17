@@ -1,14 +1,10 @@
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
+Failed to create stream fd: Operation not permitted
 # Test suite guide
 
 Use this guide to run Hachi's tests from one focused test through the full local gate.
 The commands assume you run them from the repository root.
-
-## Document code changes
-
-When you change code under `src/`, `frontend/src/`, `tests/`, or `scripts/`, add or update a human-written Markdown guide under `docs/testing/` in the same pull request.
-Describe the behavior the change adds or changes, then give the steps a reader can follow to exercise it end to end.
-The pull request workflow rejects code changes without a changed guide under this directory.
-The check verifies that a guide changed, so reviewers still check that the guide covers the code change.
 
 ## 1. Prepare the repository
 
