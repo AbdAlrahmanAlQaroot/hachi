@@ -6,6 +6,7 @@ import logging
 import threading
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import httpx
 import typer
@@ -24,6 +25,9 @@ from hachi.core.config import (
 from hachi.core.security import create_default_secret_store
 from hachi.gateway.control_plane import GatewayControlPlane, GatewayHTTPServer
 from hachi.gateway.workspace import ensure_workspace
+
+if TYPE_CHECKING:
+    from hachi.jobs.queue import JobQueue, ResidentWorkerThread
 
 console = Console()
 
@@ -402,6 +406,39 @@ def _start_gateway_server(
     return server, f"http://{host}:{bound_port}", runtime
 
 
+def _bind_runtime_wake_queue(cp: GatewayControlPlane) -> None:
+    """Wire a lazy wake JobQueue + resident worker onto *cp* until a session boots."""
+    holder: list[tuple[JobQueue, ResidentWorkerThread]] = []
+
+    def _get_queue() -> JobQueue:
+        from hachi.core.runtime.job_handlers import handle_resume_run
+        from hachi.gateway.shared_services import ProcessSharedServices
+        from hachi.jobs.queue import JobRegistry, JobWorker, ResidentWorkerThread, SQLiteJobQueue
+
+        shared = ProcessSharedServices.instance()
+        if shared is not None:
+            return shared.ensure_job_queue()
+        if not holder:
+            queue = SQLiteJobQueue()
+            registry = JobRegistry()
+            registry.register("resume_run", handle_resume_run)
+            worker = ResidentWorkerThread(JobWorker(queue, registry=registry))
+            worker.start()
+            holder.append((queue, worker))
+        return holder[0][0]
+
+    def _cleanup() -> None:
+        while holder:
+            queue, worker = holder.pop()
+            worker.stop()
+            shutdown = getattr(queue, "shutdown", None)
+            if callable(shutdown):
+                shutdown()
+
+    cp._wake_queue_provider = _get_queue
+    cp._wake_cleanup = _cleanup
+
+
 def _build_gateway_control_plane(
     runtime: _InProcessGatewayRuntime | None,
     support: _InProcessGatewayRuntime,
@@ -415,7 +452,7 @@ def _build_gateway_control_plane(
     except ValueError:
         max_prompt_chars = 100000
 
-    return GatewayControlPlane(
+    cp = GatewayControlPlane(
         readiness_probe=_gateway_readiness_probe,
         on_connect=runtime.register_connection if runtime else None,
         on_disconnect=runtime.close_connection if runtime else None,
@@ -496,3 +533,6 @@ def _build_gateway_control_plane(
         max_active_sessions=max_active_sessions,
         max_prompt_chars=max_prompt_chars,
     )
+    if runtime is not None:
+        _bind_runtime_wake_queue(cp)
+    return cp

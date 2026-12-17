@@ -43,3 +43,11 @@ Negative: a new core subsystem and a `runs` table; `func=`→`handler=` job conv
 
 Reversibility: medium.
 The runtime is additive and the loop is unchanged when nothing suspends, but adoption by skills makes removal costly.
+
+## Amendment: Process-level JobQueue for run wakes
+
+Decided for `#276`: `POST /runs/{run_id}/wake` dispatches `"resume_run"` through a process-level `JobQueue` owned by `ProcessSharedServices` (exposed through `GatewayControlPlane.job_queue`), rather than registering a handler only on an existing session's queue.
+
+Why: an external wake can arrive right after a gateway restart before any chat session has booted, when no session queue exists yet.
+`SQLiteJobQueue` leaves handler-name rows (`handler_name="resume_run"`) unowned in `jobs.db`, so enqueuing on the process-level queue survives restarts and lets the resident worker run `handle_resume_run`.
+When `GatewayControlPlane` runs standalone without a shared queue (as in isolated unit tests), it preserves the inline `resume_run` fallback.

@@ -2541,3 +2541,18 @@ A name is looked up in its module on every read and never cached, so a test that
 
 Why.
 Moving modules into subpackages then changes no import order, no startup cost, and no test's patch target, and a type checker still rejects a name the subpackage doesn't export.
+
+## Dispatch run wake-ups through a process-level JobQueue (ADR)
+
+Found.
+`POST /runs/{run_id}/wake` resumed waiting runs inline on a worker thread because `GatewayControlPlane` had no process-level `JobQueue` (ADR-0004).
+Each session's `boot_agent()` created its own `SQLiteJobQueue`, leaving external wakes with no durable queue after a gateway restart.
+
+Decided.
+Store the shared `job_queue` on `ProcessSharedServices` (`src/hachi/gateway/shared_services.py`), expose it on `GatewayControlPlane.job_queue`, and dispatch `POST /runs/{run_id}/wake` (`src/hachi/gateway/routes/runs.py`) by enqueuing a `resume_run` job on that queue.
+`boot_agent()` binds its queue to `ProcessSharedServices`, and `src/hachi/cli/gateway_server.py` wires a lazy wake queue and worker when `runtime` is attached so wakes before the first session boot still persist and execute.
+Bare `GatewayControlPlane()` instances without a queue keep the inline `resume_run` fallback.
+
+Why.
+A handler registered only on an existing session's queue cannot receive wakes after a restart before any session boots.
+`SQLiteJobQueue` already leaves handler-name rows unowned in `jobs.db`, so a process-level queue in `ProcessSharedServices` survives restarts without duplicating worker logic.
