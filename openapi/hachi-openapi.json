@@ -4257,7 +4257,7 @@
           "runs"
         ],
         "summary": "Wake a WAITING run",
-        "description": "Wake a WAITING run by resolving its wait condition.\n\nThe run transitions WAITING\u2192RUNNING, and the resumed turn runs in a worker\nthread before the response returns. Durable dispatch through a job queue\n(ADR-0004) isn't built for this endpoint yet.\n\nReturns ``{\"status\": \"waking\", \"run_id\": \"...\"}``. If the run is not WAITING,\nreturns 409.",
+        "description": "Wake a WAITING run by resolving its wait condition.\n\nEnqueues a durable ``resume_run`` job on the process-level job queue\n(ADR-0004) when wired, falling back to inline execution in bare\ncontrol-plane test harnesses.\n\nReturns ``{\"status\": \"waking\", \"run_id\": \"...\"}``. If the run is not WAITING,\nreturns 409.",
         "operationId": "post_run_wake_runs__run_id__wake_post",
         "parameters": [
           {

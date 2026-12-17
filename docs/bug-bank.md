@@ -2681,6 +2681,13 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: moved the resting `background: var(--hachi-canvas)` rules into `.hachi-pause-resume-btn` and `.hachi-danger-outline-btn` in `frontend/src/styles/interactive.css` (`.hachi-cancel-btn` already set `background: transparent`), removed the inline `background` properties in `frontend/src/routes/work.tsx`, and expanded `frontend/tests/work-hover.test.tsx` to open routine and failed-task inspectors.
 - Avoid: hover regression tests for screens with drawers or modals must open them, and action buttons using `:hover` classes must not set resting `background` inline.
 - Locked by: `frontend/tests/work-hover.test.tsx`.
+### BB-235: Community skill pack tar extraction skipped bomb, symlink, and pack name checks
+
+- Symptom: `install_pack` accepted tar bombs, symlinks or hardlinks, and `pack.json` traversal names when installing `.tar.gz` community packs, while `_extract_zip` stripped an unrelated first folder prefix when entries lived under multiple top-level folders.
+- Root cause: `_extract_tar` skipped `_MAX_ARCHIVE_FILES`, `_MAX_ARCHIVE_TOTAL_BYTES`, negative sizes, and special tar member types, `_extract_zip` picked `names[0].split("/")[0]` without verifying a single common root, and `install_pack` and `remove_pack` did not check that pack names stay inside `packs/`.
+- Fix: added `_resolve_pack_dir`, `_single_top_level_prefix`, and `_validate_tar_member` in `src/hachi/core/skills/_community_packs.py` to enforce member and size caps, reject links and devices, isolate pack names to `packs/`, and strip a top folder only when every file shares it.
+- Avoid: never extract archive entries or resolve a pack directory without validating member counts, cumulative size, member types, and containment inside `dest` or `packs/`.
+- Locked by: `tests/test_pack_security.py::TestTarExtractionSecurity` and `tests/test_pack_security.py::TestZipExtractionSecurity::test_zip_does_not_strip_unrelated_top_level_prefix`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

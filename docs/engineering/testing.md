@@ -2,6 +2,7 @@
 
 This page says how Hachi's tests are organized and written.
 The rules in `AGENTS.md` come first: never weaken a test to get to green, and for every bug write a failing test, then the fix, then a bug bank entry.
+For the command sequence from one test through the full local gate, see the [test suite guide](../testing/test-suite-guide.md).
 
 ## Layout
 

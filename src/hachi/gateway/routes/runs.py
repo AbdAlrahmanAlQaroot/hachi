@@ -32,7 +32,7 @@ def build_runs_router(
         _check_session_ownership(run_session_id, caller_hash)
 
     _add_read_routes(runs_router, control_plane, _require_auth, _check_run_ownership)
-    _add_control_routes(runs_router, _require_auth, _check_run_ownership)
+    _add_control_routes(runs_router, control_plane, _require_auth, _check_run_ownership)
     return runs_router
 
 
@@ -76,8 +76,38 @@ def _add_read_routes(
         return RunStateView.from_run_state(run).model_dump()
 
 
+async def _dispatch_wake(
+    control_plane: GatewayControlPlane,
+    run_id: str,
+    session_id: str,
+    result_payload: dict[str, Any],
+) -> None:
+    """Enqueue a durable ``resume_run`` job when a queue is wired, else resume inline."""
+    from hachi.gateway.shared_services import resolve_wake_job_queue
+
+    job_queue = resolve_wake_job_queue(control_plane)
+    if job_queue is not None:
+        from hachi.jobs import Job, JobStatus
+
+        job = Job(
+            job_id="",
+            name=f"wake:{run_id[:8]}",
+            handler_name="resume_run",
+            payload={"run_id": run_id, "result": result_payload},
+            status=JobStatus.PENDING,
+            session_id=session_id,
+        )
+        await anyio.to_thread.run_sync(lambda: job_queue.enqueue(job))
+        return
+
+    from hachi.core.runtime.resume import resume_run
+
+    await anyio.to_thread.run_sync(lambda: resume_run(run_id, result_payload))
+
+
 def _add_control_routes(
     runs_router: APIRouter,
+    control_plane: GatewayControlPlane,
     _require_auth: Callable[[Request], str | None],
     _check_run_ownership: Callable[[str, str | None], None],
 ) -> None:
@@ -89,9 +119,9 @@ def _add_control_routes(
     ) -> Any:
         """Wake a WAITING run by resolving its wait condition.
 
-        The run transitions WAITING→RUNNING, and the resumed turn runs in a worker
-        thread before the response returns. Durable dispatch through a job queue
-        (ADR-0004) isn't built for this endpoint yet.
+        Enqueues a durable ``resume_run`` job on the process-level job queue
+        (ADR-0004) when wired, falling back to inline execution in bare
+        control-plane test harnesses.
 
         Returns ``{"status": "waking", "run_id": "..."}``. If the run is not WAITING,
         returns 409.
@@ -118,17 +148,10 @@ def _add_control_routes(
         # Resolve via WaitConditionRegistry (idempotent)
         registry = get_wait_registry()
         wake_key = run.wait.key if run.wait else run_id
-        resolved_id = registry.resolve(wake_key, result_payload)
-
-        if resolved_id is None and run.wait is not None:
-            # Key not in registry (e.g., after restart): fall through to direct dispatch
-            pass
-
-        # The gateway has no process-level job queue, so the run resumes here (BB-134).
-        from hachi.core.runtime.resume import resume_run
+        registry.resolve(wake_key, result_payload)
 
         try:
-            await anyio.to_thread.run_sync(lambda: resume_run(run_id, result_payload))
+            await _dispatch_wake(control_plane, run_id, run.session_id, result_payload)
         except Exception as resume_exc:
             raise HTTPException(
                 status_code=503,

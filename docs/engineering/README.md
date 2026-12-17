@@ -13,6 +13,7 @@ How to write docs, comments, and commit messages is in [the style guide](../styl
 | [TypeScript](typescript.md) | The web UI: feature folders, components, data from the gateway, state, styling, and types. |
 | [Gateway API](api.md) | Where routes live, thin handlers, the error shape, versions, and naming. |
 | [Tests](testing.md) | Layout, naming, fakes and mocks, and coverage. |
+| [Test suite guide](../testing/test-suite-guide.md) | Step-by-step commands for focused tests, the full suite, frontend checks, preflight, and CI. |
 
 The decisions behind the standard are recorded in three ADRs:
 

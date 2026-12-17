@@ -41,7 +41,7 @@ import shutil
 import tarfile
 import zipfile
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from hachi.core.security import ArchiveSecurityError, validate_outbound_url
@@ -171,68 +171,129 @@ _MAX_ARCHIVE_TOTAL_BYTES = 500 * 1024 * 1024  # 500 MiB uncompressed
 _MAX_ARCHIVE_COMPRESSION_RATIO = 1000  # per-member bomb guard (files > 1 MB)
 
 
+def _is_absolute_archive_path(path_str: str) -> bool:
+    """Return True for POSIX, UNC, or Windows drive-rooted archive paths."""
+    return (
+        path_str.startswith(("/", "\\"))
+        or Path(path_str).is_absolute()
+        or PureWindowsPath(path_str).is_absolute()
+    )
+
+
+def _resolve_pack_dir(packs_root: Path, name: str) -> Path:
+    """Resolve a single-component pack directory strictly inside *packs_root*."""
+    cleaned = (name or "").strip()
+    if not cleaned or cleaned in {".", ".."} or "/" in cleaned or "\\" in cleaned:
+        raise ValueError(f"Invalid pack name: {name!r}")
+    root_resolved = packs_root.resolve()
+    candidate = (packs_root / cleaned).resolve()
+    if candidate == root_resolved or not candidate.is_relative_to(root_resolved):
+        raise ValueError(f"Invalid pack name: {name!r}")
+    return candidate
+
+
+def _single_top_level_prefix(names: list[str]) -> str:
+    """Return '<dir>/' when every file shares one top folder, else ''."""
+    non_empty = [n for n in names if n and not n.endswith("/")]
+    if not non_empty:
+        return ""
+    if any("/" not in n or _is_absolute_archive_path(n) for n in non_empty):
+        return ""
+    top_dirs = {n.split("/", 1)[0] for n in non_empty}
+    if len(top_dirs) != 1:
+        return ""
+    top = top_dirs.pop()
+    return "" if top in {".", ".."} else f"{top}/"
+
+
+def _validate_tar_member(
+    member: tarfile.TarInfo,
+    rel: str,
+    dest: Path,
+    dest_resolved: Path,
+) -> None:
+    """Reject unsafe tar member types and path-traversal targets."""
+    if member.issym():
+        raise ArchiveSecurityError(
+            f"Archive member {member.name!r} is a symlink. Extraction aborted."
+        )
+    if member.islnk():
+        raise ArchiveSecurityError(
+            f"Archive member {member.name!r} is a hardlink. Extraction aborted."
+        )
+    if member.ischr() or member.isblk() or member.isfifo():
+        raise ArchiveSecurityError(
+            f"Archive member {member.name!r} has an unsafe device type. Extraction aborted."
+        )
+    for raw in (member.name, rel):
+        if not raw:
+            continue
+        if _is_absolute_archive_path(raw) or ".." in raw.replace("\\", "/").split("/"):
+            raise ArchiveSecurityError(
+                f"Archive member {member.name!r} (stripped: {rel!r}) contains an illegal "
+                "path component. Extraction aborted."
+            )
+    candidate = (dest / rel).resolve()
+    if not candidate.is_relative_to(dest_resolved):
+        raise ArchiveSecurityError(
+            f"Archive member {member.name!r} (stripped: {rel!r}) would escape "
+            f"destination directory {dest_resolved}. Extraction aborted."
+        )
+
+
 def _extract_tar(data: bytes, dest: Path) -> list[Path]:
     """Extract a .tar.gz archive into ``dest``, returning installed .og paths.
 
     Strips the common single top-level prefix that GitHub archives include
     (e.g. ``{repo}-{ref}/``) and copies only ``.og`` and ``pack.json`` files.
 
-    Security: uses :func:`~hachi.core.security.safe_extract` for
-    all actual writes so path-traversal and tar-bomb attacks are blocked.
+    Security: validates member count, cumulative uncompressed byte limit, member
+    types, and destination containment before writing any files.
     """
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
         members = tf.getmembers()
         if not members:
             return []
+        if len(members) > _MAX_ARCHIVE_FILES:
+            raise ArchiveSecurityError(
+                f"Archive exceeds maximum member count ({_MAX_ARCHIVE_FILES}). "
+                "Extraction aborted to prevent tar-bomb."
+            )
 
-        # Detect the common single top-level prefix (GitHub archive layout).
-        first_parts = {m.name.split("/")[0] for m in members if "/" in m.name}
-        prefix = first_parts.pop() if len(first_parts) == 1 else ""
-
-        # Build the subset of members we actually want (og + pack.json),
-        # renaming them so the prefix is stripped, and validating that the
-        # stripped name does not itself escape *dest*.
+        prefix = _single_top_level_prefix([m.name for m in members if not m.isdir()])
         dest_resolved = dest.resolve()
+        total_bytes = 0
         subset: list[tuple[tarfile.TarInfo, tarfile.TarInfo]] = []
         for member in members:
-            if member.isdir():
-                continue
-
-            rel = member.name
-            if prefix and rel.startswith(prefix + "/"):
-                rel = rel[len(prefix) + 1 :]
-
-            if not rel or (not rel.endswith(".og") and rel != "pack.json"):
-                continue
-
-            # Bounds-check the stripped path before creating a renamed copy.
-            candidate = (dest / rel).resolve()
-            try:
-                within_dest = candidate.is_relative_to(dest_resolved)
-            except AttributeError:  # pragma: no cover (only pre-3.9)
-                import os as _os
-
-                within_dest = _os.path.commonpath([dest_resolved, candidate]) == str(dest_resolved)
-            if not within_dest:
+            if member.size < 0:
                 raise ArchiveSecurityError(
-                    f"Archive member {member.name!r} (stripped: {rel!r}) would escape "
-                    f"destination directory {dest_resolved}. Extraction aborted."
+                    f"Archive member {member.name!r} has a negative size. Extraction aborted."
+                )
+            total_bytes += member.size
+            if total_bytes > _MAX_ARCHIVE_TOTAL_BYTES:
+                raise ArchiveSecurityError(
+                    f"Archive cumulative size exceeds {_MAX_ARCHIVE_TOTAL_BYTES} bytes. "
+                    "Extraction aborted to prevent tar-bomb."
                 )
 
-            # Clone the TarInfo with the renamed (prefix-stripped) path so
-            # we write to the correct location without the prefix.
+            rel = (
+                member.name[len(prefix) :]
+                if prefix and member.name.startswith(prefix)
+                else member.name
+            )
+            _validate_tar_member(member, rel, dest, dest_resolved)
+
+            if member.isdir() or not rel or (not rel.endswith(".og") and rel != "pack.json"):
+                continue
+
+            # Clone the TarInfo with the stripped path so writes stay cleanly scoped.
             copy = tarfile.TarInfo(name=rel)
             copy.size = member.size
             copy.mtime = member.mtime
             copy.mode = member.mode & 0o777
             copy.type = member.type
-            copy.uid = 0
-            copy.gid = 0
-            copy.uname = ""
-            copy.gname = ""
             subset.append((copy, member))
 
-        # Now extract each validated, renamed member individually.
         dest.mkdir(parents=True, exist_ok=True)
         written: list[Path] = []
         for copy, original in subset:
@@ -265,7 +326,7 @@ def _extract_zip(data: bytes, dest: Path) -> list[Path]:
             )
 
         names = [i.filename for i in infos]
-        prefix = names[0].split("/")[0] + "/" if names and "/" in names[0] else ""
+        prefix = _single_top_level_prefix(names)
 
         total_bytes = 0
         for info in infos:
@@ -358,6 +419,26 @@ def _read_pack_meta(pack_dir: Path) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+def _finalize_pack_dir(
+    packs_root: Path,
+    dest: Path,
+    pack_name: str,
+    *,
+    replace_existing: bool,
+) -> tuple[Path, str, dict[str, Any]]:
+    """Apply canonical name from pack.json safely under *packs_root*."""
+    meta = _read_pack_meta(dest)
+    effective_name = str(meta.get("name", pack_name))
+    if effective_name != pack_name:
+        new_dest = _resolve_pack_dir(packs_root, effective_name)
+        if dest != new_dest:
+            if replace_existing and new_dest.exists():
+                shutil.rmtree(new_dest)
+            shutil.move(str(dest), str(new_dest))
+            dest = new_dest
+    return dest, effective_name, meta
+
+
 def install_pack(
     spec: str,
     skills_dir: Path,
@@ -383,20 +464,19 @@ def install_pack(
     _fetch = fetcher or _default_fetcher
     pack_name = _derive_pack_name(spec)
     packs_root = skills_dir / "packs"
-    dest = packs_root / pack_name
 
     # --- Local directory ---
     local = Path(spec)
     if local.exists() and local.is_dir():
+        dest = _resolve_pack_dir(packs_root, pack_name)
         dest.mkdir(parents=True, exist_ok=True)
         written = _install_local_dir(local, dest)
-        meta = _read_pack_meta(dest)
-        effective_name = str(meta.get("name", pack_name))
-        if effective_name != pack_name:
-            # rename the dest directory to the canonical name
-            new_dest = packs_root / effective_name
-            shutil.move(str(dest), str(new_dest))
-            dest = new_dest
+        dest, effective_name, meta = _finalize_pack_dir(
+            packs_root,
+            dest,
+            pack_name,
+            replace_existing=False,
+        )
         return PackInfo(
             name=effective_name,
             source=spec,
@@ -407,39 +487,23 @@ def install_pack(
         )
 
     # --- Remote URL ---
-    # Resolve GitHub shorthand to archive URL
     archive_url = spec
     if _GITHUB_SHORTHAND.match(spec):
         user, repo, ref = _parse_shorthand(spec)
         archive_url = _github_archive_url(user, repo, ref)
         pack_name = repo
 
+    dest = _resolve_pack_dir(packs_root, pack_name)
     _validate_url(archive_url)
     raw = _fetch(archive_url)
-
     dest.mkdir(parents=True, exist_ok=True)
-
-    # Detect format and extract
-    if archive_url.endswith(".og"):
-        og_name = archive_url.rsplit("/", 1)[-1]
-        target = dest / og_name
-        target.write_bytes(raw)
-        written = [target]
-    elif archive_url.endswith(".zip"):
-        written = _extract_zip(raw, dest)
-    else:
-        # Treat everything else as tar.gz (GitHub default)
-        written = _extract_tar(raw, dest)
-
-    meta = _read_pack_meta(dest)
-    effective_name = str(meta.get("name", pack_name))
-    if effective_name != pack_name:
-        new_dest = packs_root / effective_name
-        if dest != new_dest:
-            if new_dest.exists():
-                shutil.rmtree(new_dest)
-            shutil.move(str(dest), str(new_dest))
-            dest = new_dest
+    written = _extract_remote_payload(archive_url, raw, dest)
+    dest, effective_name, meta = _finalize_pack_dir(
+        packs_root,
+        dest,
+        pack_name,
+        replace_existing=True,
+    )
 
     return PackInfo(
         name=effective_name,
@@ -449,6 +513,20 @@ def install_pack(
         version=str(meta.get("version", "")),
         description=str(meta.get("description", "")),
     )
+
+
+def _extract_remote_payload(archive_url: str, raw: bytes, dest: Path) -> list[Path]:
+    """Dispatch extraction by URL extension for a downloaded community pack."""
+    if archive_url.endswith(".og"):
+        og_name = archive_url.rsplit("/", 1)[-1]
+        if not og_name or "\\" in og_name or ".." in og_name:
+            raise ValueError(f"Invalid skill filename in URL: {archive_url!r}")
+        target = dest / og_name
+        target.write_bytes(raw)
+        return [target]
+    if archive_url.endswith(".zip"):
+        return _extract_zip(raw, dest)
+    return _extract_tar(raw, dest)
 
 
 def list_packs(skills_dir: Path) -> list[PackInfo]:
@@ -493,7 +571,7 @@ def remove_pack(name: str, skills_dir: Path) -> bool:
     Returns:
         ``True`` if the pack was found and removed, ``False`` if not found.
     """
-    pack_dir = skills_dir / "packs" / name
+    pack_dir = _resolve_pack_dir(skills_dir / "packs", name)
     if not pack_dir.exists():
         return False
     shutil.rmtree(pack_dir)

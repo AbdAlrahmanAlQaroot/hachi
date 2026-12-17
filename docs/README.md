@@ -27,6 +27,7 @@ Start with the [README](../README.md) for what Hachi is and how to install it.
 - [ADRs](architecture/adr/README.md): numbered records for major architectural choices.
 - [Bug bank](bug-bank.md): past bugs and the rule each one left behind, worth reading before you debug.
 - [Code standard](engineering/README.md): how code is organized and written, in Python and TypeScript, with the gateway API and test rules.
+- [Test suite guide](testing/test-suite-guide.md): run focused tests, the full suite, frontend checks, preflight, and CI step by step.
 - [Writing style guide](style-guide.md): how to write docs, comments, commit messages, and UI text.
 
 ## Design
