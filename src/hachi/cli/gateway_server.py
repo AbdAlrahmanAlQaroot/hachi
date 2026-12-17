@@ -409,6 +409,7 @@ def _start_gateway_server(
 def _bind_runtime_wake_queue(cp: GatewayControlPlane) -> None:
     """Wire a lazy wake JobQueue + resident worker onto *cp* until a session boots."""
     holder: list[tuple[JobQueue, ResidentWorkerThread]] = []
+    holder_lock = threading.Lock()
 
     def _get_queue() -> JobQueue:
         from hachi.core.runtime.job_handlers import handle_resume_run
@@ -418,25 +419,27 @@ def _bind_runtime_wake_queue(cp: GatewayControlPlane) -> None:
         shared = ProcessSharedServices.instance()
         if shared is not None:
             return shared.ensure_job_queue()
-        if not holder:
-            queue = SQLiteJobQueue()
-            registry = JobRegistry()
-            registry.register("resume_run", handle_resume_run)
-            worker = ResidentWorkerThread(JobWorker(queue, registry=registry))
-            worker.start()
-            holder.append((queue, worker))
-        return holder[0][0]
+        with holder_lock:
+            if not holder:
+                queue = SQLiteJobQueue()
+                registry = JobRegistry()
+                registry.register("resume_run", handle_resume_run)
+                worker = ResidentWorkerThread(JobWorker(queue, registry=registry))
+                worker.start()
+                holder.append((queue, worker))
+            return holder[0][0]
 
     def _cleanup() -> None:
-        while holder:
-            queue, worker = holder.pop()
+        with holder_lock:
+            pending = list(holder)
+            holder.clear()
+        for queue, worker in pending:
             worker.stop()
             shutdown = getattr(queue, "shutdown", None)
             if callable(shutdown):
                 shutdown()
 
-    cp._wake_queue_provider = _get_queue
-    cp._wake_cleanup = _cleanup
+    cp.set_wake_queue_provider(_get_queue, _cleanup)
 
 
 def _build_gateway_control_plane(
