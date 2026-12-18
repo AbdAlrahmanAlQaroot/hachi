@@ -95,7 +95,7 @@ class TestConnectorRegistry:
         connector = get_connector("gitlab")
         assert connector is not None
         assert connector.auth_type == "oauth2"
-        assert connector.default_scopes == ["read_user", "read_api"]
+        assert connector.default_scopes == ["read_user", "read_api", "offline_access"]
 
     def test_get_connector_known(self) -> None:
         c = get_connector("google")
