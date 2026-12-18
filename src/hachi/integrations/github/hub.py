@@ -15,7 +15,11 @@ class GitHubIntegrationHub:
     """Collect GitHub services and register their tools."""
 
     def __init__(self) -> None:
-        self._services = [GitHubRepositories(), GitHubPullRequests()]
+        repositories = GitHubRepositories()
+        pull_requests = GitHubPullRequests()
+        # Share the token cache and connection state for all GitHub service groups.
+        pull_requests._token = repositories._token
+        self._services = [repositories, pull_requests]
 
     def register_tools(self, registry: ToolRegistry) -> None:
         for service in self._services:
