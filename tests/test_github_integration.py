@@ -113,6 +113,22 @@ class TestGitHubRepositoryTools:
         with pytest.raises(ValueError, match="dot or parent"):
             service.read_file("acme", "api", "../secrets.env")
 
+    def test_rejects_absolute_paths_and_backslashes(self) -> None:
+        service = GitHubRepositories()
+        with pytest.raises(ValueError, match="relative"):
+            service.read_file("acme", "api", "/etc/passwd")
+        with pytest.raises(ValueError, match="relative"):
+            service.read_file("acme", "api", "src\\\\secrets.py")
+
+    def test_rejects_oversized_file_before_decoding(self) -> None:
+        service = GitHubRepositories()
+        service._get = MagicMock(
+            return_value={"type": "file", "size": 200_001}
+        )
+        with pytest.raises(ValueError, match="200 KB"):
+            service.read_file("acme", "api", "large.txt")
+        service._get.assert_called_once()
+
 
 class TestGitHubPullRequestTools:
     def test_list_pull_requests(self) -> None:
