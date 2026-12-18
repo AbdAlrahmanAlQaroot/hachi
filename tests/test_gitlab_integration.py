@@ -25,6 +25,12 @@ class TestGitLabProjectId:
         with pytest.raises(ValueError):
             GitLabService.project_id("")
 
+    def test_rejects_query_and_fragment_characters(self) -> None:
+        with pytest.raises(ValueError):
+            GitLabService.project_id("group/project?private_token=abc")
+        with pytest.raises(ValueError):
+            GitLabService.project_id("group/project#fragment")
+
 
 class TestGitLabToken:
     def test_requires_connection(self) -> None:
