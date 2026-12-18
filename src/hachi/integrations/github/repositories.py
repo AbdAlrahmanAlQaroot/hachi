@@ -98,6 +98,8 @@ class GitHubRepositories(GitHubService):
         )
         if payload.get("type") != "file":
             raise ValueError("The requested repository path is not a file.")
+        if payload.get("submodule_git_url") or payload.get("target"):
+            raise ValueError("Submodules and symbolic links cannot be read as text files.")
         if int(payload.get("size", 0)) > _CONTENT_LIMIT:
             raise ValueError(f"File exceeds the {_CONTENT_LIMIT // 1000} KB read limit.")
         if payload.get("encoding") != "base64" or not isinstance(payload.get("content"), str):
