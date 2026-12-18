@@ -9,6 +9,8 @@ import pytest
 
 from hachi.integrations.github.pull_requests import GitHubPullRequests
 from hachi.integrations.github.repositories import GitHubRepositories, _slug
+from hachi.integrations.github.hub import GitHubIntegrationHub
+from hachi.integrations.gitlab.hub import GitLabIntegrationHub
 
 
 class TestGitHubRepositoryValidation:
@@ -157,3 +159,43 @@ class TestGitHubPullRequestTools:
         service = GitHubPullRequests()
         with pytest.raises(ValueError, match="positive"):
             service.get_pull_request("acme", "api", 0)
+
+
+class TestProviderServiceRegistration:
+    def test_github_hub_registers_repository_and_pull_request_tools(self) -> None:
+        class Registry:
+            def __init__(self) -> None:
+                self.tools: set[str] = set()
+
+            def register(self, schema: dict, handler: object) -> None:
+                self.tools.add(schema["name"])
+
+        registry = Registry()
+        GitHubIntegrationHub().register_tools(registry)
+        assert registry.tools == {
+            "github_list_repositories",
+            "github_get_repository",
+            "github_list_branches",
+            "github_read_file",
+            "github_list_pull_requests",
+            "github_get_pull_request",
+        }
+
+    def test_gitlab_hub_registers_project_and_merge_request_tools(self) -> None:
+        class Registry:
+            def __init__(self) -> None:
+                self.tools: set[str] = set()
+
+            def register(self, schema: dict, handler: object) -> None:
+                self.tools.add(schema["name"])
+
+        registry = Registry()
+        GitLabIntegrationHub().register_tools(registry)
+        assert registry.tools == {
+            "gitlab_list_projects",
+            "gitlab_get_project",
+            "gitlab_list_branches",
+            "gitlab_read_file",
+            "gitlab_list_merge_requests",
+            "gitlab_get_merge_request",
+        }
