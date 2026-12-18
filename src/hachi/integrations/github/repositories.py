@@ -45,7 +45,10 @@ class GitHubRepositories(GitHubService):
         if not isinstance(payload, list):
             raise RuntimeError("GitHub returned an unexpected repository list.")
         if not payload:
-            return "No public repositories were returned. Check your GitHub profile's public repository visibility."
+            return (
+                "No public repositories were returned. Check your GitHub profile's "
+                "public repository visibility."
+            )
         rows = []
         for item in payload:
             if not isinstance(item, dict):
@@ -72,7 +75,10 @@ class GitHubRepositories(GitHubService):
             ("Updated", "updated_at"),
             ("URL", "html_url"),
         )
-        return "\n".join(f"{label}: {payload.get(key) if payload.get(key) is not None else '—'}" for label, key in fields)
+        return "\n".join(
+            f"{label}: {payload.get(key) if payload.get(key) is not None else '—'}"
+            for label, key in fields
+        )
 
     def list_branches(self, owner: str, repo: str, limit: int = 30) -> str:
         """List branches in one repository."""
@@ -177,7 +183,10 @@ class GitHubRepositories(GitHubService):
         registry.register(
             {
                 "name": "github_read_file",
-                "description": "Read a UTF-8 text file from a GitHub repository, optionally at a branch or commit ref. File output is limited to 200 KB.",
+                "description": (
+                    "Read a UTF-8 text file from a GitHub repository, optionally at a branch "
+                    "or commit ref. File output is limited to 200 KB."
+                ),
                 "input_schema": {
                     "type": "object",
                     "properties": {
