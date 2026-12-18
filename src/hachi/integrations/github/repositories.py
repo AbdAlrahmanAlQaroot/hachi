@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 from typing import Any
+from urllib.parse import quote
 
 from hachi.integrations.github.service import GitHubService
 
@@ -88,7 +89,7 @@ class GitHubRepositories(GitHubService):
             raise ValueError("path must be a relative repository path.")
         if any(part in {".", ".."} for part in path.split("/")):
             raise ValueError("path cannot contain dot or parent path segments.")
-        encoded_path = "/".join(__import__("urllib.parse", fromlist=["quote"]).quote(part, safe="") for part in path.split("/"))
+        encoded_path = "/".join(quote(part, safe="") for part in path.split("/"))
         params = {"ref": ref} if ref else None
         payload = self._require_object(
             self._get(f"/repos/{_slug(owner, repo)}/contents/{encoded_path}", params)
