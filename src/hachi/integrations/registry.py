@@ -66,6 +66,12 @@ def _github_services(_approver: ActionApprover | None) -> tuple[IntegrationServi
     return (GitHubIntegrationHub(),)
 
 
+def _gitlab_services(_approver: ActionApprover | None) -> tuple[IntegrationService, ...]:
+    from hachi.integrations.gitlab.hub import GitLabIntegrationHub
+
+    return (GitLabIntegrationHub(),)
+
+
 def _setup_hint(name: str) -> str:
     return f"Run `hachi setup --tier enhanced` then connect {name} in setup or settings."
 
@@ -101,5 +107,15 @@ NATIVE_INTEGRATIONS: tuple[NativeIntegration, ...] = (
             "support through GitHub App installation tokens is not implemented yet."
         ),
         services=_github_services,
+    ),
+    NativeIntegration(
+        id="gitlab",
+        requires_scopes=("read_user", "read_api", "offline_access"),
+        setup_hint=(
+            "Create a GitLab OAuth application with read_user, read_api, and "
+            "offline_access scopes. Set HACHI_OAUTH_GITLAB_CLIENT_ID and "
+            "HACHI_OAUTH_GITLAB_CLIENT_SECRET, then connect GitLab in Integrations."
+        ),
+        services=_gitlab_services,
     ),
 )
