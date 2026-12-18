@@ -38,14 +38,19 @@ class TestGitHubRepositoryValidation:
 class TestGitHubClient:
     def test_requires_connection(self) -> None:
         service = GitHubRepositories()
-        with patch("hachi.integrations.oauth_flow.OAuthTokenStore.load", return_value=None):
+        from hachi.integrations.oauth_flow import OAuthTokenStore
+
+        with patch.object(OAuthTokenStore, "load", return_value=None):
             with pytest.raises(ValueError, match="not connected"):
                 service._access_token()
 
     def test_loads_token_from_secret_store(self) -> None:
         service = GitHubRepositories()
-        with patch(
-            "hachi.integrations.oauth_flow.OAuthTokenStore.load",
+        from hachi.integrations.oauth_flow import OAuthTokenStore
+
+        with patch.object(
+            OAuthTokenStore,
+            "load",
             return_value={"access_token": "example-token"},
         ):
             assert service._access_token() == "example-token"
