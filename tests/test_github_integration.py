@@ -1,0 +1,122 @@
+"""Tests for GitHub repository and pull-request tools."""
+
+from __future__ import annotations
+
+import base64
+from typing import Any
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from hachi.integrations.github.pull_requests import GitHubPullRequests
+from hachi.integrations.github.repositories import GitHubRepositories, _slug
+
+
+class TestGitHubRepositoryValidation:
+    def test_rejects_path_traversal_in_owner(self) -> None:
+        with pytest.raises(ValueError):
+            _slug("..", "repo")
+
+    def test_rejects_slashes_in_repository(self) -> None:
+        with pytest.raises(ValueError):
+            _slug("owner", "repo/other")
+
+
+class TestGitHubClient:
+    def test_requires_connection(self) -> None:
+        service = GitHubRepositories()
+        with patch("hachi.integrations.oauth_flow.OAuthTokenStore.load", return_value=None):
+            with pytest.raises(ValueError, match="not connected"):
+                service._access_token()
+
+    def test_loads_token_from_secret_store(self) -> None:
+        service = GitHubRepositories()
+        with patch(
+            "hachi.integrations.oauth_flow.OAuthTokenStore.load",
+            return_value={"access_token": "example-token"},
+        ):
+            assert service._access_token() == "example-token"
+            assert service._access_token() == "example-token"
+
+
+class TestGitHubRepositoryTools:
+    def test_lists_repositories_with_bounded_limit(self) -> None:
+        service = GitHubRepositories()
+        service._get = MagicMock(
+            return_value=[
+                {
+                    "full_name": "acme/api",
+                    "visibility": "private",
+                    "default_branch": "main",
+                    "html_url": "https://github.com/acme/api",
+                    "description": "API service",
+                }
+            ]
+        )
+        output = service.list_repositories(limit=999)
+        assert "acme/api" in output
+        assert "API service" in output
+        service._get.assert_called_once_with(
+            "/user/repos",
+            {"visibility": "all", "sort": "updated", "per_page": 100, "page": 1},
+        )
+
+    def test_rejects_unknown_visibility(self) -> None:
+        service = GitHubRepositories()
+        with pytest.raises(ValueError, match="visibility"):
+            service.list_repositories(visibility="team")
+
+    def test_reads_base64_file_contents(self) -> None:
+        source = "print('hachi')\n"
+        encoded = base64.b64encode(source.encode()).decode()
+        service = GitHubRepositories()
+        service._get = MagicMock(
+            return_value={
+                "type": "file",
+                "size": len(source),
+                "encoding": "base64",
+                "content": encoded,
+                "path": "src/main.py",
+            }
+        )
+        output = service.read_file("acme", "api", "src/main.py", "main")
+        assert source in output
+        service._get.assert_called_once_with(
+            "/repos/acme/api/contents/src/main.py", {"ref": "main"}
+        )
+
+    def test_rejects_path_traversal(self) -> None:
+        service = GitHubRepositories()
+        with pytest.raises(ValueError, match="dot or parent"):
+            service.read_file("acme", "api", "../secrets.env")
+
+
+class TestGitHubPullRequestTools:
+    def test_list_pull_requests(self) -> None:
+        service = GitHubPullRequests()
+        service._get = MagicMock(
+            return_value=[
+                {
+                    "number": 12,
+                    "title": "Add health endpoint",
+                    "state": "open",
+                    "user": {"login": "contributor"},
+                    "head": {"ref": "feature/health"},
+                    "base": {"ref": "main"},
+                    "html_url": "https://github.com/acme/api/pull/12",
+                }
+            ]
+        )
+        output = service.list_pull_requests("acme", "api")
+        assert "#12 Add health endpoint" in output
+        assert "feature/health" in output
+
+    def test_rejects_invalid_pull_request_state(self) -> None:
+        service = GitHubPullRequests()
+        with pytest.raises(ValueError, match="state"):
+            service.list_pull_requests("acme", "api", state="merged")
+
+    def test_get_pull_request_rejects_zero(self) -> None:
+        service = GitHubPullRequests()
+        with pytest.raises(ValueError, match="positive"):
+            service.get_pull_request("acme", "api", 0)
