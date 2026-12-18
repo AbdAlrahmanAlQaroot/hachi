@@ -38,7 +38,7 @@ class GitHubRepositories(GitHubService):
         if not isinstance(payload, list):
             raise RuntimeError("GitHub returned an unexpected repository list.")
         if not payload:
-            return "No repositories were returned. Check the GitHub App installation and repository permissions."
+            return "No public repositories were returned. Check your GitHub profile's public repository visibility."
         rows = []
         for item in payload:
             if not isinstance(item, dict):
@@ -49,7 +49,7 @@ class GitHubRepositories(GitHubService):
                 f"{item.get('default_branch', 'unknown')})\n  "
                 f"{item.get('html_url', '')}\n  {item.get('description') or 'No description'}"
             )
-        return "\n".join(rows) if rows else "No repositories were returned."
+        return "\n".join(rows) if rows else "No public repositories were returned."
 
     def get_repository(self, owner: str, repo: str) -> str:
         """Get metadata for one repository."""
