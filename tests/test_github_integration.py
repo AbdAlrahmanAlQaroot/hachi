@@ -113,6 +113,11 @@ class TestGitHubRepositoryTools:
         with pytest.raises(ValueError, match="dot or parent"):
             service.read_file("acme", "api", "../secrets.env")
 
+    def test_rejects_control_characters_in_path(self) -> None:
+        service = GitHubRepositories()
+        with pytest.raises(ValueError, match="control characters"):
+            service.read_file("acme", "api", "src/\nsecrets.py")
+
     def test_rejects_absolute_paths_and_backslashes(self) -> None:
         service = GitHubRepositories()
         with pytest.raises(ValueError, match="relative"):
