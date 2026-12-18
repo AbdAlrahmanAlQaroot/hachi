@@ -65,7 +65,7 @@ class GitHubRepositories(GitHubService):
             ("Updated", "updated_at"),
             ("URL", "html_url"),
         )
-        return "\n".join(f"{label}: {payload.get(key) or '—'}" for label, key in fields)
+        return "\n".join(f"{label}: {payload.get(key) if payload.get(key) is not None else '—'}" for label, key in fields)
 
     def list_branches(self, owner: str, repo: str, limit: int = 30) -> str:
         """List branches in one repository."""
