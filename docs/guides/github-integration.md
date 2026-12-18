@@ -30,16 +30,10 @@ GitHub OAuth Apps cannot scope source-code access to read-only. The `repo` and
 `public_repo` scopes include write capabilities. Do not add them to the default
 Hachi OAuth flow.
 
-For private repository access, use a GitHub App installation configured with
-minimum permissions:
-- Repository metadata: read-only.
-- Repository contents: read-only.
-- Pull requests: read-only, if pull-request access is required.
-- Issues: read-only, if issue access is required.
-
-Install the GitHub App only on the repositories that Hachi should access.
-GitHub App installation-token exchange is a separate authentication path and
-is not yet part of this OAuth App connector.
+Private repository access is not included in this implementation. GitHub App
+installation-token exchange is a separate authentication path and will be a
+follow-up. It should use GitHub App permissions with Contents: read-only, and
+install only on repositories the user selects.
 
 ## Available tools
 
