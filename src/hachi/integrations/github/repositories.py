@@ -29,10 +29,17 @@ class GitHubRepositories(GitHubService):
         if visibility not in {"all", "public", "private"}:
             raise ValueError("visibility must be all, public, or private.")
         limit = max(1, min(int(limit), _REPOSITORY_LIMIT))
-        payload = self._get(
-            "/user/repos",
-            {"visibility": visibility, "sort": "updated", "per_page": limit, "page": 1},
-        )
+        # The no-scope OAuth flow can read public repository data without requesting
+        # privileged repository scopes. Keep "all" and "private" unavailable here;
+        # private access will be added through a GitHub App installation flow.
+        if visibility == "private":
+            raise PermissionError(
+                "Private repository access is not supported by the current GitHub OAuth connection."
+            )
+        params = {"sort": "updated", "per_page": limit, "page": 1}
+        if visibility == "public":
+            params["visibility"] = "public"
+        payload = self._get("/user/repos", params)
         if not isinstance(payload, list):
             raise RuntimeError("GitHub returned an unexpected repository list.")
         if not payload:
@@ -113,12 +120,12 @@ class GitHubRepositories(GitHubService):
         registry.register(
             {
                 "name": "github_list_repositories",
-                "description": "List repositories visible to the connected GitHub account. "
-                "Use visibility=public for public repositories, private for private, or all.",
+                "description": "List public repositories associated with the connected GitHub account. "
+                "This OAuth connector does not request private repository permissions.",
                 "input_schema": {
                     "type": "object",
                     "properties": {
-                        "visibility": {"type": "string", "enum": ["all", "public", "private"]},
+                        "visibility": {"type": "string", "enum": ["all", "public"]},
                         "limit": {"type": "integer", "minimum": 1, "maximum": _REPOSITORY_LIMIT},
                     },
                     "required": [],
