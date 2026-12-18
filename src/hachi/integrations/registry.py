@@ -60,6 +60,12 @@ def _notion_services(_approver: ActionApprover | None) -> tuple[IntegrationServi
     return (NotionPages(), NotionDatabases())
 
 
+def _github_services(_approver: ActionApprover | None) -> tuple[IntegrationService, ...]:
+    from hachi.integrations.github.hub import GitHubIntegrationHub
+
+    return (GitHubIntegrationHub(),)
+
+
 def _setup_hint(name: str) -> str:
     return f"Run `hachi setup --tier enhanced` then connect {name} in setup or settings."
 
@@ -82,5 +88,17 @@ NATIVE_INTEGRATIONS: tuple[NativeIntegration, ...] = (
         requires_scopes=("read:content", "write:content"),
         setup_hint=_setup_hint("Notion"),
         services=_notion_services,
+    ),
+    NativeIntegration(
+        id="github",
+        # GitHub OAuth App requests no scope: public repository metadata is read-only.
+        # GitHub App installations with Contents: read-only are the path for private repos.
+        requires_scopes=(),
+        setup_hint=(
+            "Create a GitHub OAuth App, set HACHI_OAUTH_GITHUB_CLIENT_ID and "
+            "HACHI_OAUTH_GITHUB_CLIENT_SECRET, then connect GitHub in Integrations. "
+            "For private repositories, install a GitHub App with Contents: read-only."
+        ),
+        services=_github_services,
     ),
 )
