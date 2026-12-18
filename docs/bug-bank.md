@@ -2694,7 +2694,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 
 - Symptom: Two workers could run the same named handler at once.
 - Root cause: Every queue treated all running handlers as abandoned.
-- Fix: Workers hold an OS lock for their claim slot. Administrative commands skip recovery.
+- Fix: Workers hold an OS lock for their claim slot, and administrative commands skip recovery.
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
