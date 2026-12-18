@@ -52,7 +52,8 @@ class GitLabService:
             if not isinstance(access_token, str) or not access_token:
                 raise RuntimeError("GitLab refresh returned no access token.")
 
-        self._token = access_token
+        # Do not cache expiring GitLab tokens. They must be refreshed on each
+        # tool invocation once they are within the 60-second expiry window.
         return access_token
 
     @property
