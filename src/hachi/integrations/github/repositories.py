@@ -29,8 +29,7 @@ class GitHubRepositories(GitHubService):
         if visibility not in {"public", "private", "all"}:
             raise ValueError("visibility must be all, public, or private.")
         limit = max(1, min(int(limit), _REPOSITORY_LIMIT))
-        # GitHub's no-scope OAuth tokens can enumerate public data from a repository
-        # owner's profile endpoint. Use that endpoint so users see their public repos.
+        # GitHub's no-scope OAuth tokens can enumerate public repositories only.
         if visibility != "public":
             raise PermissionError(
                 "This GitHub connection supports public repositories only. "
