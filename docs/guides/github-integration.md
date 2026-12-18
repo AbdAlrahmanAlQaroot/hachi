@@ -1,7 +1,8 @@
 # GitHub integration
 
-Hachi's first native Git provider integration supports GitHub repository discovery,
-repository metadata, branch listing, text-file reads, and pull-request context.
+Hachi's first native Git provider integration supports GitHub OAuth connection,
+public repository discovery, repository metadata, branch listing, text-file reads,
+and pull-request context.
 
 ## Create an OAuth App (public repositories)
 
@@ -39,7 +40,7 @@ install only on repositories the user selects.
 
 After connecting, Hachi exposes these tools in the lazy `github` tool group:
 
-- `github_list_repositories`: list public repositories visible to the connected account.
+- `github_list_repositories`: list public repositories visible to the connected account. Pass `visibility="public"`; private and all-repository views are blocked.
 - `github_get_repository`: inspect repository metadata.
 - `github_list_branches`: list branches.
 - `github_read_file`: read UTF-8 text files (200 KB maximum).
