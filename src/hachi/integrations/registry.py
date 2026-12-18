@@ -98,8 +98,7 @@ NATIVE_INTEGRATIONS: tuple[NativeIntegration, ...] = (
             "Create a GitHub OAuth App and set HACHI_OAUTH_GITHUB_CLIENT_ID and "
             "HACHI_OAUTH_GITHUB_CLIENT_SECRET, then connect GitHub in Integrations. "
             "The OAuth App exposes public repository data only. Private repository "
-            "access requires a GitHub App installation with Contents: read-only; "
-            "GitHub App token exchange is not yet available in this release."
+            "support through GitHub App installation tokens is not implemented yet."
         ),
         services=_github_services,
     ),
