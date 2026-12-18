@@ -84,6 +84,23 @@ class TestGitHubRepositoryTools:
         with pytest.raises(ValueError, match="visibility"):
             service.list_repositories(visibility="team")
 
+    def test_rejects_private_repositories_for_public_oauth(self) -> None:
+        service = GitHubRepositories()
+        service._get = MagicMock()
+        with pytest.raises(PermissionError, match="Private repository access"):
+            service.list_repositories(visibility="private")
+        service._get.assert_not_called()
+
+    def test_lists_only_public_repository_metadata(self) -> None:
+        service = GitHubRepositories()
+        service._get = MagicMock(return_value=[])
+        assert service.list_repositories(visibility="public") == (
+            "No repositories were returned. Check the GitHub App installation and repository permissions."
+        )
+        service._get.assert_called_once_with(
+            "/user/repos", {"sort": "updated", "per_page": 30, "page": 1, "visibility": "public"}
+        )
+
     def test_reads_base64_file_contents(self) -> None:
         source = "print('hachi')\n"
         encoded = base64.b64encode(source.encode()).decode()
