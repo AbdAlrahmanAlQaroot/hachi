@@ -103,8 +103,11 @@ class GitHubRepositories(GitHubService):
             raise ValueError(f"File exceeds the {_CONTENT_LIMIT // 1000} KB read limit.")
         if payload.get("encoding") != "base64" or not isinstance(payload.get("content"), str):
             raise ValueError("GitHub did not return an encoded file. Try a smaller text file.")
+        content = payload["content"]
+        if len(content) > ((_CONTENT_LIMIT + 2) // 3) * 4 + 16:
+            raise ValueError(f"File exceeds the {_CONTENT_LIMIT // 1000} KB read limit.")
         try:
-            raw = base64.b64decode(payload["content"], validate=False)
+            raw = base64.b64decode(content, validate=False)
             text = raw.decode("utf-8")
         except (ValueError, UnicodeDecodeError, binascii.Error) as exc:
             raise ValueError("The requested file is not valid UTF-8 text.") from exc
