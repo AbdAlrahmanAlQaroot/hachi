@@ -13,6 +13,7 @@
 import type React from 'react';
 import { useState, useRef } from 'react';
 import { Icon } from '../../../components/icons/Icon';
+import { ProviderLogo } from '../../../components/icons/ProviderLogo';
 import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
 import { probeProvider, type ProviderSpec } from '../data';
@@ -22,8 +23,6 @@ import panelStyles from './panel.module.css';
 interface ProviderKind {
   value: string;
   label: string;
-  monogram: string;
-  brand: string;
   needsBase: boolean;
   needsKey: boolean;
   headers: boolean;
@@ -35,8 +34,6 @@ export const PROVIDER_KINDS: ProviderKind[] = [
   {
     value: 'anthropic',
     label: 'Anthropic',
-    monogram: 'A',
-    brand: '#D97757',
     needsBase: false,
     needsKey: true,
     headers: false,
@@ -46,8 +43,6 @@ export const PROVIDER_KINDS: ProviderKind[] = [
   {
     value: 'openai-compatible',
     label: 'OpenAI / compatible',
-    monogram: 'AI',
-    brand: '#10A37F',
     needsBase: true,
     needsKey: true,
     headers: true,
@@ -57,8 +52,6 @@ export const PROVIDER_KINDS: ProviderKind[] = [
   {
     value: 'openrouter',
     label: 'OpenRouter',
-    monogram: 'OR',
-    brand: '#6467F2',
     needsBase: false,
     needsKey: true,
     headers: true,
@@ -68,8 +61,6 @@ export const PROVIDER_KINDS: ProviderKind[] = [
   {
     value: 'groq',
     label: 'Groq',
-    monogram: 'G',
-    brand: '#F55036',
     needsBase: false,
     needsKey: true,
     headers: true,
@@ -79,8 +70,6 @@ export const PROVIDER_KINDS: ProviderKind[] = [
   {
     value: 'together',
     label: 'Together AI',
-    monogram: 'T',
-    brand: '#1C66FF',
     needsBase: false,
     needsKey: true,
     headers: true,
@@ -90,8 +79,6 @@ export const PROVIDER_KINDS: ProviderKind[] = [
   {
     value: 'deepseek',
     label: 'DeepSeek',
-    monogram: 'DS',
-    brand: '#4D6BFE',
     needsBase: false,
     needsKey: true,
     headers: true,
@@ -101,8 +88,6 @@ export const PROVIDER_KINDS: ProviderKind[] = [
   {
     value: 'gemini',
     label: 'Gemini',
-    monogram: 'GE',
-    brand: '#4285F4',
     needsBase: false,
     needsKey: true,
     headers: false,
@@ -112,8 +97,6 @@ export const PROVIDER_KINDS: ProviderKind[] = [
   {
     value: 'ollama',
     label: 'Ollama (local)',
-    monogram: 'OL',
-    brand: '#475569',
     needsBase: true,
     needsKey: false,
     headers: false,
@@ -124,17 +107,6 @@ export const PROVIDER_KINDS: ProviderKind[] = [
 
 function kindOf(value: string): ProviderKind {
   return PROVIDER_KINDS.find((k) => k.value === value) ?? PROVIDER_KINDS[0];
-}
-
-/** Brand-colored logo tile for a provider kind, shared by the dialog + cards. */
-export function providerVisual(kind: string): { monogram: string; bg: string; fg: string } {
-  const pk = PROVIDER_KINDS.find((k) => k.value === kind);
-  if (pk) return { monogram: pk.monogram, bg: pk.brand, fg: '#fff' };
-  return {
-    monogram: kind.slice(0, 2).toUpperCase(),
-    bg: 'var(--hachi-cream)',
-    fg: 'var(--hachi-muted)',
-  };
 }
 
 interface HeaderRow {
@@ -322,16 +294,8 @@ export function AddProviderDialog({
                     border: `1px solid ${sel ? 'var(--hachi-brand)' : 'var(--hachi-line)'}`,
                   }}
                 >
-                  <span
-                    className={[
-                      styles.monogram,
-                      pk.monogram.length > 1 ? styles.monogramMulti : styles.monogramSingle,
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    style={{ background: pk.brand }}
-                  >
-                    {pk.monogram}
+                  <span className={styles.logoTile}>
+                    <ProviderLogo kind={pk.value} size={18} />
                   </span>
                   <span
                     className={[

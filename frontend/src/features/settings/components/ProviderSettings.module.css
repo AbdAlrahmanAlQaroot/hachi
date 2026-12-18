@@ -14,25 +14,15 @@
   gap: 9px;
 }
 
-.monogram {
-  width: 28px;
-  height: 28px;
+.logoTile {
+  width: 32px;
+  height: 32px;
   border-radius: 8px;
+  background: var(--hachi-cream);
+  color: var(--hachi-ink);
   display: grid;
   place-items: center;
   flex-shrink: 0;
-}
-
-.monogramLong {
-  font-size: 11px;
-  font-weight: 600;
-  font-family: var(--font-mono);
-}
-
-.monogramShort {
-  font-size: 13px;
-  font-weight: 600;
-  font-family: var(--font-mono);
 }
 
 .cardName {

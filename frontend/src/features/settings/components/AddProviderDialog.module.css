@@ -67,25 +67,14 @@
   background: var(--hachi-canvas);
 }
 
-.monogram {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  color: #fff;
+.logoTile {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--hachi-cream);
+  color: var(--hachi-ink);
   display: grid;
   place-items: center;
-}
-
-.monogramMulti {
-  font-size: 10px;
-  font-weight: 600;
-  font-family: var(--font-mono);
-}
-
-.monogramSingle {
-  font-size: 12px;
-  font-weight: 600;
-  font-family: var(--font-mono);
 }
 
 .kindLabel {
