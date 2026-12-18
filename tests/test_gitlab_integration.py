@@ -58,7 +58,10 @@ class TestGitLabToken:
         with (
             patch.object(OAuthTokenStore, "load", return_value=expired),
             patch.object(OAuthTokenStore, "save") as save,
-            patch("hachi.integrations.oauth_flow._provider._refresh_token", return_value=refreshed),
+            patch(
+                "hachi.integrations.oauth_flow._provider._refresh_token",
+                return_value=refreshed,
+            ),
         ):
             assert service._access_token() == "new-access"
             save.assert_called_once_with("gitlab", refreshed)
