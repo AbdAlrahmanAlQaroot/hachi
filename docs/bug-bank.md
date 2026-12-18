@@ -2690,6 +2690,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: hover regression tests for screens with drawers or modals must open them, and action buttons using `:hover` classes must not set resting `background` inline.
 - Locked by: `frontend/tests/work-hover.test.tsx`.
 
+### BB-237: Work screen placed durable run wake and cancel actions on the wrong tab
+
+- Symptom: completed durable runs appeared under both Active and History on `/work`, active and waiting durable runs had no Wake or Cancel button, and Retry or Cancel in Needs attention ran against terminal `failed` or `cancelled` runs where wake returned `"not in a waiting state"` and delete returned `"already terminal"`.
+- Root cause: `adaptDurableRun` in `frontend/src/lib/data/domains/work.ts` mapped `completed` into `runs` alongside `adaptDurableFinished`, while `WorkDetail` in `frontend/src/routes/work.tsx` only rendered Retry (`wakeDurableRunLive`) and Cancel run (`cancelDurableRunLive`) inside the `isFailed` branch and only rendered Watch live in `isTask`.
+- Fix: removed `completed` from `adaptDurableRun` in `frontend/src/lib/data/domains/work.ts`, extracted `WorkTaskActions` into `frontend/src/features/work/components/WorkTaskActions.tsx` to expose Wake run (for `durable/waiting`) and Cancel run on active durable runs, and hid wake and cancel controls on terminal durable runs in Needs attention.
+- Avoid: keep terminal durable run statuses out of `runs`, and wire wake and cancel controls only to non-terminal durable runs in Active (`waiting` for wake, non-terminal for cancel).
+- Locked by: `frontend/src/lib/data/domains/work.test.ts` and `frontend/src/features/work/WorkDurableActions.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
