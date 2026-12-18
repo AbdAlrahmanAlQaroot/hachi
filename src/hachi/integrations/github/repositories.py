@@ -87,8 +87,13 @@ class GitHubRepositories(GitHubService):
 
     def read_file(self, owner: str, repo: str, path: str, ref: str = "") -> str:
         """Read a UTF-8 text file from a repository, capped at 200 KB."""
-        if not path or path.startswith("/") or "\\" in path:
-            raise ValueError("path must be a relative repository path.")
+        if (
+            not path
+            or path.startswith("/")
+            or "\\" in path
+            or any(ord(char) < 32 for char in path)
+        ):
+            raise ValueError("path must be a relative repository path without control characters.")
         if any(part in {".", ".."} for part in path.split("/")):
             raise ValueError("path cannot contain dot or parent path segments.")
         encoded_path = "/".join(quote(part, safe="") for part in path.split("/"))
