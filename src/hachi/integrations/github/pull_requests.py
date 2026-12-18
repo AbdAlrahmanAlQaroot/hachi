@@ -90,7 +90,9 @@ class GitHubPullRequests(GitHubService):
         registry.register(
             {
                 "name": "github_get_pull_request",
-                "description": "Read one pull request's metadata and description from a GitHub repository.",
+                "description": (
+                    "Read one pull request's metadata and description from a GitHub repository."
+                ),
                 "input_schema": {
                     "type": "object",
                     "properties": {
