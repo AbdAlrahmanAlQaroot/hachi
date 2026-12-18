@@ -285,6 +285,12 @@ _GROUP_BY_TOOL_NAME: dict[str, str] = {
         "github_read_file": "github",
         "github_list_pull_requests": "github",
         "github_get_pull_request": "github",
+        "gitlab_list_projects": "gitlab",
+        "gitlab_get_project": "gitlab",
+        "gitlab_list_branches": "gitlab",
+        "gitlab_read_file": "gitlab",
+        "gitlab_list_merge_requests": "gitlab",
+        "gitlab_get_merge_request": "gitlab",
     },
 }
 
