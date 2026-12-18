@@ -71,7 +71,7 @@ class TestConnectorRegistry:
         ids = [c.id for c in connectors]
         assert {"google", "slack", "discord", "notion", "whatsapp", "github", "gitlab"} <= set(ids)
 
-    def test_github_connector_is_public_read_only_by_default(self) -> None:
+    def test_github_connector_requests_no_oauth_scopes(self) -> None:
         connector = get_connector("github")
         assert connector is not None
         assert connector.auth_type == "oauth2"
@@ -79,6 +79,17 @@ class TestConnectorRegistry:
         assert connector.token_url == "https://github.com/login/oauth/access_token"
         assert connector.default_scopes == []
         assert connector.client_id_env == "HACHI_OAUTH_GITHUB_CLIENT_ID"
+
+    def test_github_oauth_start_requests_no_repository_scopes(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("HACHI_OAUTH_GITHUB_CLIENT_ID", "github-client-id")
+        from urllib.parse import parse_qs, urlparse
+
+        result = oauth_start("github")
+        params = parse_qs(urlparse(result["authorization_url"]).query)
+        assert params["client_id"] == ["github-client-id"]
+        assert "scope" not in params
 
     def test_gitlab_connector_is_registered(self) -> None:
         connector = get_connector("gitlab")
