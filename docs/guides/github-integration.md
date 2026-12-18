@@ -1,10 +1,13 @@
-# GitHub integration
+# Git provider integrations
 
-Hachi's first native Git provider integration supports GitHub OAuth connection,
-public repository discovery, repository metadata, branch listing, text-file reads,
-and pull-request context.
+Hachi's first native Git provider release supports GitHub and GitLab account
+connections, repository/project discovery, branch listing, source-file reads,
+and pull-request / merge-request context. All provider tools in this release
+are read-only.
 
-## Create an OAuth App (public repositories)
+## GitHub
+
+### Create an OAuth App
 
 1. Open **GitHub → Settings → Developer settings → OAuth Apps → New OAuth App**.
 2. Set the application homepage to your Hachi URL.
@@ -21,37 +24,77 @@ and pull-request context.
 
 5. Restart Hachi, open **Integrations**, and select **Connect** on GitHub.
 
-The OAuth App requests no additional scopes. This allows public profile and
-public repository metadata access only. Hachi does not request the `repo`
-or `public_repo` OAuth scopes.
+The OAuth App requests no additional scopes. Hachi's current GitHub connection
+supports public repository data only. It does not request the `repo` or
+`public_repo` scopes.
 
-## Private repositories
+### Private repositories
 
 GitHub OAuth Apps cannot scope source-code access to read-only. The `repo` and
-`public_repo` scopes include write capabilities. Do not add them to the default
-Hachi OAuth flow.
+`public_repo` scopes include write capabilities. Do not add them to Hachi's
+default OAuth flow.
 
-Private repository access is not included in this implementation. GitHub App
-installation-token exchange is a separate authentication path and will be a
-follow-up. It should use GitHub App permissions with Contents: read-only, and
-install only on repositories the user selects.
+Private repository access is not included in this implementation. A follow-up
+GitHub App integration should use selected-repository installation access and
+read-only Contents, Metadata, Pull requests, and Issues permissions.
 
-## Available tools
+## GitLab
 
-After connecting, Hachi exposes these tools in the lazy `github` tool group:
+### Create an OAuth application
 
-- `github_list_repositories`: list public repositories visible to the connected account. Pass `visibility="public"`; private and all-repository views are blocked.
+1. Open **GitLab → Preferences → Applications** (or the relevant group's
+   application settings).
+2. Create an OAuth application with the Hachi callback URL:
+   `http://localhost:8787/integrations/oauth/callback` for a local gateway,
+   or `<HACHI_OAUTH_REDIRECT_BASE>/integrations/oauth/callback` when hosted.
+3. Enable the `read_user`, `read_api`, and `offline_access` scopes.
+4. Put the application ID and secret in Hachi's process environment:
+
+   ```bash
+   HACHI_OAUTH_GITLAB_CLIENT_ID=your-application-id
+   HACHI_OAUTH_GITLAB_CLIENT_SECRET=your-application-secret
+   ```
+
+5. Restart Hachi, open **Integrations**, and select **Connect** on GitLab.
+
+Hachi uses the read-only `read_api` scope and `offline_access` for refresh
+tokens. Expiring GitLab access tokens are refreshed by the provider client.
+
+## Available agent tools
+
+### GitHub
+
+- `github_list_repositories`: list public repositories for the connected account.
 - `github_get_repository`: inspect repository metadata.
-- `github_list_branches`: list branches.
-- `github_read_file`: read UTF-8 text files (200 KB maximum).
+- `github_list_branches`: list repository branches.
+- `github_read_file`: read a UTF-8 text file (200 KB maximum).
 - `github_list_pull_requests`: list pull requests.
-- `github_get_pull_request`: read pull-request details.
+- `github_get_pull_request`: read pull-request metadata and description.
 
-These tools are read-only. Pushes, branch creation, commits, comments, approvals,
-and merges are intentionally not enabled by this integration yet.
+### GitLab
+
+- `gitlab_list_projects`: list projects where the connected account is a member.
+- `gitlab_get_project`: inspect project metadata by ID or full path.
+- `gitlab_list_branches`: list project branches.
+- `gitlab_read_file`: read a UTF-8 text file (200 KB maximum).
+- `gitlab_list_merge_requests`: list merge requests.
+- `gitlab_get_merge_request`: read merge-request metadata and description.
+
+The GitLab client accepts numeric project IDs or full namespace paths such as
+`group/subgroup/project`. Repository content paths are URL-encoded safely.
+
+## Permissions and safety
+
+Provider connections are stored in Hachi's existing encrypted credential store.
+The frontend displays connection state and lets users connect or disconnect
+through the existing **Integrations** screen.
+
+Both provider toolsets are read-only. Hachi does not push commits, create or
+delete branches, open or merge pull requests, comment, approve, or change
+repository settings in this release.
 
 ## Disconnect
 
-Use **Integrations → GitHub → Disconnect**. Hachi deletes its locally stored OAuth
-token. If you need to revoke the application authorization itself, also remove it
-from GitHub's **Settings → Applications → Authorized OAuth Apps** page.
+Use **Integrations → GitHub/GitLab → Disconnect**. Hachi deletes its locally
+stored OAuth tokens. Revoke Hachi's authorization from the provider's
+**Authorized applications** settings to also remove the provider-side grant.
