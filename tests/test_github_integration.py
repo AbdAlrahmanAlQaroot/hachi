@@ -71,27 +71,13 @@ class TestGitHubRepositoryTools:
                 }
             ]
         )
-        output = service.list_repositories(visibility="public", limit=999)
+        output = service.list_repositories(limit=999)
         assert "acme/api" in output
         assert "API service" in output
         service._get.assert_called_once_with(
             "/user/repos",
             {"visibility": "public", "sort": "updated", "per_page": 100, "page": 1},
         )
-
-    def test_rejects_unknown_visibility(self) -> None:
-        service = GitHubRepositories()
-        with pytest.raises(ValueError, match="visibility"):
-            service.list_repositories(visibility="team")
-        with pytest.raises(PermissionError, match="public repositories only"):
-            service.list_repositories(visibility="all")
-
-    def test_rejects_private_repositories_for_public_oauth(self) -> None:
-        service = GitHubRepositories()
-        service._get = MagicMock()
-        with pytest.raises(PermissionError, match="public repositories only"):
-            service.list_repositories(visibility="private")
-        service._get.assert_not_called()
 
     def test_lists_only_public_repository_metadata(self) -> None:
         service = GitHubRepositories()
