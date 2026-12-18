@@ -2690,6 +2690,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: hover regression tests for screens with drawers or modals must open them, and action buttons using `:hover` classes must not set resting `background` inline.
 - Locked by: `frontend/tests/work-hover.test.tsx`.
 
+### BB-238: Opening a queue could release a live job claim
+
+- Symptom: Two workers could run the same named handler at once.
+- Root cause: Every queue treated all running handlers as abandoned.
+- Fix: Workers hold an OS lock for their claim slot. Administrative commands skip recovery.
+- Avoid: Check that a claim has no live owner before recovering it.
+- Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

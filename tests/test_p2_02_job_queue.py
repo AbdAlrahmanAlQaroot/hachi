@@ -417,3 +417,53 @@ def test_boot_purges_historical_false_failures(tmp_path: Path) -> None:
     q2 = SQLiteJobQueue(db_path=db)  # boot recovery purges the false-failure row
     assert q2.get_job(jid) is None
     assert q2.get_failed_jobs() == []
+
+
+def test_opening_a_sibling_queue_preserves_a_live_claim(tmp_path: Path) -> None:
+    """BB-238: Opening a second connection must not release a running handler."""
+    first = _queue(tmp_path)
+    job_id = first.enqueue(_named_job())
+    assert first.update_status(job_id, JobStatus.RUNNING)
+    sibling = _queue(tmp_path)
+    try:
+        assert sibling.get_pending() == []
+        assert not sibling.update_status(job_id, JobStatus.RUNNING)
+        assert first.update_status(job_id, JobStatus.COMPLETED)
+    finally:
+        sibling.shutdown()
+        first.shutdown()
+
+
+def test_admin_open_leaves_recovery_for_the_next_worker(tmp_path: Path) -> None:
+    """BB-238: Only a worker should requeue abandoned work."""
+    first = _queue(tmp_path)
+    job_id = first.enqueue(_named_job())
+    assert first.update_status(job_id, JobStatus.RUNNING)
+    first.shutdown()
+
+    admin = SQLiteJobQueue(tmp_path / "jobs.db", recover=False)
+    try:
+        assert admin.get_pending() == []
+    finally:
+        admin.shutdown()
+
+    worker = _queue(tmp_path)
+    try:
+        assert [job.job_id for job in worker.get_pending()] == [job_id]
+    finally:
+        worker.shutdown()
+
+
+def test_retry_can_move_to_a_different_worker(tmp_path: Path) -> None:
+    """BB-238: A retry releases the claim without pinning the handler to its owner."""
+    first = _queue(tmp_path)
+    second = _queue(tmp_path)
+    job_id = first.enqueue(_named_job())
+    try:
+        assert first.update_status(job_id, JobStatus.RUNNING)
+        first.update_attempt(job_id, 1, "2020-01-01T00:00:00+00:00")
+        assert [job.job_id for job in second.get_pending()] == [job_id]
+        assert second.update_status(job_id, JobStatus.RUNNING)
+    finally:
+        second.shutdown()
+        first.shutdown()
