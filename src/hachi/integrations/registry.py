@@ -95,9 +95,11 @@ NATIVE_INTEGRATIONS: tuple[NativeIntegration, ...] = (
         # GitHub App installations with Contents: read-only are the path for private repos.
         requires_scopes=(),
         setup_hint=(
-            "Create a GitHub OAuth App, set HACHI_OAUTH_GITHUB_CLIENT_ID and "
+            "Create a GitHub OAuth App and set HACHI_OAUTH_GITHUB_CLIENT_ID and "
             "HACHI_OAUTH_GITHUB_CLIENT_SECRET, then connect GitHub in Integrations. "
-            "For private repositories, install a GitHub App with Contents: read-only."
+            "The OAuth App exposes public repository data only. Private repository "
+            "access requires a GitHub App installation with Contents: read-only; "
+            "GitHub App token exchange is not yet available in this release."
         ),
         services=_github_services,
     ),
