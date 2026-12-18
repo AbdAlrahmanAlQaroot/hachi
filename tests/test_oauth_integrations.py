@@ -68,17 +68,23 @@ def _fake_token_response() -> dict[str, Any]:
 class TestConnectorRegistry:
     def test_all_connectors_have_ids(self) -> None:
         connectors = list_connectors()
-        assert len(connectors) >= 4  # google, slack, discord, notion (no github: it has no backend)
         ids = [c.id for c in connectors]
-        assert "google" in ids
-        assert "slack" in ids
-        assert "discord" in ids
-        assert "notion" in ids
-        assert "whatsapp" in ids
-        # GitHub OAuth registration removed: there is no github tool backend yet.
-        # Adding it back as a dead UI affordance (connect with nothing to use) was
-        # confusing. Re-add to CONNECTORS once a github integration package exists.
-        assert "github" not in ids
+        assert {"google", "slack", "discord", "notion", "whatsapp", "github", "gitlab"} <= set(ids)
+
+    def test_github_connector_is_public_read_only_by_default(self) -> None:
+        connector = get_connector("github")
+        assert connector is not None
+        assert connector.auth_type == "oauth2"
+        assert connector.authorize_url == "https://github.com/login/oauth/authorize"
+        assert connector.token_url == "https://github.com/login/oauth/access_token"
+        assert connector.default_scopes == []
+        assert connector.client_id_env == "HACHI_OAUTH_GITHUB_CLIENT_ID"
+
+    def test_gitlab_connector_is_registered(self) -> None:
+        connector = get_connector("gitlab")
+        assert connector is not None
+        assert connector.auth_type == "oauth2"
+        assert connector.default_scopes == ["read_user", "read_api"]
 
     def test_get_connector_known(self) -> None:
         c = get_connector("google")
@@ -451,6 +457,8 @@ class TestIntegrationsRoutes:
         ids = [item["id"] for item in data]
         assert "google" in ids
         assert "slack" in ids
+        assert "github" in ids
+        assert "gitlab" in ids
 
     def test_get_integrations_has_auth_type_field(self) -> None:
         with patch.object(OAuthTokenStore, "is_connected", return_value=False):
