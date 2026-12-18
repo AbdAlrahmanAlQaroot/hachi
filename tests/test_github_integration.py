@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -26,13 +25,6 @@ class TestGitHubRepositoryValidation:
             _slug("", "repo")
         with pytest.raises(ValueError):
             _slug("owner", "")
-
-    def test_rejects_invalid_visibility_before_request(self) -> None:
-        service = GitHubRepositories()
-        service._get = MagicMock()
-        with pytest.raises(ValueError):
-            service.list_repositories(visibility="team")
-        service._get.assert_not_called()
 
 
 class TestGitHubClient:
@@ -79,14 +71,15 @@ class TestGitHubRepositoryTools:
             {"visibility": "public", "sort": "updated", "per_page": 100, "page": 1},
         )
 
-    def test_lists_only_public_repository_metadata(self) -> None:
+    def test_lists_no_repositories(self) -> None:
         service = GitHubRepositories()
         service._get = MagicMock(return_value=[])
-        assert service.list_repositories(visibility="public") == (
-            "No repositories were returned. Check the connected GitHub account and public repository visibility."
+        assert service.list_repositories() == (
+            "No public repositories were returned. Check your GitHub profile's public repository visibility."
         )
         service._get.assert_called_once_with(
-            "/user/repos", {"sort": "updated", "per_page": 30, "page": 1, "visibility": "public"}
+            "/user/repos",
+            {"visibility": "public", "sort": "updated", "per_page": 30, "page": 1},
         )
 
     def test_reads_base64_file_contents(self) -> None:
