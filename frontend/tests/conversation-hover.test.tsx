@@ -1,21 +1,24 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { useStore } from '../src/lib/store/store';
+import type { ChatMessage } from '../src/lib/data/types';
+import { MessageItem } from '../src/features/conversation/components/MessageItem';
 import { ConversationComposer } from '../src/features/conversation/components/composer/ConversationComposer';
 import { PushToTalkRow } from '../src/features/conversation/components/composer/PushToTalkRow';
 import { AttachmentChip } from '../src/features/conversation/components/composer/AttachmentChip';
+import { moduleDeclarations } from './module-css';
 import { type CssModules, GLOBAL_CSS, allRules, shadowed, stateRules } from './state-rules';
 
-// Regression guard for BB-201 / BB-228: composer attach, push-to-talk leave-voice,
-// and attachment remove buttons must not shadow their global :hover background/color
-// rules with inline styles.
+// Regression guard for BB-201 / BB-228 / BB-237: conversation buttons (composer attach,
+// push-to-talk leave-voice, attachment remove, and MessageItem retry) must declare
+// their resting and :hover backgrounds in CSS without shadowing them with inline styles.
 
 const MODULES: CssModules = import.meta.glob<{ default: Record<string, string> }>(
   '../src/features/conversation/**/*.module.css',
   { eager: true },
 );
 
-describe('Conversation composer: inline styles must not shadow hover rules (BB-228)', () => {
+describe('Conversation: inline styles must not shadow hover rules (BB-228, BB-237)', () => {
   afterEach(cleanup);
 
   it('loaded interactive.css hover rules for composer attach and attachment remove buttons', () => {
@@ -72,5 +75,30 @@ describe('Conversation composer: inline styles must not shadow hover rules (BB-2
     const { findings, checked } = shadowed(container, allRules(MODULES));
     expect(checked).toBeGreaterThanOrEqual(1);
     expect(findings).toEqual([]);
+  });
+
+  it('error retry button keeps a transparent resting background and its hover rule can apply', () => {
+    const errorMsg: ChatMessage = {
+      id: 1,
+      role: 'hachi',
+      text: 'Something went wrong. Please try again.',
+      cards: [],
+      error: true,
+    };
+    const { container } = render(
+      <MessageItem
+        msg={errorMsg}
+        isLast={true}
+        isStreaming={false}
+        operator={false}
+        onRetry={() => undefined}
+      />,
+    );
+    const retryBtn = screen.getByRole('button', { name: 'Retry' });
+    const { findings, checked } = shadowed(container, allRules(MODULES));
+    expect(checked).toBeGreaterThanOrEqual(1);
+    expect(findings).toEqual([]);
+    expect(retryBtn.classList.contains('hachi-danger-outline-btn')).toBe(false);
+    expect(moduleDeclarations(retryBtn, MODULES).get('background')).toBe('transparent');
   });
 });

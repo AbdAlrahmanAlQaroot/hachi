@@ -2690,6 +2690,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: hover regression tests for screens with drawers or modals must open them, and action buttons using `:hover` classes must not set resting `background` inline.
 - Locked by: `frontend/tests/work-hover.test.tsx`.
 
+### BB-237: MessageItem retry button shadowed its hover background
+
+- Symptom: hovering the Retry button on an error message in a conversation left its background transparent instead of tinting.
+- Root cause: `MessageItem` in `frontend/src/features/conversation/components/MessageItem.tsx` paired `.hachi-danger-outline-btn` with an inline `style={{ background: 'transparent' }}` to keep a transparent resting fill, which shadowed `.hachi-danger-outline-btn:hover` (the BB-201 pattern), while `frontend/tests/conversation-hover.test.tsx` only rendered composer controls.
+- Fix: moved `background: transparent` and `:hover` (`background: var(--hachi-danger-tint)`) into `.retryButton` in `frontend/src/features/conversation/components/MessageItem.module.css`, dropped the inline `style` and `.hachi-danger-outline-btn` class from `MessageItem.tsx`, and added a `MessageItem` retry test to `frontend/tests/conversation-hover.test.tsx`.
+- Avoid: never keep an inline `background` on a button to override a shared class's resting fill; move both the resting and `:hover` rules into the component's CSS Module or a dedicated CSS class.
+- Locked by: `frontend/tests/conversation-hover.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
