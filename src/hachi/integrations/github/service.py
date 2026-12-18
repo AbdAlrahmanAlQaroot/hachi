@@ -50,7 +50,13 @@ class GitHubService:
         """Send an authenticated GET request and return the JSON document."""
         url = f"{self.BASE_URL}/{endpoint.lstrip('/')}"
         try:
-            response = httpx.get(url, headers=self.headers, params=params, timeout=30.0)
+            response = httpx.get(
+                url,
+                headers=self.headers,
+                params=params,
+                timeout=30.0,
+                follow_redirects=False,
+            )
         except httpx.RequestError as exc:
             raise RuntimeError("Network error contacting the GitHub API.") from exc
         if not response.is_success:
