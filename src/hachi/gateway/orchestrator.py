@@ -278,6 +278,9 @@ _GROUP_BY_TOOL_NAME: dict[str, str] = {
     "play_audio": "voice",
     "get_audio_info": "voice",
     **{name: "google" for name in GOOGLE_TOOL_NAMES},
+    **{
+        "github": "github",
+    },
 }
 
 
