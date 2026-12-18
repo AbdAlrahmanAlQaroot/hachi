@@ -46,7 +46,9 @@ class GitHubService:
             "X-GitHub-Api-Version": self.API_VERSION,
         }
 
-    def _get(self, endpoint: str, params: dict[str, Any] | None = None) -> dict[str, Any] | list[Any]:
+    def _get(
+        self, endpoint: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any] | list[Any]:
         """Send an authenticated GET request and return the JSON document."""
         url = f"{self.BASE_URL}/{endpoint.lstrip('/')}"
         try:
@@ -74,7 +76,9 @@ class GitHubService:
             elif response.status_code == 403:
                 message += ". Check GitHub API rate limits and the permissions granted to Hachi."
             elif response.status_code == 404:
-                message += ". The repository may be private or unavailable to this public-data connection."
+                message += (
+                    ". The repository may be private or unavailable to this public-data connection."
+                )
             raise RuntimeError(message)
         payload = response.json()
         if not isinstance(payload, (dict, list)):
