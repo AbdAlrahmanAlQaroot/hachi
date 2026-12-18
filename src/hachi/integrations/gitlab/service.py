@@ -45,7 +45,8 @@ class GitLabService:
                 token_data = _refresh_token(connector, token_data)
             except RuntimeError as exc:
                 raise RuntimeError(
-                    "GitLab access token expired and refresh failed. Reconnect GitLab in Integrations."
+                    "GitLab access token expired and refresh failed. "
+                    "Reconnect GitLab in Integrations."
                 ) from exc
             store.save("gitlab", token_data)
             access_token = token_data.get("access_token")
