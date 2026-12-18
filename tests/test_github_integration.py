@@ -64,19 +64,19 @@ class TestGitHubRepositoryTools:
             return_value=[
                 {
                     "full_name": "acme/api",
-                    "visibility": "private",
+                    "visibility": "public",
                     "default_branch": "main",
                     "html_url": "https://github.com/acme/api",
                     "description": "API service",
                 }
             ]
         )
-        output = service.list_repositories(limit=999)
+        output = service.list_repositories(visibility="public", limit=999)
         assert "acme/api" in output
         assert "API service" in output
         service._get.assert_called_once_with(
             "/user/repos",
-            {"visibility": "all", "sort": "updated", "per_page": 100, "page": 1},
+            {"visibility": "public", "sort": "updated", "per_page": 100, "page": 1},
         )
 
     def test_rejects_unknown_visibility(self) -> None:
@@ -95,7 +95,7 @@ class TestGitHubRepositoryTools:
         service = GitHubRepositories()
         service._get = MagicMock(return_value=[])
         assert service.list_repositories(visibility="public") == (
-            "No repositories were returned. Check the GitHub App installation and repository permissions."
+            "No repositories were returned. Check the connected GitHub account and public repository visibility."
         )
         service._get.assert_called_once_with(
             "/user/repos", {"sort": "updated", "per_page": 30, "page": 1, "visibility": "public"}
