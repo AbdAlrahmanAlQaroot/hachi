@@ -88,9 +88,10 @@ class GitHubRepositories(GitHubService):
             raise ValueError("path must be a relative repository path.")
         if any(part in {".", ".."} for part in path.split("/")):
             raise ValueError("path cannot contain dot or parent path segments.")
+        encoded_path = "/".join(__import__("urllib.parse", fromlist=["quote"]).quote(part, safe="") for part in path.split("/"))
         params = {"ref": ref} if ref else None
         payload = self._require_object(
-            self._get(f"/repos/{_slug(owner, repo)}/contents/{path}", params)
+            self._get(f"/repos/{_slug(owner, repo)}/contents/{encoded_path}", params)
         )
         if payload.get("type") != "file":
             raise ValueError("The requested repository path is not a file.")
