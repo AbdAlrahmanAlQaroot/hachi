@@ -13,9 +13,9 @@ if TYPE_CHECKING:
 class GitHubService:
     """Base class for GitHub API services.
 
-    OAuth App tokens only see public repository information with the empty scope.
-    Private repository access must be supplied by a GitHub App installation token
-    with repository Contents/Metadata read-only permissions.
+    The OAuth App connector intentionally requests no scopes and therefore only
+    accesses public data. Private repository support will require the separate
+    GitHub App installation-token flow, which is not implemented in this module.
     """
 
     BASE_URL = "https://api.github.com"
@@ -66,9 +66,9 @@ class GitHubService:
             if response.status_code == 401:
                 message += ". Reconnect GitHub from Integrations."
             elif response.status_code == 403:
-                message += ". Check GitHub App installation permissions or API rate limits."
+                message += ". Check GitHub API rate limits and the permissions granted to Hachi."
             elif response.status_code == 404:
-                message += ". The repository may be private or unavailable to this connection."
+                message += ". The repository may be private or unavailable to this public-data connection."
             raise RuntimeError(message)
         payload = response.json()
         if not isinstance(payload, (dict, list)):
