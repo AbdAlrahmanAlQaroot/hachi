@@ -21,6 +21,19 @@ class TestGitHubRepositoryValidation:
         with pytest.raises(ValueError):
             _slug("owner", "repo/other")
 
+    def test_rejects_empty_owner_or_repo(self) -> None:
+        with pytest.raises(ValueError):
+            _slug("", "repo")
+        with pytest.raises(ValueError):
+            _slug("owner", "")
+
+    def test_rejects_invalid_visibility_before_request(self) -> None:
+        service = GitHubRepositories()
+        service._get = MagicMock()
+        with pytest.raises(ValueError):
+            service.list_repositories(visibility="team")
+        service._get.assert_not_called()
+
 
 class TestGitHubClient:
     def test_requires_connection(self) -> None:
