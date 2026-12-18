@@ -11,7 +11,14 @@ _LIST_LIMIT = 100
 
 def _repository(owner: str, repo: str) -> str:
     for name, value in (("owner", owner), ("repository", repo)):
-        if not value or value in {".", ".."} or "/" in value or "\\" in value:
+        if (
+            not value
+            or value in {".", ".."}
+            or "/" in value
+            or "\\" in value
+            or any(ord(char) < 33 for char in value)
+            or any(char in value for char in {"?", "#", "%"})
+        ):
             raise ValueError(f"Invalid GitHub {name} name.")
     return f"{owner}/{repo}"
 
