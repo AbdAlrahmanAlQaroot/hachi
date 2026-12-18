@@ -83,11 +83,13 @@ class TestGitHubRepositoryTools:
         service = GitHubRepositories()
         with pytest.raises(ValueError, match="visibility"):
             service.list_repositories(visibility="team")
+        with pytest.raises(PermissionError, match="public repositories only"):
+            service.list_repositories(visibility="all")
 
     def test_rejects_private_repositories_for_public_oauth(self) -> None:
         service = GitHubRepositories()
         service._get = MagicMock()
-        with pytest.raises(PermissionError, match="Private repository access"):
+        with pytest.raises(PermissionError, match="public repositories only"):
             service.list_repositories(visibility="private")
         service._get.assert_not_called()
 
