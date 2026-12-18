@@ -24,18 +24,17 @@ def _slug(owner: str, repo: str) -> str:
 class GitHubRepositories(GitHubService):
     """List repositories, inspect metadata, and read repository text files."""
 
-    def list_repositories(self, visibility: str = "all", limit: int = 30) -> str:
-        """List repositories visible to the connected GitHub account."""
-        if visibility not in {"public", "private", "all"}:
-            raise ValueError("visibility must be all, public, or private.")
+    def list_repositories(self, limit: int = 30) -> str:
+        """List public repositories for the authenticated account.
+
+        With an OAuth App token that requests no scopes, this endpoint returns
+        public repository metadata only. It cannot enumerate private resources.
+        """
         limit = max(1, min(int(limit), _REPOSITORY_LIMIT))
-        # GitHub's no-scope OAuth tokens can enumerate public repositories only.
-        if visibility != "public":
-            raise PermissionError(
-                "This GitHub connection supports public repositories only. "
-                "Choose visibility='public'."
-            )
-        payload = self._get("/user/repos", {"visibility": "public", "sort": "updated", "per_page": limit, "page": 1})
+        payload = self._get(
+            "/user/repos",
+            {"visibility": "public", "sort": "updated", "per_page": limit, "page": 1},
+        )
         if not isinstance(payload, list):
             raise RuntimeError("GitHub returned an unexpected repository list.")
         if not payload:
@@ -119,12 +118,10 @@ class GitHubRepositories(GitHubService):
         registry.register(
             {
                 "name": "github_list_repositories",
-                "description": "List public repositories associated with the connected GitHub account. "
-                "Pass visibility='public'; private repository enumeration is not enabled.",
+                "description": "List public repositories associated with the connected GitHub account.",
                 "input_schema": {
                     "type": "object",
                     "properties": {
-                        "visibility": {"type": "string", "enum": ["public"]},
                         "limit": {"type": "integer", "minimum": 1, "maximum": _REPOSITORY_LIMIT},
                     },
                     "required": [],
