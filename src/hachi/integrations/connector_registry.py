@@ -21,6 +21,8 @@ Legacy / bare env aliases (see ``OAUTH2_CLIENT_ID_ALIASES`` below):
     SLACK_CLIENT_ID  / SLACK_CLIENT_SECRET
     DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET
     NOTION_CLIENT_ID / NOTION_CLIENT_SECRET
+    GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET
+    GITLAB_CLIENT_ID / GITLAB_CLIENT_SECRET
 
 Either form is accepted.  Canonical names take precedence.  When either is set,
 ``is_configured()`` returns ``True`` and ``connector_status()`` reports
