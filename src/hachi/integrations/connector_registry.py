@@ -50,12 +50,14 @@ OAuth2 connectors (client_id is the minimum requirement):
   notion     | HACHI_OAUTH_NOTION_CLIENT_ID            | NOTION_CLIENT_ID
   notion     | HACHI_OAUTH_NOTION_CLIENT_SECRET        | NOTION_CLIENT_SECRET
   github     | HACHI_OAUTH_GITHUB_CLIENT_ID            | GITHUB_CLIENT_ID
+  github     | HACHI_OAUTH_GITHUB_CLIENT_SECRET        | GITHUB_CLIENT_SECRET
   gitlab     | HACHI_OAUTH_GITLAB_CLIENT_ID            | GITLAB_CLIENT_ID
+  gitlab     | HACHI_OAUTH_GITLAB_CLIENT_SECRET        | GITLAB_CLIENT_SECRET
 
-GitHub OAuth App scopes cannot make source access read-only. Hachi therefore
-keeps the GitHub OAuth connector limited to public repository metadata. Private
-repository code access requires a GitHub App installation configured with
-Contents: read-only.
+GitHub OAuth Apps cannot request read-only source-code access. Hachi requests no
+GitHub OAuth scopes and only reads public repository data. Private repository
+access requires a separate GitHub App installation-token flow, which is not
+implemented in this release.
 
 API-key connectors (field_key.upper() is already the conventional env var):
 
