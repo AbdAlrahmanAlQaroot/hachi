@@ -407,15 +407,14 @@ CONNECTORS: tuple[ConnectorDef, ...] = (
         authorize_url="https://github.com/login/oauth/authorize",
         token_url="https://github.com/login/oauth/access_token",
         revoke_url="",
-        # No scope = read-only access to public information. GitHub OAuth Apps cannot
-        # request read-only source-code access; private repository access is provided by
-        # GitHub Apps with Contents: read-only permissions.
+        # No scope = public-information access only. A GitHub App installation
+        # with read-only permissions is a future path for private repository access.
         default_scopes=[],
         client_id_env="HACHI_OAUTH_GITHUB_CLIENT_ID",
         client_secret_env="HACHI_OAUTH_GITHUB_CLIENT_SECRET",
         needs_offline=False,
     ),
-    # --- GitLab (OAuth2 connector; repository tooling is being added next) ---
+    # --- GitLab (read-only project / repository integration) ---
     ConnectorDef(
         id="gitlab",
         name="GitLab",
