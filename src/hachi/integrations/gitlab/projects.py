@@ -125,7 +125,9 @@ class GitLabProjects(GitLabService):
         registry.register(
             {
                 "name": "gitlab_get_project",
-                "description": "Read metadata for a GitLab project using its numeric ID or full path.",
+                "description": (
+                    "Read metadata for a GitLab project using its numeric ID or full path."
+                ),
                 "input_schema": {
                     "type": "object",
                     "properties": {"project": {"type": "string"}},
@@ -152,7 +154,10 @@ class GitLabProjects(GitLabService):
         registry.register(
             {
                 "name": "gitlab_read_file",
-                "description": "Read a UTF-8 file from a GitLab project at an optional branch or commit ref; capped at 200 KB.",
+                "description": (
+                    "Read a UTF-8 file from a GitLab project at an optional branch or commit ref; "
+                    "capped at 200 KB."
+                ),
                 "input_schema": {
                     "type": "object",
                     "properties": {
