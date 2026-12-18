@@ -29,16 +29,15 @@ class GitHubRepositories(GitHubService):
         if visibility not in {"all", "public", "private"}:
             raise ValueError("visibility must be all, public, or private.")
         limit = max(1, min(int(limit), _REPOSITORY_LIMIT))
-        # The no-scope OAuth flow can read public repository data without requesting
-        # privileged repository scopes. Keep "all" and "private" unavailable here;
-        # private access will be added through a GitHub App installation flow.
-        if visibility == "private":
+        # A no-scope OAuth token is used only to enumerate public repositories.
+        # "all" and "private" could include private resources and are deliberately
+        # rejected until a GitHub App installation flow is available.
+        if visibility != "public":
             raise PermissionError(
-                "Private repository access is not supported by the current GitHub OAuth connection."
+                "This GitHub connection supports public repositories only. "
+                "Choose visibility='public'."
             )
-        params = {"sort": "updated", "per_page": limit, "page": 1}
-        if visibility == "public":
-            params["visibility"] = "public"
+        params = {"visibility": "public", "sort": "updated", "per_page": limit, "page": 1}
         payload = self._get("/user/repos", params)
         if not isinstance(payload, list):
             raise RuntimeError("GitHub returned an unexpected repository list.")
@@ -121,11 +120,11 @@ class GitHubRepositories(GitHubService):
             {
                 "name": "github_list_repositories",
                 "description": "List public repositories associated with the connected GitHub account. "
-                "This OAuth connector does not request private repository permissions.",
+                "Pass visibility='public'; private repository enumeration is not enabled.",
                 "input_schema": {
                     "type": "object",
                     "properties": {
-                        "visibility": {"type": "string", "enum": ["all", "public"]},
+                        "visibility": {"type": "string", "enum": ["public"]},
                         "limit": {"type": "integer", "minimum": 1, "maximum": _REPOSITORY_LIMIT},
                     },
                     "required": [],
