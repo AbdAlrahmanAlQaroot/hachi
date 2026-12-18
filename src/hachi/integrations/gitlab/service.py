@@ -67,7 +67,12 @@ class GitLabService:
     def project_id(project: str | int) -> str:
         """Return a safe GitLab project identifier; paths are encoded as one URL segment."""
         value = str(project).strip()
-        if not value or value in {".", ".."} or any(ord(char) < 32 for char in value):
+        if (
+            not value
+            or value in {".", ".."}
+            or any(ord(char) < 33 for char in value)
+            or any(char in value for char in {"?", "#", "%", "\\\\"})
+        ):
             raise ValueError("project must be a numeric ID or full project path.")
         if value.isdigit():
             return value
