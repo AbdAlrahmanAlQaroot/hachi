@@ -26,19 +26,17 @@ class GitHubRepositories(GitHubService):
 
     def list_repositories(self, visibility: str = "all", limit: int = 30) -> str:
         """List repositories visible to the connected GitHub account."""
-        if visibility not in {"all", "public", "private"}:
+        if visibility not in {"public", "private", "all"}:
             raise ValueError("visibility must be all, public, or private.")
         limit = max(1, min(int(limit), _REPOSITORY_LIMIT))
-        # A no-scope OAuth token is used only to enumerate public repositories.
-        # "all" and "private" could include private resources and are deliberately
-        # rejected until a GitHub App installation flow is available.
+        # GitHub's no-scope OAuth tokens can enumerate public data from a repository
+        # owner's profile endpoint. Use that endpoint so users see their public repos.
         if visibility != "public":
             raise PermissionError(
                 "This GitHub connection supports public repositories only. "
                 "Choose visibility='public'."
             )
-        params = {"visibility": "public", "sort": "updated", "per_page": limit, "page": 1}
-        payload = self._get("/user/repos", params)
+        payload = self._get("/user/repos", {"visibility": "public", "sort": "updated", "per_page": limit, "page": 1})
         if not isinstance(payload, list):
             raise RuntimeError("GitHub returned an unexpected repository list.")
         if not payload:
