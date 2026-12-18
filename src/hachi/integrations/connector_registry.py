@@ -413,7 +413,7 @@ CONNECTORS: tuple[ConnectorDef, ...] = (
         client_secret_env="HACHI_OAUTH_GITHUB_CLIENT_SECRET",
         needs_offline=False,
     ),
-    # --- GitLab (OAuth2 connector; provider tools are a follow-up implementation) ---
+    # --- GitLab (OAuth2 connector; repository tooling is being added next) ---
     ConnectorDef(
         id="gitlab",
         name="GitLab",
