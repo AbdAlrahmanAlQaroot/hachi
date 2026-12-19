@@ -24,8 +24,9 @@ import {
 } from '../data';
 import { useStore } from '../../../lib/store/store';
 import { Icon } from '../../../components/icons/Icon';
+import { ProviderLogo } from '../../../components/icons/ProviderLogo';
 import { PanelHeader, Banner } from './panel';
-import { AddProviderDialog, providerVisual, type ProviderFormInitial } from './AddProviderDialog';
+import { AddProviderDialog, type ProviderFormInitial } from './AddProviderDialog';
 import styles from './ProviderSettings.module.css';
 import panelStyles from './panel.module.css';
 
@@ -129,7 +130,6 @@ function ProviderCard({
   const isPrimary = provider.name === '__primary__';
   const noKey = NO_KEY_KINDS.has(provider.kind);
   const displayName = isPrimary ? 'Primary provider' : provider.name;
-  const mono = providerVisual(provider.kind);
 
   async function handleTest() {
     setTesting(true);
@@ -203,16 +203,8 @@ function ProviderCard({
   return (
     <div className={styles.card}>
       <div className={styles.cardHeader}>
-        <span
-          className={[
-            styles.monogram,
-            mono.monogram.length > 1 ? styles.monogramLong : styles.monogramShort,
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          style={{ background: mono.bg, color: mono.fg }}
-        >
-          {mono.monogram}
+        <span className={styles.logoTile}>
+          <ProviderLogo kind={provider.kind} size={20} />
         </span>
         <span className={styles.cardName}>{displayName}</span>
         {isPrimary ? (
