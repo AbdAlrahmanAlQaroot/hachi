@@ -2690,6 +2690,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: hover regression tests for screens with drawers or modals must open them, and action buttons using `:hover` classes must not set resting `background` inline.
 - Locked by: `frontend/tests/work-hover.test.tsx`.
 
+### BB-237: A rejected edit could erase a saved memory fact
+
+- Symptom: A failed edit could leave neither version in memory.
+- Root cause: The editor deleted the old fact before checking the replacement ID.
+- Fix: Confirm the new ID first and keep the draft open on rejection.
+- Avoid: Never delete a saved fact until a distinct replacement is confirmed.
+- Locked by: `frontend/src/lib/data/domains/memory.test.ts`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
