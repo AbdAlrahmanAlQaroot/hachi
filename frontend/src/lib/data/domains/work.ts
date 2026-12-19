@@ -236,7 +236,6 @@ function adaptDurableRun(raw: GatewayRunStateView): Run | null {
     running: 'working',
     waiting: 'blocked',
     blocked: 'blocked',
-    completed: 'done',
   };
 
   const uiStatus = statusMap[raw.status];

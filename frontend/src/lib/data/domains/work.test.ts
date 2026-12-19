@@ -18,7 +18,7 @@ vi.mock('../client', () => ({
   ApiError: class ApiError extends Error {},
 }));
 
-import { loadWork, runRoutineNowLive } from './work';
+import { cancelDurableRunLive, loadWork, runRoutineNowLive, wakeDurableRunLive } from './work';
 import { useStore } from '../../store/store';
 
 const SCHEDULE_A = {
@@ -89,5 +89,81 @@ describe('runRoutineNowLive: POST /schedules/{id}/run-now (BB-36)', () => {
     const dispatched = await runRoutineNowLive(999999);
     expect(dispatched).toBe(false);
     expect(apiSendMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('loadWork durable run placement and control actions (BB-240)', () => {
+  it('excludes completed durable runs from Active and keeps them in History', async () => {
+    apiGetMock.mockImplementation((path: string) => {
+      if (path === '/jobs/active') return Promise.resolve([]);
+      if (path === '/jobs/failed') return Promise.resolve([]);
+      if (path === '/schedules') return Promise.resolve({ schedules: [] });
+      if (path === '/runs') {
+        return Promise.resolve({
+          runs: [
+            {
+              run_id: 'run-wait-1111',
+              session_id: 'sess-1',
+              status: 'waiting',
+              wait_kind: 'webhook',
+              updated_at: '2026-12-18T10:00:00Z',
+            },
+            {
+              run_id: 'run-work-2222',
+              session_id: 'sess-1',
+              status: 'running',
+              updated_at: '2026-12-18T10:01:00Z',
+            },
+            {
+              run_id: 'run-done-3333',
+              session_id: 'sess-1',
+              status: 'completed',
+              updated_at: '2026-12-18T10:02:00Z',
+            },
+            {
+              run_id: 'run-fail-4444',
+              session_id: 'sess-1',
+              status: 'failed',
+              updated_at: '2026-12-18T10:03:00Z',
+            },
+            {
+              run_id: 'run-canc-5555',
+              session_id: 'sess-1',
+              status: 'cancelled',
+              updated_at: '2026-12-18T10:04:00Z',
+            },
+          ],
+        });
+      }
+      return Promise.resolve(undefined);
+    });
+
+    await loadWork();
+    const state = useStore.getState();
+
+    expect(state.runs.map((r) => r.title)).toEqual(['Run run-wait', 'Run run-work']);
+    expect(state.finished.map((f) => f.title)).toEqual(['Run run-done']);
+    expect(state.failed.map((f) => f.title)).toEqual(['Run run-fail', 'Run run-canc']);
+
+    const waitingRun = state.runs.find((r) => r.title === 'Run run-wait');
+    expect(waitingRun).toBeDefined();
+    if (!waitingRun) return;
+
+    apiGetMock.mockResolvedValueOnce({
+      run_id: 'run-wait-1111',
+      session_id: 'sess-1',
+      status: 'waiting',
+      updated_at: '2026-12-18T10:00:00Z',
+    });
+    apiSendMock.mockResolvedValueOnce({ status: 'waking', run_id: 'run-wait-1111' });
+    expect(await wakeDurableRunLive(waitingRun.id)).toBe(true);
+    expect(apiSendMock).toHaveBeenCalledWith('POST', '/runs/run-wait-1111/wake', {
+      source: 'web',
+      result: {},
+    });
+
+    apiSendMock.mockResolvedValueOnce({ run_id: 'run-wait-1111', status: 'cancelled' });
+    expect(await cancelDurableRunLive(waitingRun.id)).toBe(true);
+    expect(apiSendMock).toHaveBeenCalledWith('DELETE', '/runs/run-wait-1111', undefined);
   });
 });
