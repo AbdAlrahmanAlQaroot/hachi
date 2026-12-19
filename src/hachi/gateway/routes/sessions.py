@@ -266,6 +266,7 @@ def _add_history_routes(
     @sessions.get("/{session_id}/messages")
     async def get_session_messages(
         session_id: str,
+        request: Request,
         limit: int = Query(default=200, ge=1, le=1000),
     ) -> Any:
         """Return the durable message transcript for *session_id*.
@@ -287,6 +288,7 @@ def _add_history_routes(
 
         HTTP 404 when *session_id* is unknown or has no persisted messages.
         """
+        _check_session_ownership(session_id, _require_auth(request))
         # B5: session_transcript hits SQLite, so offload to a thread so the event loop
         # stays free for SSE keepalives during a long message-history fetch.
         result = await anyio.to_thread.run_sync(

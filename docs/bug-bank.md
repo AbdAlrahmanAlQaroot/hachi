@@ -2730,6 +2730,30 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: never drop unknown provider-specific tool-call metadata when normalizing tool calls into history or rebuilding outbound provider messages.
 - Locked by: `tests/test_streaming.py::test_openai_tool_call_preserves_gemini_extra_content`, `tests/test_streaming.py::test_openai_history_adapter_restores_gemini_extra_content`, `tests/test_streaming.py::test_openai_stream_preserves_gemini_extra_content`, and `tests/test_e2e_loop.py::test_tool_call_provider_metadata_survives_execution_history`.
 
+### BB-242: Invalid thread-limiter, rate-limit, or startup-timeout env values crashed or deadlocked gateway startup
+
+- Symptom: setting `HACHI_GATEWAY_THREAD_LIMITER` to `abc`, empty string, or `-1` crashed FastAPI lifespan startup, setting it to `0` deadlocked all `anyio.to_thread` routes, setting `HACHI_OPENAI_RATE_LIMIT`/`HACHI_CHANNEL_RATE_LIMIT` to `0` or negative silently disabled rate limiting, and `HACHI_GATEWAY_STARTUP_TIMEOUT=nan` or `inf` bypassed positive-timeout validation.
+- Root cause: `_lifespan` in `src/hachi/gateway/fastapi_app.py` parsed `HACHI_GATEWAY_THREAD_LIMITER` with bare `int()` and assigned it directly to `total_tokens`, `_int_env` accepted non-positive integers, and `startup_timeout_seconds` in `src/hachi/gateway/_startup.py` did not check `math.isfinite`.
+- Fix: added `resolve_thread_limiter` in `src/hachi/gateway/_startup.py` (falls back to `64` on invalid/non-positive values and clamps above `1024`), guarded `_int_env` in `src/hachi/gateway/fastapi_app.py` against `<= 0`, and added `math.isfinite` in `startup_timeout_seconds`.
+- Avoid: never pass unvalidated environment numbers into thread limiters, rate limiters, or timeouts; always reject non-finite and non-positive values and bound upper limits.
+- Locked by: `tests/test_security_config_hardening.py::TestGatewayConfigValidation`.
+
+### BB-243: `GET /sessions/{session_id}/messages` skipped session ownership verification
+
+- Symptom: an authenticated caller whose bearer token hash did not match a session's recorded owner could still read that session's message transcript.
+- Root cause: `get_session_messages` in `src/hachi/gateway/routes/sessions.py` relied only on the router's bearer-auth dependency and omitted `_check_session_ownership(session_id, _require_auth(request))`.
+- Fix: added `request: Request` and called `_check_session_ownership(session_id, _require_auth(request))` in `get_session_messages`.
+- Avoid: every per-session route under `src/hachi/gateway/routes/sessions.py` must enforce `_check_session_ownership` alongside bearer authentication.
+- Locked by: `tests/test_security_config_hardening.py::TestSessionMessagesOwnership`.
+
+### BB-244: Safe terminal commands, blob storage, file downloads, and local pack installs had path and symlink bypasses
+
+- Symptom: `head`, `tail`, `ls`, `dir`, `find`, `tree`, `mkdir`, and `ren` bypassed `PermissionGate` when invoked with a blocked or disallowed `cwd`; `LocalStorageProvider._blob_path("..")` passed `Path("..").name == ".."`; `GET /files/{file_id}/content` followed symlinks while `POST /files` buffered full uploads before checking size; local pack installs followed symlinks and zip extraction trusted declared member sizes.
+- Root cause: `_make_guarded_run_terminal` in `src/hachi/tools/os_tools.py` only re-checked `cat`/`type`/`cp`/`mv` against `cwd`, `_blob_path` in `src/hachi/core/storage/_files.py` did not reject `.`/`..` or symlinks, `src/hachi/gateway/routes/files.py` skipped symlink/containment checks and bounded reads, and `src/hachi/core/skills/_community_packs.py` used `os.path.isabs`, `zf.read`, and `shutil.copy2` without symlink guards.
+- Fix: extracted `check_terminal_paths` into `src/hachi/tools/_terminal_path_guard.py`, hardened `_blob_path` and `src/hachi/gateway/routes/files.py` against `.`/`..`, symlinks, and unbounded upload reads, and enforced real-byte zip reads plus symlink checks in `_community_packs.py`.
+- Avoid: resolve every command operand against the actual `cwd`, reject `.`/`..` and symlinks on managed paths, and cap bytes read before buffering untrusted uploads or archive entries.
+- Locked by: `tests/test_security_config_hardening.py::TestTerminalCwdAndSafeCommandSecurity` and `tests/test_security_config_hardening.py::TestBlobAndPackFilesystemSecurity`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

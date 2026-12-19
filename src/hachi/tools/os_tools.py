@@ -459,85 +459,18 @@ ROLLBACK_CHANGES_SCHEMA = {
 }
 
 
-_CAT_STEMS: frozenset[str] = frozenset({"cat", "type"})
-_COPY_STEMS: frozenset[str] = frozenset({"cp", "copy"})
-_MOVE_STEMS: frozenset[str] = frozenset({"mv", "move"})
-
-
 def _make_guarded_run_terminal(gate: Any):
     """Create a permission-gated run_terminal_command tool."""
+    from hachi.tools._terminal_path_guard import check_terminal_paths
 
     def guarded_run_terminal(command: str, cwd: str = ".") -> str:
-        # Check command against terminal rules (allowlist/blocklist)
-        # Note: We intentionally do NOT gate the cwd here. The command allowlist
-        # already controls what the agent can execute. Gating cwd creates false
-        # positives (e.g., blocking "start kiro" because hachi runs from
-        # D:\OG\object-graph which isn't in allowed_paths). File-level access
-        # is already gated by read_file and write_file independently.
         cmd_result = gate.check_command(command)
         if not cmd_result.allowed:
             return f"Permission Denied: {cmd_result.reason}"
 
-        # check_command's _check_path_args skips bare filename tokens
-        # (those without any path separator, ~, or .) so "cat id_rsa" from a blocked
-        # cwd passes the gate unchecked.  After the command-level check passes, we
-        # resolve every non-flag argument for cat/type builtins against the actual cwd
-        # and explicitly re-check each resolved path via check_path.
-        import shlex as _shlex
-
-        try:
-            argv = _shlex.split(command.strip(), posix=(os.name != "nt"))
-        except ValueError:
-            argv = command.strip().split()
-
-        if argv:
-            executable_stem = Path(argv[0].strip("\"'")).stem.lower().removesuffix(".exe")
-            if executable_stem in _CAT_STEMS:
-                effective_cwd = Path(cwd).resolve()
-                for token in argv[1:]:
-                    tok = token.strip("\"'")
-                    if not tok or tok.startswith("-"):
-                        continue
-                    # Resolve relative (including bare) filenames against the actual cwd.
-                    p = Path(tok)
-                    if not p.is_absolute():
-                        p = (effective_cwd / p).resolve()
-                    else:
-                        p = p.resolve()
-                    path_result = gate.check_path(str(p), "read")
-                    if not path_result.allowed:
-                        return f"Permission Denied: {path_result.reason}"
-
-            # check_command's blocked_paths scan covers the arguments of every
-            # allowlisted command, but it only tests them against blocked_paths;
-            # it never consults the full read/write/delete tier for paths outside
-            # that list. Mirror the _CAT_STEMS re-check above: resolve the source and
-            # destination the same way _raw_run_terminal_command does and gate them
-            # explicitly.
-            if executable_stem in _COPY_STEMS or executable_stem in _MOVE_STEMS:
-                non_flag = [t.strip("\"'") for t in argv[1:] if not t.startswith("-")]
-                if len(non_flag) >= 2:
-                    effective_cwd = Path(cwd).resolve()
-
-                    def _resolve(tok: str) -> Path:
-                        p = Path(tok)
-                        return p.resolve() if p.is_absolute() else (effective_cwd / p).resolve()
-
-                    src = _resolve(non_flag[-2])
-                    dst = _resolve(non_flag[-1])
-
-                    write_result = gate.check_path(str(dst), "write")
-                    if not write_result.allowed:
-                        return f"Permission Denied: {write_result.reason}"
-
-                    if executable_stem in _MOVE_STEMS:
-                        delete_result = gate.check_path(str(src), "delete")
-                        if not delete_result.allowed:
-                            return f"Permission Denied: {delete_result.reason}"
-                    else:
-                        read_result = gate.check_path(str(src), "read")
-                        if not read_result.allowed:
-                            return f"Permission Denied: {read_result.reason}"
+        denied = check_terminal_paths(gate, command, cwd)
+        if denied is not None:
+            return denied
 
         return _raw_run_terminal_command(command, cwd, timeout=gate.terminal_timeout)
 

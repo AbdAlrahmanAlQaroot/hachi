@@ -120,7 +120,7 @@ def _add_upload_routes(files_router: APIRouter) -> None:
 
         import io as _io
 
-        raw = await file.read()
+        raw = await file.read(max_bytes + 1)
         if len(raw) > max_bytes:
             raise HTTPException(
                 status_code=413,
@@ -180,8 +180,13 @@ def _add_read_routes(files_router: APIRouter) -> None:
 
         from hachi.core.config import get_hachi_paths
 
-        blob_path = get_hachi_paths().blobs_dir / file_id
-        if not blob_path.exists():
+        blobs_root = get_hachi_paths().blobs_dir.resolve()
+        blob_path = blobs_root / file_id
+        if (
+            blob_path.is_symlink()
+            or not blob_path.exists()
+            or not blob_path.resolve().is_relative_to(blobs_root)
+        ):
             raise HTTPException(status_code=404, detail="Blob not found on disk")
 
         return FileResponse(

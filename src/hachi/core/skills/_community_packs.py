@@ -35,7 +35,6 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import re
 import shutil
 import tarfile
@@ -361,35 +360,55 @@ def _extract_zip(data: bytes, dest: Path) -> list[Path]:
                 continue
 
             # --- path traversal: validate the (prefix-stripped) write target ---
-            if os.path.isabs(rel) or ".." in rel.replace("\\", "/").split("/"):
+            if _is_absolute_archive_path(rel) or ".." in rel.replace("\\", "/").split("/"):
                 raise ArchiveSecurityError(
                     f"Archive member {name!r} (stripped: {rel!r}) contains an illegal "
                     "path component. Extraction aborted."
                 )
             target = dest / rel
-            try:
-                within_dest = target.resolve().is_relative_to(dest_resolved)
-            except AttributeError:  # pragma: no cover (only pre-3.9)
-                within_dest = os.path.commonpath(
-                    [str(dest_resolved), str(target.resolve())]
-                ) == str(dest_resolved)
-            if not within_dest:
+            if not target.resolve().is_relative_to(dest_resolved):
                 raise ArchiveSecurityError(
                     f"Archive member {name!r} (stripped: {rel!r}) would escape "
                     f"destination directory {dest_resolved}. Extraction aborted."
                 )
 
+            remaining = _MAX_ARCHIVE_TOTAL_BYTES - (total_bytes - info.file_size)
+            member_bytes = _read_zip_member_bounded(zf, info, remaining)
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(zf.read(name))
+            target.write_bytes(member_bytes)
             if rel.endswith(".og"):
                 written.append(target)
     return written
 
 
+def _read_zip_member_bounded(
+    zf: zipfile.ZipFile, info: zipfile.ZipInfo, remaining_bytes: int
+) -> bytes:
+    """Read a zip member without trusting the declared header size."""
+    with zf.open(info) as stream:
+        data = stream.read(max(remaining_bytes, 0) + 1)
+    if len(data) > remaining_bytes:
+        raise ArchiveSecurityError(
+            f"Archive member {info.filename!r} exceeded {_MAX_ARCHIVE_TOTAL_BYTES} bytes "
+            "during decompression. Extraction aborted to prevent zip-bomb."
+        )
+    return data
+
+
+def _assert_safe_local_file(path: Path, source_resolved: Path) -> None:
+    """Reject symlinks or files resolving outside *source_resolved*."""
+    if path.is_symlink() or not path.resolve().is_relative_to(source_resolved):
+        raise ArchiveSecurityError(
+            f"Local pack file {path} is a symlink or resolves outside {source_resolved}."
+        )
+
+
 def _install_local_dir(source: Path, dest: Path) -> list[Path]:
     """Copy .og files from a local directory into ``dest``."""
+    source_resolved = source.resolve()
     written: list[Path] = []
     for og in source.rglob("*.og"):
+        _assert_safe_local_file(og, source_resolved)
         rel = og.relative_to(source)
         target = dest / rel
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -397,7 +416,8 @@ def _install_local_dir(source: Path, dest: Path) -> list[Path]:
         written.append(target)
     # Copy pack.json if present
     pj = source / "pack.json"
-    if pj.exists():
+    if pj.exists() or pj.is_symlink():
+        _assert_safe_local_file(pj, source_resolved)
         shutil.copy2(pj, dest / "pack.json")
     return written
 
