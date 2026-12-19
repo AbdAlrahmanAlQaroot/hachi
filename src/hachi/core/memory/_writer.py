@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -172,6 +173,7 @@ class MemoryWriter:
         self._memory_dir = memory_dir
         self._graph_index = graph_index  # optional MemoryIndex; refreshed after writes
         self._records = records
+        self._lock = threading.RLock()
 
     def write_fact(self, content: str, category: str = "workspace_state") -> str:
         """Convenience: write a single unstructured fact as a ``fact`` node.
@@ -215,14 +217,15 @@ class MemoryWriter:
         path = (self._memory_dir / f"{relative}.og").resolve()
         if not path.is_relative_to(root) or not path.is_file():
             return False
-        text = path.read_text(encoding="utf-8")
-        remaining = _without_node(text, name)
-        if remaining == text:
-            return False
-        atomic_write_text(path, remaining)
-        if self._graph_index is not None:
-            self._graph_index.refresh()
-        return True
+        with self._lock:
+            text = path.read_text(encoding="utf-8")
+            remaining = _without_node(text, name)
+            if remaining == text:
+                return False
+            atomic_write_text(path, remaining)
+            if self._graph_index is not None:
+                self._graph_index.refresh()
+            return True
 
     def write_nodes(
         self,
@@ -269,28 +272,29 @@ class MemoryWriter:
             by_file.setdefault(target, []).append(node)
 
         written = 0
-        for target_path, file_nodes in by_file.items():
-            target_path.parent.mkdir(parents=True, exist_ok=True)
-            existing_ids = _read_node_ids(target_path)
+        with self._lock:
+            for target_path, file_nodes in by_file.items():
+                target_path.parent.mkdir(parents=True, exist_ok=True)
+                existing_ids = _read_node_ids(target_path)
 
-            new_blocks: list[str] = []
-            for node in file_nodes:
-                if node.name in existing_ids:
-                    # Update dense content of existing node by rewriting the block
-                    _update_dense(target_path, node)
-                    written += 1
-                else:
-                    new_blocks.append(_node_block(node, session_id))
-                    written += 1
+                new_blocks: list[str] = []
+                for node in file_nodes:
+                    if node.name in existing_ids:
+                        # Update dense content of existing node by rewriting the block
+                        _update_dense(target_path, node)
+                        written += 1
+                    else:
+                        new_blocks.append(_node_block(node, session_id))
+                        written += 1
 
-            if new_blocks:
-                _append_blocks(target_path, new_blocks)
+                if new_blocks:
+                    _append_blocks(target_path, new_blocks)
 
-        if written and self._graph_index is not None:
-            try:
-                self._graph_index.refresh()
-            except Exception:
-                logger.debug("MemoryWriter: index refresh failed after write", exc_info=True)
+            if written and self._graph_index is not None:
+                try:
+                    self._graph_index.refresh()
+                except Exception:
+                    logger.debug("MemoryWriter: index refresh failed after write", exc_info=True)
 
         logger.debug("MemoryWriter: wrote %d nodes to %d files", written, len(by_file))
         return written
@@ -353,10 +357,7 @@ def _append_blocks(path: Path, blocks: list[str]) -> None:
         header = ""
     existing = path.read_text(encoding="utf-8") if path.exists() else ""
     separator = "\n" if existing and not existing.endswith("\n\n") else ""
-    path.write_text(
-        existing + separator + header + "\n".join(blocks),
-        encoding="utf-8",
-    )
+    atomic_write_text(path, existing + separator + header + "\n".join(blocks))
 
 
 def _update_dense(path: Path, node: MemoryNode) -> None:
@@ -374,4 +375,4 @@ def _update_dense(path: Path, node: MemoryNode) -> None:
     dense = _inert(node.dense)
     new_text = pattern.sub(lambda m: m.group(1) + dense + "\n", text, count=1)
     if new_text != text:
-        path.write_text(new_text, encoding="utf-8")
+        atomic_write_text(path, new_text)

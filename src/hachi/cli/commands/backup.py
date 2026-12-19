@@ -158,6 +158,10 @@ def _restore_file(source: Path, destination: Path) -> None:
             with tmp.open("ab") as fh:
                 os.fsync(fh.fileno())
             tmp.replace(destination)
+            # Clear stale SQLite WAL/SHM sidecars so old frames are never replayed
+            # onto the freshly restored database.
+            for suffix in ("-wal", "-shm"):
+                Path(f"{destination}{suffix}").unlink(missing_ok=True)
         except BaseException:
             # BaseException is deliberate: KeyboardInterrupt/SystemExit must still
             # drop the staged temp file rather than leave junk beside live data.

@@ -15,6 +15,7 @@ Implements:
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import logging
@@ -410,13 +411,16 @@ class FileMetaStore:
             conn.close()
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self._db_path))
+        conn = sqlite3.connect(str(self._db_path), timeout=10.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        conn.execute("PRAGMA busy_timeout=5000")
         return conn
 
     def save(self, meta: FileMeta) -> None:
         """Insert or replace *meta* in the ``files`` table."""
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn, conn:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO files
@@ -436,7 +440,7 @@ class FileMetaStore:
 
     def get(self, file_id: str) -> FileMeta | None:
         """Return the :class:`FileMeta` for *file_id*, or ``None``."""
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn, conn:
             row = conn.execute("SELECT * FROM files WHERE file_id = ?", (file_id,)).fetchone()
         if row is None:
             return None
@@ -444,7 +448,7 @@ class FileMetaStore:
 
     def list_all(self) -> list[FileMeta]:
         """Return all file records, newest first."""
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn, conn:
             rows = conn.execute("SELECT * FROM files ORDER BY created_at DESC").fetchall()
         return [FileMeta(**dict(r)) for r in rows]
 
@@ -455,7 +459,7 @@ class FileMetaStore:
         extracted_text_ref: str | None = None,
     ) -> None:
         """Update *status* (and optionally *extracted_text_ref*) for *file_id*."""
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn, conn:
             conn.execute(
                 """
                 UPDATE files
