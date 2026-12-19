@@ -2794,6 +2794,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: validate that parsed JSON is a dict/object before reading usage records and route non-object documents through quarantine.
 - Locked by: `tests/unit/og_engine/test_engine_passes.py::test_an_unreadable_usage_file_starts_fresh_and_is_quarantined[non-object]`.
 
+### BB-250: Opening a queue could release a live job claim
+
+- Symptom: Two workers could run the same named handler at once.
+- Root cause: Every queue treated all running handlers as abandoned.
+- Fix: Workers hold an OS lock for their claim slot, and administrative commands skip recovery.
+- Avoid: Check that a claim has no live owner before recovering it.
+- Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

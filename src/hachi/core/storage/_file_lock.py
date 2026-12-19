@@ -46,12 +46,13 @@ if sys.platform == "win32":
     import msvcrt
 
     @contextmanager
-    def file_lock(path: Path) -> Generator[None, None, None]:
+    def file_lock(path: Path, *, blocking: bool = True) -> Generator[None, None, None]:
         """Acquire an exclusive advisory lock on *path* for the duration of the block.
 
         Args:
             path: The file whose access you want to serialize.  A companion
                   ``<path>.lock`` file is created/used as the lock target.
+            blocking: If false, raise BlockingIOError when the lock is held.
 
         Yields:
             None. The block runs while the lock is held.
@@ -64,7 +65,12 @@ if sys.platform == "win32":
             # msvcrt.locking blocks until the lock is acquired (LK_LOCK retries
             # for ~10 s then raises OSError; use LK_NBLCK if you want a quick
             # fail).  LK_LOCK is the blocking / retrying variant.
-            msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+            try:
+                msvcrt.locking(fd, msvcrt.LK_LOCK if blocking else msvcrt.LK_NBLCK, 1)
+            except PermissionError as exc:
+                if blocking:
+                    raise
+                raise BlockingIOError("Lock already held") from exc
             try:
                 yield
             finally:
@@ -78,12 +84,13 @@ else:
     import fcntl
 
     @contextmanager
-    def file_lock(path: Path) -> Generator[None, None, None]:
+    def file_lock(path: Path, *, blocking: bool = True) -> Generator[None, None, None]:
         """Acquire an exclusive advisory lock on *path* for the duration of the block.
 
         Args:
             path: The file whose access you want to serialize.  A companion
                   ``<path>.lock`` file is created/used as the lock target.
+            blocking: If false, raise BlockingIOError when the lock is held.
 
         Yields:
             None. The block runs while the lock is held.
@@ -91,7 +98,8 @@ else:
         lock_file = _lock_path(path)
         lock_file.parent.mkdir(parents=True, exist_ok=True)
         with open(lock_file, "a", encoding="utf-8") as fh:
-            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            flags = fcntl.LOCK_EX if blocking else fcntl.LOCK_EX | fcntl.LOCK_NB
+            fcntl.flock(fh.fileno(), flags)
             try:
                 yield
             finally:
