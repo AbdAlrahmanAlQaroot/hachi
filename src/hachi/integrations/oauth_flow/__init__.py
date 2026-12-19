@@ -60,6 +60,7 @@ from hachi.integrations.oauth_flow._flow import (
     oauth_callback,
     oauth_disconnect,
     oauth_start,
+    refresh_oauth_token,
 )
 from hachi.integrations.oauth_flow._pages import (
     _callback_html_error,
@@ -89,5 +90,6 @@ __all__ = [
     "oauth_disconnect",
     "oauth_start",
     "redirect_uri",
+    "refresh_oauth_token",
     "store_apikey_credential",
 ]

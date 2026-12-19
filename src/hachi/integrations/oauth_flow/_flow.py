@@ -11,6 +11,7 @@ from hachi.integrations.connector_registry import (
 from hachi.integrations.oauth_flow._provider import (
     _build_authorize_url,
     _exchange_code,
+    _refresh_token,
     _revoke_token,
 )
 from hachi.integrations.oauth_flow._stores import _state_store, _token_store
@@ -110,3 +111,23 @@ def oauth_disconnect(connector_id: str) -> dict[str, Any]:
     _token_store.delete(connector_id)
     _log.info("OAuth2 tokens deleted for connector=%s", connector_id)
     return {"connected": False, "connector_id": connector_id}
+
+
+def refresh_oauth_token(connector_id: str, token_data: dict[str, Any]) -> dict[str, Any]:
+    """Refresh an expiring OAuth2 token for a registered connector.
+
+    Args:
+        connector_id: Connector slug (e.g. ``"gitlab"``).
+        token_data: Stored token dictionary containing a ``refresh_token``.
+
+    Returns:
+        Updated token dictionary merged with preserved fields.
+
+    Raises:
+        ValueError: If the connector is not registered.
+        RuntimeError: If the refresh request fails.
+    """
+    connector = get_connector(connector_id)
+    if connector is None:
+        raise ValueError(f"Unknown connector: {connector_id!r}")
+    return _refresh_token(connector, token_data)

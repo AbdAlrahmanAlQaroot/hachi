@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 
+from hachi.core.config import read_env
 from hachi.integrations.oauth_flow._stores import redirect_uri
 
 if TYPE_CHECKING:
@@ -40,8 +41,9 @@ def _build_authorize_url(connector: ConnectorDef, state: str) -> str:
         "response_type": "code",
         "state": state,
     }
-    if connector.default_scopes:
-        params["scope"] = " ".join(connector.default_scopes)
+    scopes = _resolve_scopes(connector)
+    if scopes:
+        params["scope"] = " ".join(scopes)
     if connector.needs_offline:
         params.setdefault("access_type", "offline")
     # Provider-specific extras (access_type, prompt, owner, …)
@@ -126,10 +128,35 @@ def _exchange_code(
             f"Token endpoint for {connector.name} returned non-JSON response"
         ) from exc
 
+    data = _validate_token_payload(connector, data)
+
     # Normalize: compute expires_at from expires_in if present.
     if "expires_in" in data and "expires_at" not in data:
         data["expires_at"] = time.time() + int(data["expires_in"])
 
+    return data
+
+
+def _resolve_scopes(connector: ConnectorDef) -> list[str]:
+    """Return OAuth scopes for a connector, honoring explicit GitHub scope opt-in."""
+    if connector.id == "github":
+        raw = read_env("HACHI_OAUTH_GITHUB_SCOPES") or ""
+        custom = [part for part in raw.replace(",", " ").split() if part]
+        if custom:
+            return custom
+    return list(connector.default_scopes)
+
+
+def _validate_token_payload(connector: ConnectorDef, data: dict[str, Any]) -> dict[str, Any]:
+    """Reject provider OAuth error payloads returned with HTTP 200 (such as GitHub)."""
+    if not isinstance(data, dict):
+        raise RuntimeError(f"Token endpoint for {connector.name} returned an invalid payload")
+    err = data.get("error")
+    if err:
+        desc = data.get("error_description") or ""
+        detail = f"{err}: {desc}".strip(": ")
+        _log.error("Token exchange returned OAuth error for connector=%s", connector.id)
+        raise RuntimeError(f"Token exchange failed for {connector.name}: {detail}")
     return data
 
 
@@ -201,6 +228,17 @@ def _revoke_token(connector: ConnectorDef, token_data: dict[str, Any]) -> None:
                 connector.revoke_url,
                 data={"token": access_token},
                 auth=(client_id, client_secret),
+            )
+        elif connector.id == "gitlab":
+            client_id = connector.client_id() or ""
+            client_secret = connector.client_secret() or ""
+            httpx.post(
+                connector.revoke_url,
+                data={
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                    "token": access_token,
+                },
             )
     except Exception:  # noqa: BLE001 - revocation is best-effort
         # Revocation is best-effort: log but do not propagate.

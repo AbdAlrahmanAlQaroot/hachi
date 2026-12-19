@@ -21,6 +21,8 @@ Legacy / bare env aliases (see ``OAUTH2_CLIENT_ID_ALIASES`` below):
     SLACK_CLIENT_ID  / SLACK_CLIENT_SECRET
     DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET
     NOTION_CLIENT_ID / NOTION_CLIENT_SECRET
+    GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET
+    GITLAB_CLIENT_ID / GITLAB_CLIENT_SECRET
 
 Either form is accepted.  Canonical names take precedence.  When either is set,
 ``is_configured()`` returns ``True`` and ``connector_status()`` reports
@@ -49,13 +51,15 @@ OAuth2 connectors (client_id is the minimum requirement):
   discord    | HACHI_OAUTH_DISCORD_CLIENT_SECRET       | DISCORD_CLIENT_SECRET
   notion     | HACHI_OAUTH_NOTION_CLIENT_ID            | NOTION_CLIENT_ID
   notion     | HACHI_OAUTH_NOTION_CLIENT_SECRET        | NOTION_CLIENT_SECRET
+  github     | HACHI_OAUTH_GITHUB_CLIENT_ID            | GITHUB_CLIENT_ID
+  github     | HACHI_OAUTH_GITHUB_CLIENT_SECRET        | GITHUB_CLIENT_SECRET
+  gitlab     | HACHI_OAUTH_GITLAB_CLIENT_ID            | GITLAB_CLIENT_ID
+  gitlab     | HACHI_OAUTH_GITLAB_CLIENT_SECRET        | GITLAB_CLIENT_SECRET
 
-NOTE: GitHub OAuth is intentionally absent from this registry.  The OAuth flow
-itself (authorize → token) would work, but there is no hachi GitHub tool backend
-to invoke after connecting, so a "Connect GitHub" button would lead to no callable
-tools.  Add a GitHub entry here once a GitHub tool module exists in
-``hachi.integrations`` (see the "Backup/restore CLI + Windows CI + GitHub connector"
-entry in DECISIONS.md).
+GitHub OAuth Apps cannot request read-only source-code access. Hachi requests no
+GitHub OAuth scopes and only reads public repository data. Private repository
+access requires a separate GitHub App installation-token flow, which is not
+implemented in this release.
 
 API-key connectors (field_key.upper() is already the conventional env var):
 
@@ -101,6 +105,8 @@ OAUTH2_CLIENT_ID_ALIASES: dict[str, tuple[str, str]] = {
     "slack": ("SLACK_CLIENT_ID", "SLACK_CLIENT_SECRET"),
     "discord": ("DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET"),
     "notion": ("NOTION_CLIENT_ID", "NOTION_CLIENT_SECRET"),
+    "github": ("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"),
+    "gitlab": ("GITLAB_CLIENT_ID", "GITLAB_CLIENT_SECRET"),
 }
 
 
@@ -393,6 +399,37 @@ CONNECTORS: tuple[ConnectorDef, ...] = (
                 ),
             ),
         ],
+    ),
+    # --- GitHub (OAuth App default: public repos; opt-in HACHI_OAUTH_GITHUB_SCOPES or PAT) ---
+    ConnectorDef(
+        id="github",
+        name="GitHub",
+        category="development",
+        auth_type="oauth2",
+        authorize_url="https://github.com/login/oauth/authorize",
+        token_url="https://github.com/login/oauth/access_token",  # noqa: S106 - an endpoint URL, not a secret
+        revoke_url="",
+        # No default scope = public-information access only. Set HACHI_OAUTH_GITHUB_SCOPES
+        # or store a fine-grained PAT (github_personal_token / GITHUB_TOKEN) for private
+        # repositories and write actions.
+        default_scopes=[],
+        client_id_env="HACHI_OAUTH_GITHUB_CLIENT_ID",
+        client_secret_env="HACHI_OAUTH_GITHUB_CLIENT_SECRET",  # noqa: S106 - an env var name, not a secret
+        needs_offline=False,
+    ),
+    # --- GitLab (read-only project / repository integration) ---
+    ConnectorDef(
+        id="gitlab",
+        name="GitLab",
+        category="development",
+        auth_type="oauth2",
+        authorize_url="https://gitlab.com/oauth/authorize",
+        token_url="https://gitlab.com/oauth/token",  # noqa: S106 - an endpoint URL, not a secret
+        revoke_url="https://gitlab.com/oauth/revoke",
+        default_scopes=["read_user", "read_api", "offline_access"],
+        client_id_env="HACHI_OAUTH_GITLAB_CLIENT_ID",
+        client_secret_env="HACHI_OAUTH_GITLAB_CLIENT_SECRET",  # noqa: S106 - an env var name, not a secret
+        needs_offline=True,
     ),
     # --- Tavily (web search provider) ---
     # Users get an API key from tavily.com and paste it here. Stored under the

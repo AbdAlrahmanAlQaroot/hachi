@@ -2895,8 +2895,8 @@ def boot_agent(
     tool_registry.classify(
         core_names=set(_CORE_TOOL_NAMES),
         group_by_name=_GROUP_BY_TOOL_NAME,
-        # Google integration tools all share the "google_" prefix → lazy "google" group.
-        prefix_groups={"google_": "google"},
+        # Provider integration tools share prefixes → lazy per-provider groups.
+        prefix_groups={"google_": "google", "github_": "github", "gitlab_": "gitlab"},
         default="integrations",
     )
 
