@@ -91,8 +91,33 @@ describe('Work: inline styles must not shadow hover and focus rules (BB-223, BB-
     expect(findings).toEqual([]);
   });
 
-  it('every hover rule on failed task inspector action buttons can apply', () => {
+  it('every hover rule on active durable run inspector action buttons can apply', () => {
     vi.mocked(workDomain.isDurableRun).mockReturnValue(true);
+    useStore.setState({
+      runs: runs.map((r) => ({ ...r, meta: 'durable/waiting' })),
+      routines,
+      finished,
+      failed,
+      workFilter: 'active',
+      selectedWork: null,
+      loaded: {
+        ...useStore.getState().loaded,
+        work: true,
+      },
+    });
+    const { container } = render(<Work />);
+    const card = container.querySelector('.hachi-runcard-home');
+    expect(card).not.toBeNull();
+    fireEvent.click(card as Element);
+    expect(container.querySelector('.hachi-retry-btn')).not.toBeNull();
+    expect(container.querySelector('.hachi-danger-outline-btn')).not.toBeNull();
+    const { findings, checked } = shadowed(container, allRules({}));
+    expect(checked).toBeGreaterThanOrEqual(3);
+    expect(findings).toEqual([]);
+  });
+
+  it('every hover rule on failed task inspector action buttons can apply', () => {
+    vi.mocked(workDomain.isDurableRun).mockReturnValue(false);
     useStore.setState({
       runs,
       routines,
@@ -110,9 +135,8 @@ describe('Work: inline styles must not shadow hover and focus rules (BB-223, BB-
     expect(card).not.toBeNull();
     fireEvent.click(card as Element);
     expect(container.querySelector('.hachi-retry-btn')).not.toBeNull();
-    expect(container.querySelector('.hachi-danger-outline-btn')).not.toBeNull();
     const { findings, checked } = shadowed(container, allRules({}));
-    expect(checked).toBeGreaterThanOrEqual(3);
+    expect(checked).toBeGreaterThanOrEqual(2);
     expect(findings).toEqual([]);
   });
 });

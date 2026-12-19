@@ -28,6 +28,7 @@ import { loadSpend } from '../lib/data/domains/spend';
 import { loadOperator } from '../lib/data/domains/operator';
 import { useFocusTrap } from '../lib/hooks/useFocusTrap';
 import { PendingCard } from '../components/ui/PendingCard';
+import { WorkTaskActions } from '../features/work/components/WorkTaskActions';
 import { statusMeta } from '../lib/ui/status';
 import { fmtUSD, EMPTY_VALUE } from '../lib/ui/format';
 function stepMeta(state: string): { icon: string; color: string } {
@@ -196,6 +197,7 @@ interface WorkDetailProps {
   }[];
   onClose: () => void;
   onRetry: (id: number) => void;
+  onWakeRun: (id: number) => void;
   onCancelRun: (id: number) => void;
   onRunNow: (id: number) => void;
   onTogglePause: (id: number) => void;
@@ -209,6 +211,7 @@ function WorkDetail({
   packRoster,
   onClose,
   onRetry,
+  onWakeRun,
   onCancelRun,
   onRunNow,
   onTogglePause,
@@ -219,7 +222,6 @@ function WorkDetail({
   const sm = statusMeta(item.status);
   const isFailed = item.kind === 'failed';
   const isRoutine = item.kind === 'routine';
-  const isTask = item.kind === 'task';
   const hasPack = item.kind === 'task' || item.kind === 'finished';
 
   // Delete confirmation state
@@ -586,51 +588,16 @@ function WorkDetail({
 
         {/* action buttons */}
         <div style={{ display: 'flex', gap: '9px', flexWrap: 'wrap' }}>
-          {isFailed && (
-            <>
-              <button
-                className="hachi-retry-btn"
-                onClick={() => onRetry(item.id)}
-                style={{
-                  flex: 1,
-                  height: '40px',
-                  borderRadius: '10px',
-                  border: '0.5px solid transparent',
-                  color: 'var(--hachi-canvas)',
-                  font: '500 14px var(--font-body)',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '7px',
-                }}
-              >
-                <Icon name="refresh" size={15} />
-                Retry
-              </button>
-              {canCancelRun && (
-                <button
-                  className="hachi-danger-outline-btn"
-                  onClick={() => onCancelRun(item.id)}
-                  style={{
-                    height: '40px',
-                    padding: '0 14px',
-                    borderRadius: '10px',
-                    border: '0.5px solid var(--hachi-line)',
-                    color: 'var(--hachi-danger)',
-                    font: '500 14px var(--font-body)',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <Icon name="stop" size={14} />
-                  Cancel run
-                </button>
-              )}
-            </>
-          )}
+          <WorkTaskActions
+            itemId={item.id}
+            kind={item.kind}
+            meta={item.meta}
+            isDurableRun={canCancelRun}
+            onRetry={onRetry}
+            onWakeRun={onWakeRun}
+            onCancelRun={onCancelRun}
+            onWatchLive={onWatchLive}
+          />
           {isRoutine && (
             <>
               <button
@@ -739,28 +706,6 @@ function WorkDetail({
                 </div>
               )}
             </>
-          )}
-          {isTask && (
-            <button
-              className="hachi-retry-btn"
-              onClick={() => onWatchLive(item.id)}
-              style={{
-                flex: 1,
-                height: '40px',
-                borderRadius: '10px',
-                border: '0.5px solid transparent',
-                color: 'var(--hachi-canvas)',
-                font: '500 14px var(--font-body)',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '7px',
-              }}
-            >
-              <Icon name="eye" size={15} />
-              Watch live
-            </button>
           )}
         </div>
       </div>
@@ -1809,11 +1754,12 @@ export function Work() {
   };
 
   const handleRetry = (id: number) => {
-    if (dataMode !== 'live' || !isDurableRun(id)) {
-      retryFailed(id);
-      return;
-    }
+    if (dataMode === 'live' && isDurableRun(id)) return;
+    retryFailed(id);
+  };
 
+  const handleWakeRun = (id: number) => {
+    if (dataMode !== 'live' || !isDurableRun(id)) return;
     void (async () => {
       const woke = await wakeDurableRunLive(id);
       if (woke) {
@@ -2118,6 +2064,7 @@ export function Work() {
           packRoster={packRoster}
           onClose={closeWork}
           onRetry={handleRetry}
+          onWakeRun={handleWakeRun}
           onCancelRun={handleCancelRun}
           onRunNow={handleRunNow}
           onTogglePause={handleTogglePause}

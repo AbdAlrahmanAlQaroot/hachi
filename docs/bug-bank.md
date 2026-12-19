@@ -2706,6 +2706,22 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Use the cleanup predicate for the preview.
 - Locked by: `tests/test_session_clean.py::test_preview_counts_the_same_empty_sessions_as_cleanup`.
 
+### BB-239: MessageItem retry button shadowed its hover background
+
+- Symptom: hovering the Retry button on an error message in a conversation left its background transparent instead of tinting.
+- Root cause: `MessageItem` in `frontend/src/features/conversation/components/MessageItem.tsx` paired `.hachi-danger-outline-btn` with an inline `style={{ background: 'transparent' }}` to keep a transparent resting fill, which shadowed `.hachi-danger-outline-btn:hover` (the BB-201 pattern), while `frontend/tests/conversation-hover.test.tsx` only rendered composer controls.
+- Fix: moved `background: transparent` and `:hover` (`background: var(--hachi-danger-tint)`) into `.retryButton` in `frontend/src/features/conversation/components/MessageItem.module.css`, dropped the inline `style` and `.hachi-danger-outline-btn` class from `MessageItem.tsx`, and added a `MessageItem` retry test to `frontend/tests/conversation-hover.test.tsx`.
+- Avoid: never keep an inline `background` on a button to override a shared class's resting fill; move both the resting and `:hover` rules into the component's CSS Module or a dedicated CSS class.
+- Locked by: `frontend/tests/conversation-hover.test.tsx`.
+
+### BB-240: Work screen placed durable run wake and cancel actions on the wrong tab
+
+- Symptom: completed durable runs appeared under both Active and History on `/work`, active and waiting durable runs had no Wake or Cancel button, and Retry or Cancel in Needs attention ran against terminal `failed` or `cancelled` runs where wake returned `"not in a waiting state"` and delete returned `"already terminal"`.
+- Root cause: `adaptDurableRun` in `frontend/src/lib/data/domains/work.ts` mapped `completed` into `runs` alongside `adaptDurableFinished`, while `WorkDetail` in `frontend/src/routes/work.tsx` only rendered Retry (`wakeDurableRunLive`) and Cancel run (`cancelDurableRunLive`) inside the `isFailed` branch and only rendered Watch live in `isTask`.
+- Fix: removed `completed` from `adaptDurableRun` in `frontend/src/lib/data/domains/work.ts`, extracted `WorkTaskActions` into `frontend/src/features/work/components/WorkTaskActions.tsx` to expose Wake run (for `durable/waiting`) and Cancel run on active durable runs, and hid wake and cancel controls on terminal durable runs in Needs attention.
+- Avoid: keep terminal durable run statuses out of `runs`, and wire wake and cancel controls only to non-terminal durable runs in Active (`waiting` for wake, non-terminal for cancel).
+- Locked by: `frontend/src/lib/data/domains/work.test.ts` and `frontend/src/features/work/WorkDurableActions.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
