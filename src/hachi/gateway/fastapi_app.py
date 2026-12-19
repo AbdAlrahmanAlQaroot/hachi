@@ -31,6 +31,7 @@ from hachi.core.config import read_env
 from hachi.core.security import (
     RateLimiter,
 )
+from hachi.gateway._startup import resolve_thread_limiter
 from hachi.gateway.control_plane import (
     GatewayControlPlane,
     GatewayProtocolError,
@@ -74,10 +75,17 @@ def _is_loopback_host(host: str) -> bool:
 
 
 def _int_env(name: str, default: int) -> int:
+    raw = read_env(name)
+    if raw is None or not raw.strip():
+        return default
     try:
-        return int(read_env(name) or default)
+        val = int(raw.strip())
     except ValueError:
         return default
+    if val <= 0:
+        _log.warning("%s=%d must be positive; using default %d", name, val, default)
+        return default
+    return val
 
 
 def _parse_allowlist(raw: str | None) -> set[str]:
@@ -152,20 +160,12 @@ class MemoryFactDeleteResponse(BaseModel):
 # ---------------------------------------------------------------------------
 
 
-_GATEWAY_THREAD_LIMITER_ENV = "HACHI_GATEWAY_THREAD_LIMITER"
-_DEFAULT_THREAD_LIMITER = 64
-
-
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # B6: raise the AnyIO default threadpool limit (40) to accommodate concurrent
     # blocking REST reads (session list, message history, event history) plus
-    # in-flight per-turn send_message threads without queuing. Configurable via
-    # HACHI_GATEWAY_THREAD_LIMITER; intentionally separate from the session-object
-    # cap (HACHI_GATEWAY_MAX_SESSIONS) which governs agent lifetime, not I/O threads.
-    _raw_cap = read_env(_GATEWAY_THREAD_LIMITER_ENV)
-    _thread_cap = int(_raw_cap if _raw_cap is not None else str(_DEFAULT_THREAD_LIMITER))
-    anyio.to_thread.current_default_thread_limiter().total_tokens = _thread_cap
+    # in-flight per-turn send_message threads without queuing.
+    anyio.to_thread.current_default_thread_limiter().total_tokens = resolve_thread_limiter()
     yield
 
 
