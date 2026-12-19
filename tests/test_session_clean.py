@@ -216,7 +216,7 @@ def test_session_clean_multiple_sessions() -> None:
 
 
 def test_preview_counts_the_same_empty_sessions_as_cleanup(isolated_hachi_home: Path) -> None:
-    """BB-239: The preview must count even sessions hidden from the recent list."""
+    """BB-238: The preview must count even sessions hidden from the recent list."""
     store = SessionStore()
     empty = store.start_session()
     visible = store.start_session()

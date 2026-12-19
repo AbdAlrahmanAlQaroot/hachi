@@ -2697,7 +2697,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: Confirm the new ID first and keep the draft open on rejection.
 - Avoid: Never delete a saved fact until a distinct replacement is confirmed.
 - Locked by: `frontend/src/lib/data/domains/memory.test.ts`.
-### BB-239: Session cleanup counted only visible recent sessions
+
+### BB-238: Session cleanup counted only visible recent sessions
 
 - Symptom: The preview could report fewer sessions than cleanup deleted.
 - Root cause: The CLI counted the recent list, which hid empty sessions and stopped at 10,000 rows.
