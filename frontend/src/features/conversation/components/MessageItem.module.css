@@ -146,8 +146,13 @@
   padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--hachi-danger);
+  background: transparent;
   color: var(--hachi-danger);
   font: 500 13px var(--font-body);
   cursor: pointer;
   align-self: flex-start;
+}
+
+.retryButton:hover {
+  background: var(--hachi-danger-tint);
 }

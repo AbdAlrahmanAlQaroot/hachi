@@ -156,12 +156,7 @@ export const MessageItem = memo(function MessageItem({
 
           {/* retry button on error */}
           {isError && onRetry && (
-            <button
-              type="button"
-              className={['hachi-danger-outline-btn', styles.retryButton].filter(Boolean).join(' ')}
-              onClick={onRetry}
-              style={{ background: 'transparent' }}
-            >
+            <button type="button" className={styles.retryButton} onClick={onRetry}>
               <Icon name="repeat" size={13} />
               Retry
             </button>
