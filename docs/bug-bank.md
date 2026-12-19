@@ -2690,7 +2690,111 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: hover regression tests for screens with drawers or modals must open them, and action buttons using `:hover` classes must not set resting `background` inline.
 - Locked by: `frontend/tests/work-hover.test.tsx`.
 
-### BB-238: Opening a queue could release a live job claim
+### BB-237: A rejected edit could erase a saved memory fact
+
+- Symptom: A failed edit could leave neither version in memory.
+- Root cause: The editor deleted the old fact before checking the replacement ID.
+- Fix: Confirm the new ID first and keep the draft open on rejection.
+- Avoid: Never delete a saved fact until a distinct replacement is confirmed.
+- Locked by: `frontend/src/lib/data/domains/memory.test.ts`.
+
+### BB-238: Session cleanup counted only visible recent sessions
+
+- Symptom: The preview could report fewer sessions than cleanup deleted.
+- Root cause: The CLI counted the recent list, which hid empty sessions and stopped at 10,000 rows.
+- Fix: The store counts and deletes with the same cutoff predicate.
+- Avoid: Use the cleanup predicate for the preview.
+- Locked by: `tests/test_session_clean.py::test_preview_counts_the_same_empty_sessions_as_cleanup`.
+
+### BB-239: MessageItem retry button shadowed its hover background
+
+- Symptom: hovering the Retry button on an error message in a conversation left its background transparent instead of tinting.
+- Root cause: `MessageItem` in `frontend/src/features/conversation/components/MessageItem.tsx` paired `.hachi-danger-outline-btn` with an inline `style={{ background: 'transparent' }}` to keep a transparent resting fill, which shadowed `.hachi-danger-outline-btn:hover` (the BB-201 pattern), while `frontend/tests/conversation-hover.test.tsx` only rendered composer controls.
+- Fix: moved `background: transparent` and `:hover` (`background: var(--hachi-danger-tint)`) into `.retryButton` in `frontend/src/features/conversation/components/MessageItem.module.css`, dropped the inline `style` and `.hachi-danger-outline-btn` class from `MessageItem.tsx`, and added a `MessageItem` retry test to `frontend/tests/conversation-hover.test.tsx`.
+- Avoid: never keep an inline `background` on a button to override a shared class's resting fill; move both the resting and `:hover` rules into the component's CSS Module or a dedicated CSS class.
+- Locked by: `frontend/tests/conversation-hover.test.tsx`.
+
+### BB-240: Work screen placed durable run wake and cancel actions on the wrong tab
+
+- Symptom: completed durable runs appeared under both Active and History on `/work`, active and waiting durable runs had no Wake or Cancel button, and Retry or Cancel in Needs attention ran against terminal `failed` or `cancelled` runs where wake returned `"not in a waiting state"` and delete returned `"already terminal"`.
+- Root cause: `adaptDurableRun` in `frontend/src/lib/data/domains/work.ts` mapped `completed` into `runs` alongside `adaptDurableFinished`, while `WorkDetail` in `frontend/src/routes/work.tsx` only rendered Retry (`wakeDurableRunLive`) and Cancel run (`cancelDurableRunLive`) inside the `isFailed` branch and only rendered Watch live in `isTask`.
+- Fix: removed `completed` from `adaptDurableRun` in `frontend/src/lib/data/domains/work.ts`, extracted `WorkTaskActions` into `frontend/src/features/work/components/WorkTaskActions.tsx` to expose Wake run (for `durable/waiting`) and Cancel run on active durable runs, and hid wake and cancel controls on terminal durable runs in Needs attention.
+- Avoid: keep terminal durable run statuses out of `runs`, and wire wake and cancel controls only to non-terminal durable runs in Active (`waiting` for wake, non-terminal for cancel).
+- Locked by: `frontend/src/lib/data/domains/work.test.ts` and `frontend/src/features/work/WorkDurableActions.test.tsx`.
+
+### BB-241: OpenAI-compatible Gemini tool calls dropped `extra_content` across turns
+
+- Symptom: multi-turn tool calls against Gemini through `OpenAICompatibleClient` failed on follow-up turns because provider metadata such as `extra_content.google.thought_signature` was missing from assistant `tool_calls`.
+- Root cause: `ToolCall` in `src/hachi/core/llm/_client.py` had no `extra_content` field, `OpenAICompatibleClient._parse_tool_calls` and `generate_stream` discarded `extra_content` from wire responses, `ExecutionLoop.run` in `src/hachi/core/agent/_loop.py` omitted it when storing `tool_use` history blocks, and `OpenAICompatibleClient._adapt_messages` did not restore it on subsequent requests.
+- Fix: added `extra_content` to `ToolCall`, extracted metadata helpers into `src/hachi/core/llm/_tool_call_metadata.py`, and wired round-trip preservation through `_parse_tool_calls`, `generate_stream`, `ExecutionLoop.run`, and `_adapt_messages`.
+- Avoid: never drop unknown provider-specific tool-call metadata when normalizing tool calls into history or rebuilding outbound provider messages.
+- Locked by: `tests/test_streaming.py::test_openai_tool_call_preserves_gemini_extra_content`, `tests/test_streaming.py::test_openai_history_adapter_restores_gemini_extra_content`, `tests/test_streaming.py::test_openai_stream_preserves_gemini_extra_content`, and `tests/test_e2e_loop.py::test_tool_call_provider_metadata_survives_execution_history`.
+
+### BB-242: Invalid thread-limiter, rate-limit, or startup-timeout env values crashed or deadlocked gateway startup
+
+- Symptom: setting `HACHI_GATEWAY_THREAD_LIMITER` to `abc`, empty string, or `-1` crashed FastAPI lifespan startup, setting it to `0` deadlocked all `anyio.to_thread` routes, setting `HACHI_OPENAI_RATE_LIMIT`/`HACHI_CHANNEL_RATE_LIMIT` to `0` or negative silently disabled rate limiting, and `HACHI_GATEWAY_STARTUP_TIMEOUT=nan` or `inf` bypassed positive-timeout validation.
+- Root cause: `_lifespan` in `src/hachi/gateway/fastapi_app.py` parsed `HACHI_GATEWAY_THREAD_LIMITER` with bare `int()` and assigned it directly to `total_tokens`, `_int_env` accepted non-positive integers, and `startup_timeout_seconds` in `src/hachi/gateway/_startup.py` did not check `math.isfinite`.
+- Fix: added `resolve_thread_limiter` in `src/hachi/gateway/_startup.py` (falls back to `64` on invalid/non-positive values and clamps above `1024`), guarded `_int_env` in `src/hachi/gateway/fastapi_app.py` against `<= 0`, and added `math.isfinite` in `startup_timeout_seconds`.
+- Avoid: never pass unvalidated environment numbers into thread limiters, rate limiters, or timeouts; always reject non-finite and non-positive values and bound upper limits.
+- Locked by: `tests/test_security_config_hardening.py::TestGatewayConfigValidation`.
+
+### BB-243: `GET /sessions/{session_id}/messages` skipped session ownership verification
+
+- Symptom: an authenticated caller whose bearer token hash did not match a session's recorded owner could still read that session's message transcript.
+- Root cause: `get_session_messages` in `src/hachi/gateway/routes/sessions.py` relied only on the router's bearer-auth dependency and omitted `_check_session_ownership(session_id, _require_auth(request))`.
+- Fix: added `request: Request` and called `_check_session_ownership(session_id, _require_auth(request))` in `get_session_messages`.
+- Avoid: every per-session route under `src/hachi/gateway/routes/sessions.py` must enforce `_check_session_ownership` alongside bearer authentication.
+- Locked by: `tests/test_security_config_hardening.py::TestSessionMessagesOwnership`.
+
+### BB-244: Safe terminal commands, blob storage, file downloads, and local pack installs had path and symlink bypasses
+
+- Symptom: `head`, `tail`, `ls`, `dir`, `find`, `tree`, `mkdir`, and `ren` bypassed `PermissionGate` when invoked with a blocked or disallowed `cwd`; `LocalStorageProvider._blob_path("..")` passed `Path("..").name == ".."`; `GET /files/{file_id}/content` followed symlinks while `POST /files` buffered full uploads before checking size; local pack installs followed symlinks and zip extraction trusted declared member sizes.
+- Root cause: `_make_guarded_run_terminal` in `src/hachi/tools/os_tools.py` only re-checked `cat`/`type`/`cp`/`mv` against `cwd`, `_blob_path` in `src/hachi/core/storage/_files.py` did not reject `.`/`..` or symlinks, `src/hachi/gateway/routes/files.py` skipped symlink/containment checks and bounded reads, and `src/hachi/core/skills/_community_packs.py` used `os.path.isabs`, `zf.read`, and `shutil.copy2` without symlink guards.
+- Fix: extracted `check_terminal_paths` into `src/hachi/tools/_terminal_path_guard.py`, hardened `_blob_path` and `src/hachi/gateway/routes/files.py` against `.`/`..`, symlinks, and unbounded upload reads, and enforced real-byte zip reads plus symlink checks in `_community_packs.py`.
+- Avoid: resolve every command operand against the actual `cwd`, reject `.`/`..` and symlinks on managed paths, and cap bytes read before buffering untrusted uploads or archive entries.
+- Locked by: `tests/test_security_config_hardening.py::TestTerminalCwdAndSafeCommandSecurity` and `tests/test_security_config_hardening.py::TestBlobAndPackFilesystemSecurity`.
+
+### BB-245: ExecutionLoop lacked per-tool timeouts, doom-loop guards, and per-turn tool caps
+
+- Symptom: a hung tool blocked `ExecutionLoop.run` indefinitely past `max_wall_seconds` and ignored `cancel()`, models stuck calling the same tool with identical arguments burned every iteration, and a single turn could fan out unbounded tool calls.
+- Root cause: `ExecutionLoop.run` in `src/hachi/core/agent/_loop.py` called `_futures[tool_call.id].result()` with no timeout and submitted every model tool call without repeat or volume checks.
+- Fix: added `TurnToolGuard` and `await_tool_future` in `src/hachi/core/agent/_safety_guards.py` and wired them into `ExecutionLoop.run` so consecutive identical calls, per-turn call volume, cancellation, and per-tool / wall-clock timeouts are enforced cleanly.
+- Avoid: never call `Future.result()` without bounded timeout and cancellation checks inside the execution loop.
+- Locked by: `tests/test_reliability_concurrency_leaks.py::TestExecutionLoopSafetyGuards`.
+
+### BB-246: Sub-agents leaked thread pools and parallel delegation blocked past timeout
+
+- Symptom: each `SubAgentRuntime.run` leaked a 4-thread `ExecutionLoop._tool_pool` and ignored its own `timeout_seconds` in `max_wall_seconds`, while `delegate_parallel_tasks` hung in `ThreadPoolExecutor.__exit__` after `futures_wait` timed out.
+- Root cause: `SubAgentRuntime.run` in `src/hachi/core/agent/_sub_agent.py` never called `loop.shutdown(wait=False)` or forwarded `max_wall_seconds`, and `_make_delegate_parallel_tasks` in `src/hachi/tools/delegation_tools.py` used a `with ThreadPoolExecutor` context manager that waits for stuck threads on exit.
+- Fix: forwarded `max_wall_seconds=self._timeout_seconds`, closed `loop` in `finally`, and shut down the parallel delegation pool with `wait=False, cancel_futures=True`.
+- Avoid: always shut down inner `ExecutionLoop` instances in `finally` and use non-blocking pool shutdown after a bounded `futures_wait`.
+- Locked by: `tests/test_reliability_concurrency_leaks.py::TestSubAgentAndDelegationLeaks`.
+
+### BB-247: MemoryWriter lost concurrent writes and SQLite stores leaked connections or stale WAL sidecars
+
+- Symptom: concurrent `MemoryWriter.write_nodes` calls dropped nodes or overwrote `.og` files non-atomically, `FileMetaStore` and `routes/runs.py` leaked open SQLite connections on every call/request, and `hachi restore` left stale `-wal`/`-shm` sidecars beside restored databases.
+- Root cause: `MemoryWriter` in `src/hachi/core/memory/_writer.py` had no lock and used `Path.write_text`, `FileMetaStore` in `src/hachi/core/storage/_files.py` used `with self._connect()` without `closing()` or WAL pragmas, `src/hachi/gateway/routes/runs.py` never closed `RunStateStore()`, and `_restore_file` in `src/hachi/cli/commands/backup.py` replaced only the main DB file.
+- Fix: added `threading.RLock()` and `atomic_write_text` in `MemoryWriter`, enabled WAL + `contextlib.closing` in `FileMetaStore` and `routes/runs.py`, and unlinked stale `-wal`/`-shm` sidecars in `_restore_file`.
+- Avoid: guard shared file writers with a lock and atomic writes, close every per-call SQLite connection with `contextlib.closing`, and remove WAL/SHM sidecars after replacing a SQLite database file.
+- Locked by: `tests/test_reliability_concurrency_leaks.py::TestMemoryWriterConcurrency` and `tests/test_reliability_concurrency_leaks.py::TestSqliteLeaksAndBackupRestore`.
+
+### BB-248: Background sweep and eval-report daemon threads leaked on every booted session
+
+- Symptom: every `boot_agent()` call with `durable_handlers=true` or `eval_reports.enabled=true` spawned another permanent infinite daemon thread.
+- Root cause: `_start_timeout_sweep` and `_start_eval_report_scheduler` in `src/hachi/gateway/orchestrator.py` had no process-level singleton guard on `ProcessSharedServices`.
+- Fix: added `ProcessSharedServices.claim_background_task` in `src/hachi/gateway/shared_services.py` and gated both background starters on it.
+- Avoid: every process-wide background thread started during `boot_agent()` must be claimed once through `ProcessSharedServices`.
+- Locked by: `tests/test_reliability_concurrency_leaks.py::TestBackgroundDaemonSingletonGuard`.
+
+### BB-249: `_load_usage` accepted non-object JSON documents instead of quarantining them
+
+- Symptom: non-object JSON documents (such as `[]`) were not rejected by `_load_usage` and bypassed quarantine.
+- Root cause: `_load_usage` did not verify that the decoded top-level JSON value was a dict/object.
+- Fix: rejected non-object JSON documents in `_load_usage` so they take the quarantine path, and added `"[]"` to the unreadable-usage regression test.
+- Avoid: validate that parsed JSON is a dict/object before reading usage records and route non-object documents through quarantine.
+- Locked by: `tests/unit/og_engine/test_engine_passes.py::test_an_unreadable_usage_file_starts_fresh_and_is_quarantined[non-object]`.
+
+### BB-250: Opening a queue could release a live job claim
 
 - Symptom: Two workers could run the same named handler at once.
 - Root cause: Every queue treated all running handlers as abandoned.

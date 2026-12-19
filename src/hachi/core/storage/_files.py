@@ -15,6 +15,7 @@ Implements:
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import io
 import logging
@@ -176,12 +177,16 @@ class LocalStorageProvider:
         self._dir.mkdir(parents=True, exist_ok=True)
 
     def _blob_path(self, file_id: str) -> Path:
-        """Resolve the on-disk path for *file_id*, rejecting path traversal."""
-        # Strip any directory separators: file_id must be a flat hex string.
+        """Resolve the on-disk path for *file_id*, rejecting traversal and symlinks."""
+        # Strip any directory separators: file_id must be a flat identifier, never "." or "..".
         safe = Path(file_id).name
-        if safe != file_id or not safe:
+        if safe != file_id or not safe or safe in {".", ".."}:
             raise ValueError(f"Invalid file_id (path traversal rejected): {file_id!r}")
-        return self._dir / safe
+        root = self._dir.resolve()
+        candidate = root / safe
+        if candidate.is_symlink() or not candidate.resolve().is_relative_to(root):
+            raise ValueError(f"Invalid file_id (symlink or escape rejected): {file_id!r}")
+        return candidate
 
     def put(self, file_id: str, data: IO[bytes]) -> None:
         """Stream *data* to disk under *file_id*, atomically.
@@ -406,13 +411,16 @@ class FileMetaStore:
             conn.close()
 
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self._db_path))
+        conn = sqlite3.connect(str(self._db_path), timeout=10.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA synchronous=NORMAL")
+        conn.execute("PRAGMA busy_timeout=5000")
         return conn
 
     def save(self, meta: FileMeta) -> None:
         """Insert or replace *meta* in the ``files`` table."""
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn, conn:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO files
@@ -432,7 +440,7 @@ class FileMetaStore:
 
     def get(self, file_id: str) -> FileMeta | None:
         """Return the :class:`FileMeta` for *file_id*, or ``None``."""
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn, conn:
             row = conn.execute("SELECT * FROM files WHERE file_id = ?", (file_id,)).fetchone()
         if row is None:
             return None
@@ -440,7 +448,7 @@ class FileMetaStore:
 
     def list_all(self) -> list[FileMeta]:
         """Return all file records, newest first."""
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn, conn:
             rows = conn.execute("SELECT * FROM files ORDER BY created_at DESC").fetchall()
         return [FileMeta(**dict(r)) for r in rows]
 
@@ -451,7 +459,7 @@ class FileMetaStore:
         extracted_text_ref: str | None = None,
     ) -> None:
         """Update *status* (and optionally *extracted_text_ref*) for *file_id*."""
-        with self._connect() as conn:
+        with contextlib.closing(self._connect()) as conn, conn:
             conn.execute(
                 """
                 UPDATE files

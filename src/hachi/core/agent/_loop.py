@@ -30,6 +30,7 @@ import time
 from collections.abc import Callable, Iterable
 from typing import Any
 
+from hachi.core.agent import _safety_guards
 from hachi.core.agent._tool_results import ToolResultBlocks
 from hachi.core.agent._turn_context import TurnContext
 from hachi.core.events import (
@@ -39,7 +40,13 @@ from hachi.core.events import (
     SESSION_TIME_LIMIT,
     TOOL_RESULT_PREVIEW_MAX,
 )
-from hachi.core.llm import BaseLLMClient, LLMResponse, Message, ToolCall
+from hachi.core.llm import (
+    BaseLLMClient,
+    LLMResponse,
+    Message,
+    ToolCall,
+    tool_use_history_block,
+)
 from hachi.core.obs.trace import (
     TraceContext,
     attach_otel_context,
@@ -458,6 +465,8 @@ class ExecutionLoop:
         self.max_tokens_per_turn = max_tokens_per_turn
         # Wall-clock timeout per run() call (always on; 0 disables).
         self.max_wall_seconds: float = max_wall_seconds
+        self.max_tool_calls_per_turn: int = _safety_guards.DEFAULT_MAX_TOOL_CALLS_PER_TURN
+        self.per_tool_timeout_seconds: float = _safety_guards.DEFAULT_PER_TOOL_TIMEOUT_SECONDS
         # Baseline snapshot taken at the start of each run(); used to compute deltas.
         self._turn_tokens_start: int = 0
         self._turn_cost_start: float = 0.0
@@ -907,6 +916,7 @@ class ExecutionLoop:
 
         try:
             iterations = 0
+            _tool_guard = _safety_guards.TurnToolGuard.for_loop(self)
 
             while iterations < max_iterations:
                 iterations += 1
@@ -1130,9 +1140,7 @@ class ExecutionLoop:
                     self._partial_text.append(response.content)
 
                 for tc in response.tool_calls:
-                    assistant_content.append(
-                        {"type": "tool_use", "id": tc.id, "name": tc.name, "input": tc.input}
-                    )
+                    assistant_content.append(tool_use_history_block(tc))
 
                 if not assistant_content:
                     # Empty response with no tool calls means the LLM stopped
@@ -1208,11 +1216,13 @@ class ExecutionLoop:
 
                 _otel_ctx = copy_otel_context()
                 _trace_ctx = _current_trace_ctx()
-                _futures: dict[str, concurrent.futures.Future] = {}
-                for tool_call in response.tool_calls:
-                    _futures[tool_call.id] = self._tool_pool.submit(
-                        self._execute_single_tool, tool_call, _otel_ctx, _trace_ctx
-                    )
+                _futures = _tool_guard.submit_batch(
+                    self._tool_pool,
+                    self._execute_single_tool,
+                    response.tool_calls,
+                    _otel_ctx,
+                    _trace_ctx,
+                )
 
                 # BB-115: all calls are already submitted, so a suspend must not
                 # relabel calls that really ran as "[not executed]" (the model would
@@ -1230,7 +1240,9 @@ class ExecutionLoop:
                             }
                         )
                         continue
-                    raw_result, tool_error, _suspend = _futures[tool_call.id].result()
+                    raw_result, tool_error, _suspend = _tool_guard.await_result(
+                        _futures[tool_call.id]
+                    )
                     if _suspend is not None:
                         if suspend_exc is None:
                             suspend_exc = _suspend  # the first suspend is the one returned

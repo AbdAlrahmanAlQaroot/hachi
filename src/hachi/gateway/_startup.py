@@ -9,6 +9,8 @@ one result to wait on, either the port the server bound or the exception that st
 from __future__ import annotations
 
 import errno
+import logging
+import math
 import socket
 import sys
 import threading
@@ -19,6 +21,8 @@ import uvicorn
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
+_log = logging.getLogger(__name__)
+
 #: The budget for startup, in seconds.
 #:
 #: A cold start imports the application, builds the control plane, sets up the
@@ -28,6 +32,58 @@ DEFAULT_STARTUP_TIMEOUT_SECONDS = 30.0
 
 #: The variable that overrides the startup budget, in seconds.
 STARTUP_TIMEOUT_ENV = "HACHI_GATEWAY_STARTUP_TIMEOUT"
+
+#: The variable that overrides the AnyIO worker thread limiter.
+THREAD_LIMITER_ENV = "HACHI_GATEWAY_THREAD_LIMITER"
+
+#: Default AnyIO default-threadpool token cap for the gateway.
+DEFAULT_THREAD_LIMITER = 64
+
+#: Upper bound on AnyIO worker thread tokens to prevent OS thread exhaustion.
+MAX_THREAD_LIMITER = 1024
+
+
+def resolve_thread_limiter() -> int:
+    """Return a safe, bounded AnyIO thread-limiter token count for gateway startup.
+
+    Invalid, empty, zero, or negative values fall back to
+    :data:`DEFAULT_THREAD_LIMITER` with a warning instead of crashing or
+    deadlocking gateway lifespan startup. Values above :data:`MAX_THREAD_LIMITER`
+    are clamped.
+    """
+    from hachi.core.config import read_env
+
+    raw = read_env(THREAD_LIMITER_ENV)
+    if raw is None or not raw.strip():
+        return DEFAULT_THREAD_LIMITER
+    try:
+        parsed = int(raw.strip())
+    except ValueError:
+        _log.warning(
+            "%s=%r is not a valid integer; using default %d",
+            THREAD_LIMITER_ENV,
+            raw,
+            DEFAULT_THREAD_LIMITER,
+        )
+        return DEFAULT_THREAD_LIMITER
+    if parsed <= 0:
+        _log.warning(
+            "%s=%d must be positive; using default %d",
+            THREAD_LIMITER_ENV,
+            parsed,
+            DEFAULT_THREAD_LIMITER,
+        )
+        return DEFAULT_THREAD_LIMITER
+    if parsed > MAX_THREAD_LIMITER:
+        _log.warning(
+            "%s=%d exceeds max %d; clamping to %d",
+            THREAD_LIMITER_ENV,
+            parsed,
+            MAX_THREAD_LIMITER,
+            MAX_THREAD_LIMITER,
+        )
+        return MAX_THREAD_LIMITER
+    return parsed
 
 
 def startup_timeout_seconds() -> float:
@@ -50,8 +106,10 @@ def startup_timeout_seconds() -> float:
         seconds = float(raw)
     except ValueError as exc:
         raise OSError(f"{STARTUP_TIMEOUT_ENV} must be a number of seconds, not {raw!r}.") from exc
-    if seconds <= 0:
-        raise OSError(f"{STARTUP_TIMEOUT_ENV} must be greater than zero, not {raw!r}.")
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise OSError(
+            f"{STARTUP_TIMEOUT_ENV} must be a finite number greater than zero, not {raw!r}."
+        )
     return seconds
 
 

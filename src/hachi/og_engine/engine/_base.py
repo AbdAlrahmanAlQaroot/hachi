@@ -400,10 +400,12 @@ class _EngineBase:
         """Load the usage database from disk. Returns empty dict on error."""
         try:
             if self._usage_path.exists():
-                usage: dict[str, dict[str, Any]] = json.loads(
+                raw = json.loads(
                     self._usage_path.read_text(encoding="utf-8")
                 )
-                return usage
+                if not isinstance(raw, dict):
+                    raise ValueError("skill usage DB must be a JSON object")
+                return raw
         except (OSError, ValueError, RecursionError):
             # An unreadable file, or JSON that is invalid or too deeply nested.
             # BB-51: quarantine the unparseable file BEFORE returning the empty

@@ -157,6 +157,36 @@ function GitHubLogo({ size }: { size: number }) {
   );
 }
 
+function GitLabLogo({ size }: { size: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M12 21.42L16.12 8.75H7.88L12 21.42Z" fill="#E24329" />
+      <path d="M12 21.42L7.88 8.75H2.1L12 21.42Z" fill="#FC6D26" />
+      <path
+        d="M2.1 8.75L0.85 12.6C0.74 12.95 0.86 13.33 1.16 13.55L12 21.42L2.1 8.75Z"
+        fill="#FCA326"
+      />
+      <path d="M2.1 8.75H7.88L5.39 1.1C5.26 0.71 4.71 0.71 4.58 1.1L2.1 8.75Z" fill="#E24329" />
+      <path d="M12 21.42L16.12 8.75H21.9L12 21.42Z" fill="#FC6D26" />
+      <path
+        d="M21.9 8.75L23.15 12.6C23.26 12.95 23.14 13.33 22.84 13.55L12 21.42L21.9 8.75Z"
+        fill="#FCA326"
+      />
+      <path
+        d="M21.9 8.75H16.12L18.61 1.1C18.74 0.71 19.29 0.71 19.42 1.1L21.9 8.75Z"
+        fill="#E24329"
+      />
+    </svg>
+  );
+}
+
 function LinearLogo({ size }: { size: number }) {
   return (
     <svg
@@ -283,6 +313,7 @@ const LOGO_REGISTRY: Record<string, LogoRenderer> = {
   discord: (s) => <DiscordLogo size={s} />,
   whatsapp: (s) => <WhatsAppLogo size={s} />,
   github: (s) => <GitHubLogo size={s} />,
+  gitlab: (s) => <GitLabLogo size={s} />,
   linear: (s) => <LinearLogo size={s} />,
   telegram: (s) => <TelegramLogo size={s} />,
 };

@@ -132,9 +132,10 @@ function FactCard({
   onDelete: () => void;
   onSetEditText: (v: string) => void;
   onCancelEdit: () => void;
-  onSave: () => void;
+  onSave: () => Promise<void>;
 }) {
   const isEditing = editingFactId === fact.id;
+  const [saving, setSaving] = useState(false);
 
   return (
     <div
@@ -180,6 +181,7 @@ function FactCard({
       ) : (
         <>
           <textarea
+            disabled={saving}
             value={editingText}
             onChange={(e) => onSetEditText(e.target.value)}
             rows={2}
@@ -202,6 +204,7 @@ function FactCard({
           />
           <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
             <TextBtn
+              disabled={saving}
               onClick={onCancelEdit}
               style={{
                 height: '30px',
@@ -218,7 +221,11 @@ function FactCard({
               Cancel
             </TextBtn>
             <TextBtn
-              onClick={onSave}
+              disabled={saving || !editingText.trim()}
+              onClick={() => {
+                setSaving(true);
+                void onSave().finally(() => setSaving(false));
+              }}
               style={{
                 height: '30px',
                 padding: '0 13px',
@@ -937,17 +944,16 @@ function Memory() {
                         }}
                         onSetEditText={setEditText}
                         onCancelEdit={cancelEdit}
-                        onSave={() => {
-                          const text = editingText;
-                          // 1. Optimistic: persist text in store immediately
-                          saveFact(g.id, fact.id);
-                          // 2. Network: DELETE old + POST new (or just POST for temp ids)
-                          //    On failure, loadMemory() inside saveFactRemote reverts and
-                          //    we show the error to the user.
-                          void saveFactRemote(g.id, fact.id, text).catch((err: unknown) => {
+                        onSave={async () => {
+                          try {
+                            await saveFactRemote(g.id, fact.id, editingText);
+                            if (useStore.getState().editingFactId === fact.id) {
+                              saveFact(g.id, fact.id);
+                            }
+                          } catch (err) {
                             const msg = err instanceof Error ? err.message : 'Failed to save fact';
                             showToast(msg, 'blocked');
-                          });
+                          }
                         }}
                       />
                     ))}

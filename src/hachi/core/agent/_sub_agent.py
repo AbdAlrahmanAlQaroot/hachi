@@ -728,6 +728,7 @@ class SubAgentRuntime:
             max_tokens=self._max_tokens,
             max_cost_per_turn=self._max_cost_per_turn,
             max_tokens_per_turn=self._max_tokens_per_turn,
+            max_wall_seconds=self._timeout_seconds,
         )
 
         # Inject the task as the initial user message
@@ -829,6 +830,8 @@ class SubAgentRuntime:
                 duration_seconds=round(elapsed, 2),
                 token_estimate=self._estimate_tokens_from_memory(memory),
             )
+        finally:
+            loop.shutdown(wait=False)
 
     def _execute_with_timeout(self, loop: ExecutionLoop, start_time: float) -> str:
         """Run the execution loop with a wall-clock timeout check.

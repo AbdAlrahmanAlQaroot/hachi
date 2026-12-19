@@ -1,0 +1,36 @@
+.primaryAction {
+  flex: 1;
+  height: 40px;
+  border-radius: var(--radius-md);
+  border: var(--border-width) solid transparent;
+  color: var(--hachi-canvas);
+  font-family: var(--font-body);
+  font-weight: var(--weight-medium);
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.dangerOutlineAction {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: var(--border);
+  color: var(--hachi-danger);
+  font-family: var(--font-body);
+  font-weight: var(--weight-medium);
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.terminalNote {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--hachi-muted);
+}

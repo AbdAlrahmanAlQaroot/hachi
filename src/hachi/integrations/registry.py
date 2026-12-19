@@ -60,6 +60,18 @@ def _notion_services(_approver: ActionApprover | None) -> tuple[IntegrationServi
     return (NotionPages(), NotionDatabases())
 
 
+def _github_services(approver: ActionApprover | None) -> tuple[IntegrationService, ...]:
+    from hachi.integrations.github import GitHubIntegrationHub
+
+    return (GitHubIntegrationHub(approver=approver),)
+
+
+def _gitlab_services(_approver: ActionApprover | None) -> tuple[IntegrationService, ...]:
+    from hachi.integrations.gitlab import GitLabIntegrationHub
+
+    return (GitLabIntegrationHub(),)
+
+
 def _setup_hint(name: str) -> str:
     return f"Run `hachi setup --tier enhanced` then connect {name} in setup or settings."
 
@@ -82,5 +94,29 @@ NATIVE_INTEGRATIONS: tuple[NativeIntegration, ...] = (
         requires_scopes=("read:content", "write:content"),
         setup_hint=_setup_hint("Notion"),
         services=_notion_services,
+    ),
+    NativeIntegration(
+        id="github",
+        # Default GitHub OAuth App requests no scope (public data only).
+        # Opt into private repository and write access with HACHI_OAUTH_GITHUB_SCOPES
+        # or a fine-grained PAT (`hachi secrets --set github_personal_token`).
+        requires_scopes=(),
+        setup_hint=(
+            "Create a GitHub OAuth App and set HACHI_OAUTH_GITHUB_CLIENT_ID and "
+            "HACHI_OAUTH_GITHUB_CLIENT_SECRET, then connect GitHub in Integrations. "
+            "For private repositories and write tools, set HACHI_OAUTH_GITHUB_SCOPES "
+            "or store a fine-grained PAT with `hachi secrets --set github_personal_token`."
+        ),
+        services=_github_services,
+    ),
+    NativeIntegration(
+        id="gitlab",
+        requires_scopes=("read_user", "read_api", "offline_access"),
+        setup_hint=(
+            "Create a GitLab OAuth application with read_user, read_api, and "
+            "offline_access scopes. Set HACHI_OAUTH_GITLAB_CLIENT_ID and "
+            "HACHI_OAUTH_GITLAB_CLIENT_SECRET, then connect GitLab in Integrations."
+        ),
+        services=_gitlab_services,
     ),
 )

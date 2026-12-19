@@ -97,6 +97,7 @@ from hachi.core.security import (
 )
 from hachi.core.sessions import SessionStore, generate_title
 from hachi.core.storage import CheckpointManager
+from hachi.gateway.shared_services import ProcessSharedServices
 from hachi.gateway.workspace import (
     get_skills_dir,
     get_workspace_dir,
@@ -1953,6 +1954,7 @@ def _start_timeout_sweep(
     job_queue: "JobQueue",
     registry: "JobRegistry | None",
     emit: Any,
+    shared: "ProcessSharedServices | None" = None,
 ) -> None:
     """Start a background thread that sweeps WAITING runs past their timeout_at.
 
@@ -1963,6 +1965,8 @@ def _start_timeout_sweep(
 
     The thread is daemonized so it does not prevent process exit.
     """
+    if shared is not None and not shared.claim_background_task("timeout_sweep"):
+        return
     import threading as _threading
     import time as _time
 
@@ -1989,6 +1993,7 @@ def _start_eval_report_scheduler(
     paths: Any,
     settings: Any,
     emit: Any,
+    shared: "ProcessSharedServices | None" = None,
 ) -> None:
     """Start a background daemon thread that generates weekly failure reports.
 
@@ -2005,7 +2010,11 @@ def _start_eval_report_scheduler(
                   config.
         emit:     The ``emit_runtime_event`` callable already in scope in
                   ``boot_agent``.
+        shared:   Optional process-level singleton container used to start the
+                  scheduler thread at most once per process.
     """
+    if shared is not None and not shared.claim_background_task("eval_report_scheduler"):
+        return
     import threading as _threading
     import time as _time
 
@@ -2886,8 +2895,8 @@ def boot_agent(
     tool_registry.classify(
         core_names=set(_CORE_TOOL_NAMES),
         group_by_name=_GROUP_BY_TOOL_NAME,
-        # Google integration tools all share the "google_" prefix → lazy "google" group.
-        prefix_groups={"google_": "google"},
+        # Provider integration tools share prefixes → lazy per-provider groups.
+        prefix_groups={"google_": "google", "github_": "github", "gitlab_": "gitlab"},
         default="integrations",
     )
 
@@ -3192,7 +3201,7 @@ def boot_agent(
     # user's schedule list.
     # ------------------------------------------------------------------
     if _jobs_cfg.durable_handlers:
-        _start_timeout_sweep(job_queue, _job_registry, emit_runtime_event)
+        _start_timeout_sweep(job_queue, _job_registry, emit_runtime_event, shared=_shared)
 
     # ------------------------------------------------------------------
     # Weekly failure-report scheduler (opt-in, default off).
@@ -3202,7 +3211,7 @@ def boot_agent(
     _eval_cfg = EvalReportSettings.model_validate(config.get("eval_reports", {}))
     if _eval_cfg.enabled:
         _start_eval_report_scheduler(
-            session_store, get_hachi_paths(), _eval_cfg, emit_runtime_event
+            session_store, get_hachi_paths(), _eval_cfg, emit_runtime_event, shared=_shared
         )
 
     emit_runtime_event(

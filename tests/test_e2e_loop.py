@@ -770,3 +770,49 @@ def test_last_suspend_is_none_on_normal_turn() -> None:
     loop.add_user_message("hello")
     loop.run(max_iterations=2)
     assert loop.last_suspend is None
+
+
+def test_tool_call_provider_metadata_survives_execution_history() -> None:
+    """Provider metadata must survive tool execution and remain in assistant history."""
+    from hachi.core.llm._client import ToolCall
+
+    signature = "gemini-round-trip-test-signature"
+    metadata = {"google": {"thought_signature": signature}}
+
+    reg = ToolRegistry()
+    reg.register(_tool("echo"), lambda: "ok")
+
+    responses = [
+        LLMResponse(
+            content="",
+            tool_calls=[
+                ToolCall(
+                    id="gemini_call_1",
+                    name="echo",
+                    input={},
+                    extra_content=metadata,
+                )
+            ],
+        ),
+        LLMResponse(content="Done."),
+    ]
+
+    loop, llm = _make_loop(responses, registry=reg)
+    loop.add_user_message("Run echo")
+    loop.run(max_iterations=3)
+
+    assistant_messages = [
+        message
+        for message in loop.memory.history
+        if message.role == "assistant" and isinstance(message.content, list)
+    ]
+
+    tool_use = next(
+        block
+        for message in assistant_messages
+        for block in message.content
+        if isinstance(block, dict) and block.get("type") == "tool_use"
+    )
+
+    assert tool_use["extra_content"] == metadata
+    assert tool_use["id"] == "gemini_call_1"

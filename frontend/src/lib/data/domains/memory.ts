@@ -7,10 +7,7 @@
 //   POST /memory/facts        → add a fact; body: { group, text }; returns { id }
 //   DELETE /memory/facts/{id} → delete a fact by content-hash id; returns { ok }
 //
-// Edit / update: the gateway has no PATCH/PUT endpoint for facts. "Save" is
-// implemented as delete-then-add so the backend stays authoritative. The store
-// optimistic update fires first; on network failure the page re-fetches from
-// the server and surfacing the error via the reconnecting flag.
+// Edits use two requests. Confirm the replacement before removing the original.
 // ============================================================
 
 import { apiGet, apiSend, USE_MOCKS } from '../client';
@@ -172,86 +169,52 @@ registerLoader('memory', loadMemory);
 
 // ============================================================
 // Mutation wrappers: POST /memory/facts and DELETE /memory/facts/{id}
-//
-// Pattern (mirrors features/approvals/data.ts):
-//   1. Optimistic store update (always, instant)
-//   2. Network call (skipped when USE_MOCKS)
-//   3. On success → refetch via loadMemory() to stay authoritative
-//   4. On failure → setReconnecting(true) + revert the optimistic update by
-//      calling loadMemory() which overwrites the local-only change with server state
 // ============================================================
 
 interface GatewayFactAddResponse {
   id?: string;
+  error?: string;
 }
 
 interface GatewayFactDeleteResponse {
   ok?: boolean;
 }
 
-/**
- * Add a new fact to the given vault group.
- *
- * Valid groups: "core_memory" | "user_profile" | "agent_profile"
- *
- * Unlike the old optimistic-only approach, this function POSTs immediately with
- * the real text (non-empty) so the backend can validate and persist it before
- * we re-hydrate the list. Throws an Error with a user-readable message on
- * failure so callers can surface it in the UI.
- *
- * In MOCK mode: skips the network call and resolves immediately.
- */
-export async function addFact(groupId: string, text: string): Promise<void> {
+async function writeFact(groupId: string, text: string): Promise<string> {
   if (!text.trim()) throw new Error('Fact text cannot be empty');
-  if (USE_MOCKS) return; // keep seeded fixtures, nothing to POST
   const raw = await apiSend<GatewayFactAddResponse>('POST', '/memory/facts', {
     group: groupId,
     text: text.trim(),
   });
-  // Surface backend-level errors (e.g. BLOCKED: or LIMIT_REACHED ids)
-  if (raw?.id && (raw.id.startsWith('BLOCKED:') || raw.id === 'LIMIT_REACHED')) {
+  if (!raw?.id || raw.error) throw new Error(raw?.error || 'Failed to save fact');
+  if (raw.id.startsWith('BLOCKED:') || raw.id === 'LIMIT_REACHED') {
     throw new Error(
       raw.id === 'LIMIT_REACHED' ? 'Memory limit reached' : `Blocked: ${raw.id.slice(8)}`,
     );
   }
-  // Bust the cache so the next route visit refetches, then reload immediately.
+  return raw.id;
+}
+
+export async function addFact(groupId: string, text: string): Promise<void> {
+  if (USE_MOCKS) return;
+  await writeFact(groupId, text);
   invalidate('memory');
   await loadMemory();
 }
 
-/**
- * Save (update) a fact. The gateway has no PATCH endpoint, so this is
- * implemented as DELETE existing + POST new text, preserving the group.
- * Optimistic update fires via the store's saveFact action before this call.
- *
- * For brand-new (locally-created) facts whose id starts with "fn" (the store's
- * temp-id prefix), the DELETE step is skipped because the fact does not exist
- * on the server yet. Only the POST runs.
- *
- * In MOCK mode: delegates entirely to the store action (optimistic-only).
- */
+/** Keep the original until the gateway confirms a distinct replacement. */
 export async function saveFact(groupId: string, factId: string, newText: string): Promise<void> {
-  if (USE_MOCKS) return; // store action already ran optimistically
-  const isLocalTemp = factId.startsWith('fn');
+  if (USE_MOCKS) return;
+  const savedId = await writeFact(groupId, newText);
   try {
-    if (!isLocalTemp) {
-      // Step 1: delete the old fact (by its server-side content-hash id)
-      await apiSend<GatewayFactDeleteResponse>('DELETE', `/memory/facts/${factId}`);
+    // Content-based IDs can be identical. Temporary IDs exist only in the editor.
+    if (savedId !== factId && !factId.startsWith('fn')) {
+      const result = await apiSend<GatewayFactDeleteResponse>('DELETE', `/memory/facts/${factId}`);
+      if (!result?.ok) throw new Error('The original fact was not removed');
     }
-    // Step 2: add the updated (or new) text
-    if (newText.trim()) {
-      await apiSend<GatewayFactAddResponse>('POST', '/memory/facts', {
-        group: groupId,
-        text: newText.trim(),
-      });
-    }
-    // Bust the cache so the next route visit refetches, then reload immediately.
+  } finally {
     invalidate('memory');
     await loadMemory();
-  } catch {
-    // Network errors surface the reconnecting banner via client.ts callback.
-    invalidate('memory');
-    void loadMemory(); // best-effort revert to server state
   }
 }
 

@@ -19,6 +19,7 @@ import httpx
 from pydantic import BaseModel, Field
 
 from hachi.core.config import read_env
+from hachi.core.llm import _tool_call_metadata as _tc_meta
 from hachi.core.security import SecretStore
 
 logger = logging.getLogger(__name__)
@@ -94,6 +95,10 @@ class ToolCall(BaseModel):
             "(BB-54); callers (``ToolRegistry.execute``) must fail this specific "
             "call loudly instead of running the tool with empty/partial args."
         ),
+    )
+    extra_content: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Provider-specific tool-call metadata, such as Gemini thought signatures.",
     )
 
 
@@ -535,16 +540,7 @@ class OpenAICompatibleClient(BaseLLMClient):
                     if btype == "text":
                         text_parts.append(block.get("text", ""))
                     elif btype == "tool_use":
-                        tool_calls.append(
-                            {
-                                "id": block["id"],
-                                "type": "function",
-                                "function": {
-                                    "name": block["name"],
-                                    "arguments": json.dumps(block.get("input", {})),
-                                },
-                            }
-                        )
+                        tool_calls.append(_tc_meta.build_openai_tool_call(block))
                 out: dict[str, Any] = {
                     "role": "assistant",
                     "content": " ".join(text_parts) or None,
@@ -670,7 +666,15 @@ class OpenAICompatibleClient(BaseLLMClient):
                 args = {}
                 parse_error = f"malformed tool-call argument JSON: {exc}"
             call_id = str(raw_call.get("id") or "") or _synthesize_tool_call_id()
-            tool_calls.append(ToolCall(id=call_id, name=name, input=args, parse_error=parse_error))
+            tool_calls.append(
+                ToolCall(
+                    id=call_id,
+                    name=name,
+                    input=args,
+                    parse_error=parse_error,
+                    extra_content=_tc_meta.extract_extra_content(raw_call),
+                )
+            )
         return tool_calls
 
     @staticmethod
@@ -788,18 +792,9 @@ class OpenAICompatibleClient(BaseLLMClient):
                     text_parts.append(text)
                     yield text
 
-                # Tool-call fragments
+                # Tool-call fragments (BB-241: preserve extra_content across deltas)
                 for tc_delta in delta.get("tool_calls", []) or []:
-                    idx: int = tc_delta.get("index", 0)
-                    if idx not in tc_acc:
-                        tc_acc[idx] = {"id": "", "name": "", "args": []}
-                    if tc_delta.get("id"):
-                        tc_acc[idx]["id"] = tc_delta["id"]
-                    fn = tc_delta.get("function", {})
-                    if fn.get("name"):
-                        tc_acc[idx]["name"] = fn["name"]
-                    if fn.get("arguments"):
-                        tc_acc[idx]["args"].append(fn["arguments"])
+                    _tc_meta.merge_stream_tool_call_delta(tc_acc, tc_delta)
 
         # Reconstruct full tool calls. BB-54: truncated/malformed argument JSON
         # (e.g. a max_tokens cutoff mid-tool-call) must NOT silently become
@@ -826,7 +821,13 @@ class OpenAICompatibleClient(BaseLLMClient):
                 parse_error = f"malformed/truncated tool-call argument JSON: {exc}"
             call_id = str(acc["id"] or "") or _synthesize_tool_call_id()
             tool_calls.append(
-                ToolCall(id=call_id, name=acc["name"], input=args, parse_error=parse_error)
+                ToolCall(
+                    id=call_id,
+                    name=acc["name"],
+                    input=args,
+                    parse_error=parse_error,
+                    extra_content=acc.get("extra_content", {}),
+                )
             )
 
         # A real generation happened (text and/or tool calls were produced) but the
