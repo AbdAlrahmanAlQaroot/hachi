@@ -26,6 +26,8 @@ from hachi.core.sessions import _modality_spend
 
 logger = logging.getLogger(__name__)
 
+_BEFORE_CUTOFF = "FROM sessions WHERE started_at < ?"
+
 
 class SessionStore:
     """SQLite-backed session persistence for cross-session search and analytics.
@@ -906,6 +908,12 @@ class SessionStore:
             self._conn.commit()
         return True
 
+    def count_sessions_before(self, cutoff_iso: str) -> int:
+        """Count all sessions eligible for cleanup, including empty sessions."""
+        with self._lock:
+            row = self._conn.execute("SELECT COUNT(*) " + _BEFORE_CUTOFF, (cutoff_iso,)).fetchone()
+            return int(row[0])
+
     def delete_sessions_before(self, cutoff_iso: str) -> int:
         """Delete all sessions that started before *cutoff_iso* and their messages.
 
@@ -920,25 +928,15 @@ class SessionStore:
         Returns:
             The number of sessions deleted (0 if none matched the cutoff).
         """
-        with self._lock:
-            # Find IDs first so we can delete messages and count in one pass.
-            rows = self._conn.execute(
-                "SELECT id FROM sessions WHERE started_at < ?", (cutoff_iso,)
-            ).fetchall()
-            if not rows:
-                return 0
-            ids = [row[0] for row in rows]
-            placeholders = ",".join("?" * len(ids))
+        with self._lock, self._conn:
+            # The first delete starts the write transaction. Use one cutoff parameter
+            # per statement so large histories never exceed SQLite's variable limit.
             self._conn.execute(
-                f"DELETE FROM messages WHERE session_id IN ({placeholders})",
-                ids,  # noqa: S608
+                "DELETE FROM messages WHERE session_id IN (SELECT id " + _BEFORE_CUTOFF + ")",
+                (cutoff_iso,),
             )
-            self._conn.execute(
-                f"DELETE FROM sessions WHERE id IN ({placeholders})",
-                ids,  # noqa: S608
-            )
-            self._conn.commit()
-        return len(ids)
+            deleted = self._conn.execute("DELETE " + _BEFORE_CUTOFF, (cutoff_iso,))
+            return deleted.rowcount
 
     def delete_empty_sessions(self) -> int:
         """Delete all sessions that have no messages and return the count deleted.

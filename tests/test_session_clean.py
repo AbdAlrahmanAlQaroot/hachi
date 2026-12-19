@@ -45,7 +45,10 @@ _NEW_SESSION = {
 
 def _mock_store(sessions=None, delete_before_result: int = 1) -> MagicMock:
     store = MagicMock()
-    store.get_recent_sessions.return_value = sessions if sessions is not None else [_OLD_SESSION]
+    rows = sessions if sessions is not None else [_OLD_SESSION]
+    store.count_sessions_before.side_effect = lambda cutoff: sum(
+        row["started_at"] < cutoff for row in rows
+    )
     store.delete_sessions_before.return_value = delete_before_result
     return store
 
@@ -210,3 +213,27 @@ def test_session_clean_multiple_sessions() -> None:
         result = runner.invoke(app, ["session", "clean", "--json"])
     payload = json.loads(result.output)
     assert payload["deleted"] == 2
+
+
+def test_preview_counts_the_same_empty_sessions_as_cleanup(isolated_hachi_home: Path) -> None:
+    """BB-238: The preview must count even sessions hidden from the recent list."""
+    store = SessionStore()
+    empty = store.start_session()
+    visible = store.start_session()
+    store.log_message(visible, "user", "hello")
+    store.shutdown()
+
+    args = ["session", "clean", "--older-than", "0", "--json"]
+    preview = runner.invoke(app, [*args, "--dry-run"])
+    assert preview.exit_code == 0, preview.output
+    assert json.loads(preview.output)["would_delete"] == 2
+
+    cleanup = runner.invoke(app, args)
+    assert cleanup.exit_code == 0, cleanup.output
+    assert json.loads(cleanup.output)["deleted"] == 2
+    store = SessionStore()
+    try:
+        assert store.get_session(empty) is None
+        assert store.get_session(visible) is None
+    finally:
+        store.shutdown()
