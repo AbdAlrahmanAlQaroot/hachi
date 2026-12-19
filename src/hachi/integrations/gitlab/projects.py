@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import base64
 import binascii
-from typing import Any
+from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 from hachi.integrations.gitlab.service import GitLabService
+
+if TYPE_CHECKING:
+    from hachi.core.agent import ToolRegistry
 
 _PROJECT_LIMIT = 100
 _CONTENT_LIMIT = 200_000
@@ -50,7 +53,7 @@ class GitLabProjects(GitLabService):
             ("Last activity", "last_activity_at"),
         )
         return "\n".join(
-            f"{label}: {payload.get(key) if payload.get(key) is not None else '—'}"
+            f"{label}: {payload.get(key) if payload.get(key) is not None else '(not set)'}"
             for label, key in fields
         )
 
@@ -107,7 +110,7 @@ class GitLabProjects(GitLabService):
             raise ValueError(f"File exceeds the {_CONTENT_LIMIT // 1000} KB read limit.")
         return f"File: {file_path}\nRef: {ref or 'default branch'}\n\n{text}"
 
-    def register_tools(self, registry: Any) -> None:
+    def register_tools(self, registry: ToolRegistry) -> None:
         registry.register(
             {
                 "name": "gitlab_list_projects",

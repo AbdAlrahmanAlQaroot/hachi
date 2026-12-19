@@ -1,6 +1,13 @@
 """Native GitHub integration services."""
 
+from hachi.integrations.github.hub import GitHubIntegrationHub
+from hachi.integrations.github.issues import GitHubIssues
 from hachi.integrations.github.pull_requests import GitHubPullRequests
 from hachi.integrations.github.repositories import GitHubRepositories
 
-__all__ = ["GitHubPullRequests", "GitHubRepositories"]
+__all__ = [
+    "GitHubIntegrationHub",
+    "GitHubIssues",
+    "GitHubPullRequests",
+    "GitHubRepositories",
+]

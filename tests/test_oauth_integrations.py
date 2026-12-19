@@ -36,6 +36,7 @@ from hachi.integrations.oauth_flow import (
     oauth_callback,
     oauth_disconnect,
     oauth_start,
+    refresh_oauth_token,
 )
 
 # ---------------------------------------------------------------------------
@@ -663,3 +664,84 @@ class TestOAuthAutoEnablesCapability:
 
         assert cb_resp.status_code == 400
         mock_enable.assert_not_called()
+
+
+class TestGitProviderOAuthEdgeCases:
+    def test_github_oauth_honors_explicit_scope_opt_in(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("HACHI_OAUTH_GITHUB_CLIENT_ID", "github-client-id")
+        monkeypatch.setenv("HACHI_OAUTH_GITHUB_SCOPES", "repo, read:user")
+        from urllib.parse import parse_qs, urlparse
+
+        result = oauth_start("github")
+        params = parse_qs(urlparse(result["authorization_url"]).query)
+        assert params["scope"] == ["repo read:user"]
+
+    def test_github_http_200_oauth_error_payload_is_rejected(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("HACHI_OAUTH_GITHUB_CLIENT_ID", "github-client-id")
+        monkeypatch.setenv("HACHI_OAUTH_GITHUB_CLIENT_SECRET", "github-secret")
+        from urllib.parse import parse_qs, urlparse
+
+        result = oauth_start("github")
+        state = parse_qs(urlparse(result["authorization_url"]).query)["state"][0]
+
+        fake_resp = MagicMock()
+        fake_resp.is_success = True
+        fake_resp.status_code = 200
+        fake_resp.json.return_value = {
+            "error": "bad_verification_code",
+            "error_description": "The code passed is incorrect or expired.",
+        }
+
+        with (
+            patch("hachi.integrations.oauth_flow._provider.httpx.post", return_value=fake_resp),
+            patch.object(OAuthTokenStore, "save") as save_mock,
+        ):
+            connector_id, ok, err = oauth_callback("expired-code", state)
+
+        assert connector_id == "github"
+        assert ok is False
+        assert "bad_verification_code" in err
+        save_mock.assert_not_called()
+
+    def test_gitlab_disconnect_posts_to_revoke_endpoint(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("HACHI_OAUTH_GITLAB_CLIENT_ID", "gl-id")
+        monkeypatch.setenv("HACHI_OAUTH_GITLAB_CLIENT_SECRET", "gl-secret")
+
+        with (
+            patch.object(OAuthTokenStore, "load", return_value={"access_token": "gl-tok"}),
+            patch.object(OAuthTokenStore, "delete") as delete_mock,
+            patch("hachi.integrations.oauth_flow._provider.httpx.post") as post_mock,
+        ):
+            result = oauth_disconnect("gitlab")
+
+        assert result == {"connected": False, "connector_id": "gitlab"}
+        post_mock.assert_called_once_with(
+            "https://gitlab.com/oauth/revoke",
+            data={
+                "client_id": "gl-id",
+                "client_secret": "gl-secret",
+                "token": "gl-tok",
+            },
+        )
+        delete_mock.assert_called_once_with("gitlab")
+
+    def test_refresh_oauth_token_public_api(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("HACHI_OAUTH_GITLAB_CLIENT_ID", "gl-id")
+        monkeypatch.setenv("HACHI_OAUTH_GITLAB_CLIENT_SECRET", "gl-secret")
+
+        fake_resp = MagicMock()
+        fake_resp.is_success = True
+        fake_resp.json.return_value = {"access_token": "new-tok", "expires_in": 7200}
+
+        with patch("hachi.integrations.oauth_flow._provider.httpx.post", return_value=fake_resp):
+            refreshed = refresh_oauth_token("gitlab", {"refresh_token": "r-tok"})
+
+        assert refreshed["access_token"] == "new-tok"
+        assert refreshed["refresh_token"] == "r-tok"
+        assert "expires_at" in refreshed

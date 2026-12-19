@@ -24,9 +24,7 @@ class GitLabService:
         if self._token:
             return self._token
 
-        from hachi.integrations.connector_registry import get_connector
-        from hachi.integrations.oauth_flow import OAuthTokenStore
-        from hachi.integrations.oauth_flow._provider import _refresh_token
+        from hachi.integrations.oauth_flow import OAuthTokenStore, refresh_oauth_token
 
         store = OAuthTokenStore()
         token_data = store.load("gitlab")
@@ -38,12 +36,9 @@ class GitLabService:
 
         expires_at = token_data.get("expires_at") if token_data else None
         if isinstance(expires_at, (int, float)) and expires_at <= time.time() + 60:
-            connector = get_connector("gitlab")
-            if connector is None:
-                raise RuntimeError("GitLab OAuth connector is not registered.")
             try:
-                token_data = _refresh_token(connector, token_data)
-            except RuntimeError as exc:
+                token_data = refresh_oauth_token("gitlab", token_data or {})
+            except (RuntimeError, ValueError) as exc:
                 raise RuntimeError(
                     "GitLab access token expired and refresh failed. "
                     "Reconnect GitLab in Integrations."

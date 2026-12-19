@@ -60,14 +60,14 @@ def _notion_services(_approver: ActionApprover | None) -> tuple[IntegrationServi
     return (NotionPages(), NotionDatabases())
 
 
-def _github_services(_approver: ActionApprover | None) -> tuple[IntegrationService, ...]:
-    from hachi.integrations.github.hub import GitHubIntegrationHub
+def _github_services(approver: ActionApprover | None) -> tuple[IntegrationService, ...]:
+    from hachi.integrations.github import GitHubIntegrationHub
 
-    return (GitHubIntegrationHub(),)
+    return (GitHubIntegrationHub(approver=approver),)
 
 
 def _gitlab_services(_approver: ActionApprover | None) -> tuple[IntegrationService, ...]:
-    from hachi.integrations.gitlab.hub import GitLabIntegrationHub
+    from hachi.integrations.gitlab import GitLabIntegrationHub
 
     return (GitLabIntegrationHub(),)
 
@@ -97,14 +97,15 @@ NATIVE_INTEGRATIONS: tuple[NativeIntegration, ...] = (
     ),
     NativeIntegration(
         id="github",
-        # GitHub OAuth App requests no scope: public repository metadata is read-only.
-        # GitHub App installations with Contents: read-only are the path for private repos.
+        # Default GitHub OAuth App requests no scope (public data only).
+        # Opt into private repository and write access with HACHI_OAUTH_GITHUB_SCOPES
+        # or a fine-grained PAT (`hachi secrets --set github_personal_token`).
         requires_scopes=(),
         setup_hint=(
             "Create a GitHub OAuth App and set HACHI_OAUTH_GITHUB_CLIENT_ID and "
             "HACHI_OAUTH_GITHUB_CLIENT_SECRET, then connect GitHub in Integrations. "
-            "The OAuth App exposes public repository data only. Private repository "
-            "support through GitHub App installation tokens is not implemented yet."
+            "For private repositories and write tools, set HACHI_OAUTH_GITHUB_SCOPES "
+            "or store a fine-grained PAT with `hachi secrets --set github_personal_token`."
         ),
         services=_github_services,
     ),

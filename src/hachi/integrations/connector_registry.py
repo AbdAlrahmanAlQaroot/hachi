@@ -400,20 +400,21 @@ CONNECTORS: tuple[ConnectorDef, ...] = (
             ),
         ],
     ),
-    # --- GitHub (public repository browsing via OAuth App; private repos use a GitHub App) ---
+    # --- GitHub (OAuth App default: public repos; opt-in HACHI_OAUTH_GITHUB_SCOPES or PAT) ---
     ConnectorDef(
         id="github",
         name="GitHub",
         category="development",
         auth_type="oauth2",
         authorize_url="https://github.com/login/oauth/authorize",
-        token_url="https://github.com/login/oauth/access_token",
+        token_url="https://github.com/login/oauth/access_token",  # noqa: S106 - an endpoint URL, not a secret
         revoke_url="",
-        # No scope = public-information access only. A GitHub App installation
-        # with read-only permissions is a future path for private repository access.
+        # No default scope = public-information access only. Set HACHI_OAUTH_GITHUB_SCOPES
+        # or store a fine-grained PAT (github_personal_token / GITHUB_TOKEN) for private
+        # repositories and write actions.
         default_scopes=[],
         client_id_env="HACHI_OAUTH_GITHUB_CLIENT_ID",
-        client_secret_env="HACHI_OAUTH_GITHUB_CLIENT_SECRET",
+        client_secret_env="HACHI_OAUTH_GITHUB_CLIENT_SECRET",  # noqa: S106 - an env var name, not a secret
         needs_offline=False,
     ),
     # --- GitLab (read-only project / repository integration) ---
@@ -423,11 +424,11 @@ CONNECTORS: tuple[ConnectorDef, ...] = (
         category="development",
         auth_type="oauth2",
         authorize_url="https://gitlab.com/oauth/authorize",
-        token_url="https://gitlab.com/oauth/token",
+        token_url="https://gitlab.com/oauth/token",  # noqa: S106 - an endpoint URL, not a secret
         revoke_url="https://gitlab.com/oauth/revoke",
         default_scopes=["read_user", "read_api", "offline_access"],
         client_id_env="HACHI_OAUTH_GITLAB_CLIENT_ID",
-        client_secret_env="HACHI_OAUTH_GITLAB_CLIENT_SECRET",
+        client_secret_env="HACHI_OAUTH_GITLAB_CLIENT_SECRET",  # noqa: S106 - an env var name, not a secret
         needs_offline=True,
     ),
     # --- Tavily (web search provider) ---

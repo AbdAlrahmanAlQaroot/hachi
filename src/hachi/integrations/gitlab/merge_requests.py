@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING
 
 from hachi.integrations.gitlab.service import GitLabService
+
+if TYPE_CHECKING:
+    from hachi.core.agent import ToolRegistry
 
 _MR_LIMIT = 100
 
@@ -12,9 +15,7 @@ _MR_LIMIT = 100
 class GitLabMergeRequests(GitLabService):
     """Read merge requests and their descriptions."""
 
-    def list_merge_requests(
-        self, project: str, state: str = "opened", limit: int = 20
-    ) -> str:
+    def list_merge_requests(self, project: str, state: str = "opened", limit: int = 20) -> str:
         """List merge requests for a project."""
         if state not in {"opened", "closed", "merged", "locked", "all"}:
             raise ValueError("state must be opened, closed, merged, locked, or all.")
@@ -42,9 +43,7 @@ class GitLabMergeRequests(GitLabService):
         """Get one merge request's metadata and description."""
         if iid < 1:
             raise ValueError("iid must be a positive merge-request number.")
-        payload = self._get(
-            f"/projects/{self.project_id(project)}/merge_requests/{iid}"
-        )
+        payload = self._get(f"/projects/{self.project_id(project)}/merge_requests/{iid}")
         if not isinstance(payload, dict):
             raise RuntimeError("GitLab returned an unexpected merge-request document.")
         return (
@@ -58,7 +57,7 @@ class GitLabMergeRequests(GitLabService):
             f"{payload.get('description') or 'No description.'}"
         )
 
-    def register_tools(self, registry: Any) -> None:
+    def register_tools(self, registry: ToolRegistry) -> None:
         registry.register(
             {
                 "name": "gitlab_list_merge_requests",

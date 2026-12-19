@@ -278,20 +278,6 @@ _GROUP_BY_TOOL_NAME: dict[str, str] = {
     "play_audio": "voice",
     "get_audio_info": "voice",
     **{name: "google" for name in GOOGLE_TOOL_NAMES},
-    **{
-        "github_list_repositories": "github",
-        "github_get_repository": "github",
-        "github_list_branches": "github",
-        "github_read_file": "github",
-        "github_list_pull_requests": "github",
-        "github_get_pull_request": "github",
-        "gitlab_list_projects": "gitlab",
-        "gitlab_get_project": "gitlab",
-        "gitlab_list_branches": "gitlab",
-        "gitlab_read_file": "gitlab",
-        "gitlab_list_merge_requests": "gitlab",
-        "gitlab_get_merge_request": "gitlab",
-    },
 }
 
 
@@ -2900,8 +2886,8 @@ def boot_agent(
     tool_registry.classify(
         core_names=set(_CORE_TOOL_NAMES),
         group_by_name=_GROUP_BY_TOOL_NAME,
-        # Google integration tools all share the "google_" prefix → lazy "google" group.
-        prefix_groups={"google_": "google"},
+        # Provider integration tools share prefixes → lazy per-provider groups.
+        prefix_groups={"google_": "google", "github_": "github", "gitlab_": "gitlab"},
         default="integrations",
     )
 

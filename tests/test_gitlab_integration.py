@@ -59,7 +59,7 @@ class TestGitLabToken:
             patch.object(OAuthTokenStore, "load", return_value=expired),
             patch.object(OAuthTokenStore, "save") as save,
             patch(
-                "hachi.integrations.oauth_flow._provider._refresh_token",
+                "hachi.integrations.oauth_flow.refresh_oauth_token",
                 return_value=refreshed,
             ),
         ):
