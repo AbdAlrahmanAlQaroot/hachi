@@ -2697,6 +2697,13 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: Confirm the new ID first and keep the draft open on rejection.
 - Avoid: Never delete a saved fact until a distinct replacement is confirmed.
 - Locked by: `frontend/src/lib/data/domains/memory.test.ts`.
+### BB-239: Session cleanup counted only visible recent sessions
+
+- Symptom: The preview could report fewer sessions than cleanup deleted.
+- Root cause: The CLI counted the recent list, which hid empty sessions and stopped at 10,000 rows.
+- Fix: The store counts and deletes with the same cutoff predicate.
+- Avoid: Use the cleanup predicate for the preview.
+- Locked by: `tests/test_session_clean.py::test_preview_counts_the_same_empty_sessions_as_cleanup`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

@@ -415,9 +415,7 @@ def session_clean(
     cutoff_iso = cutoff_dt.isoformat()
 
     store = SessionStore()
-    all_sessions = store.get_recent_sessions(limit=10_000)
-    matching = [s for s in all_sessions if str(s.get("started_at") or "") < cutoff_iso]
-    count = len(matching)
+    count = store.count_sessions_before(cutoff_iso)
 
     if count == 0:
         store.shutdown()
