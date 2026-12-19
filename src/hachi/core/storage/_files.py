@@ -176,12 +176,16 @@ class LocalStorageProvider:
         self._dir.mkdir(parents=True, exist_ok=True)
 
     def _blob_path(self, file_id: str) -> Path:
-        """Resolve the on-disk path for *file_id*, rejecting path traversal."""
-        # Strip any directory separators: file_id must be a flat hex string.
+        """Resolve the on-disk path for *file_id*, rejecting traversal and symlinks."""
+        # Strip any directory separators: file_id must be a flat identifier, never "." or "..".
         safe = Path(file_id).name
-        if safe != file_id or not safe:
+        if safe != file_id or not safe or safe in {".", ".."}:
             raise ValueError(f"Invalid file_id (path traversal rejected): {file_id!r}")
-        return self._dir / safe
+        root = self._dir.resolve()
+        candidate = root / safe
+        if candidate.is_symlink() or not candidate.resolve().is_relative_to(root):
+            raise ValueError(f"Invalid file_id (symlink or escape rejected): {file_id!r}")
+        return candidate
 
     def put(self, file_id: str, data: IO[bytes]) -> None:
         """Stream *data* to disk under *file_id*, atomically.
