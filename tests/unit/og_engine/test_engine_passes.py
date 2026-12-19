@@ -172,7 +172,9 @@ def test_lint_levels_depend_on_the_role(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "content", ["{not json", "[" * 100_000 + "]" * 100_000], ids=["corrupt", "too deep"]
+    "content",
+    ["{not json", "[]", "[" * 100_000 + "]" * 100_000],
+    ids=["corrupt", "non-object", "too deep"],
 )
 def test_an_unreadable_usage_file_starts_fresh_and_is_quarantined(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: str

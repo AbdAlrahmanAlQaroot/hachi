@@ -2786,6 +2786,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: every process-wide background thread started during `boot_agent()` must be claimed once through `ProcessSharedServices`.
 - Locked by: `tests/test_reliability_concurrency_leaks.py::TestBackgroundDaemonSingletonGuard`.
 
+### BB-249: `_load_usage` accepted non-object JSON documents instead of quarantining them
+
+- Symptom: non-object JSON documents (such as `[]`) were not rejected by `_load_usage` and bypassed quarantine.
+- Root cause: `_load_usage` did not verify that the decoded top-level JSON value was a dict/object.
+- Fix: rejected non-object JSON documents in `_load_usage` so they take the quarantine path, and added `"[]"` to the unreadable-usage regression test.
+- Avoid: validate that parsed JSON is a dict/object before reading usage records and route non-object documents through quarantine.
+- Locked by: `tests/unit/og_engine/test_engine_passes.py::test_an_unreadable_usage_file_starts_fresh_and_is_quarantined[non-object]`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
