@@ -1,0 +1,163 @@
+"""Per-turn tool execution safety guards: doom-loop, call cap, and bounded wait."""
+
+from __future__ import annotations
+
+import concurrent.futures
+import json
+import time
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    import threading
+    from collections.abc import Callable, Sequence
+    from typing import Protocol
+
+    from hachi.core.llm import ToolCall
+
+    class _LoopGuardConfig(Protocol):
+        max_tool_calls_per_turn: int
+        per_tool_timeout_seconds: float
+        _cancel_event: threading.Event
+        _wall_deadline: float | None
+
+
+DEFAULT_MAX_TOOL_CALLS_PER_TURN = 50
+DEFAULT_MAX_IDENTICAL_TOOL_REPEATS = 3
+DEFAULT_PER_TOOL_TIMEOUT_SECONDS = 120.0
+_WAIT_SLICE_SECONDS = 0.2
+
+ToolOutcome = tuple[Any, bool, Any]
+
+
+def _resolved_error_future(message: str) -> concurrent.futures.Future[ToolOutcome]:
+    future: concurrent.futures.Future[ToolOutcome] = concurrent.futures.Future()
+    future.set_result((message, True, None))
+    return future
+
+
+def _call_signature(tool_call: ToolCall) -> tuple[str, str]:
+    return (tool_call.name, json.dumps(tool_call.input, sort_keys=True, default=str))
+
+
+class TurnToolGuard:
+    """Track per-turn tool-call volume and consecutive identical-call loops."""
+
+    def __init__(
+        self,
+        *,
+        max_tool_calls: int = DEFAULT_MAX_TOOL_CALLS_PER_TURN,
+        max_identical_repeats: int = DEFAULT_MAX_IDENTICAL_TOOL_REPEATS,
+        cancel_event: threading.Event | None = None,
+        wall_deadline: float | None = None,
+        per_tool_timeout: float = DEFAULT_PER_TOOL_TIMEOUT_SECONDS,
+    ) -> None:
+        self._max_tool_calls = max_tool_calls
+        self._max_identical_repeats = max_identical_repeats
+        self._cancel_event = cancel_event
+        self._wall_deadline = wall_deadline
+        self._per_tool_timeout = per_tool_timeout
+        self._calls_in_turn = 0
+        self._last_signature: tuple[str, str] | None = None
+        self._repeat_count = 0
+
+    @classmethod
+    def for_loop(cls, loop: _LoopGuardConfig) -> TurnToolGuard:
+        """Build a turn guard from an ``ExecutionLoop`` instance's current settings."""
+        return cls(
+            max_tool_calls=loop.max_tool_calls_per_turn,
+            cancel_event=loop._cancel_event,
+            wall_deadline=loop._wall_deadline,
+            per_tool_timeout=loop.per_tool_timeout_seconds,
+        )
+
+    def await_result(self, future: concurrent.futures.Future[ToolOutcome]) -> ToolOutcome:
+        """Wait for *future* using this turn's cancel event and timeout settings."""
+        return await_tool_future(
+            future,
+            cancel_event=self._cancel_event,
+            wall_deadline=self._wall_deadline,
+            per_tool_timeout=self._per_tool_timeout,
+        )
+
+    def _rejection_reason(self, tool_call: ToolCall) -> str | None:
+        if self._max_tool_calls > 0 and self._calls_in_turn >= self._max_tool_calls:
+            return (
+                f"Error: Per-turn tool-call limit ({self._max_tool_calls}) exceeded. "
+                "Summarize your progress and stop calling tools."
+            )
+        signature = _call_signature(tool_call)
+        if signature == self._last_signature:
+            self._repeat_count += 1
+        else:
+            self._last_signature = signature
+            self._repeat_count = 1
+        if self._max_identical_repeats > 0 and self._repeat_count >= self._max_identical_repeats:
+            return (
+                f"Error: Repeated identical call to '{tool_call.name}' detected "
+                f"({self._repeat_count} times in a row). Change your approach or answer the user."
+            )
+        self._calls_in_turn += 1
+        return None
+
+    def submit_batch(
+        self,
+        pool: concurrent.futures.ThreadPoolExecutor,
+        executor: Callable[[ToolCall, object, object], ToolOutcome],
+        tool_calls: Sequence[ToolCall],
+        otel_ctx: object,
+        trace_ctx: object,
+    ) -> dict[str, concurrent.futures.Future[ToolOutcome]]:
+        """Submit allowed tool calls to *pool* and short-circuit guarded ones."""
+        futures: dict[str, concurrent.futures.Future[ToolOutcome]] = {}
+        for tool_call in tool_calls:
+            reason = self._rejection_reason(tool_call)
+            if reason is not None:
+                futures[tool_call.id] = _resolved_error_future(reason)
+            else:
+                futures[tool_call.id] = pool.submit(executor, tool_call, otel_ctx, trace_ctx)
+        return futures
+
+
+def _compute_deadline(
+    wall_deadline: float | None, per_tool_timeout: float
+) -> tuple[float | None, float]:
+    now = time.monotonic()
+    deadlines: list[float] = []
+    if per_tool_timeout > 0:
+        deadlines.append(now + per_tool_timeout)
+    if wall_deadline is not None:
+        deadlines.append(wall_deadline)
+    if not deadlines:
+        return None, 0.0
+    effective = min(deadlines)
+    return effective, max(0.0, effective - now)
+
+
+def await_tool_future(
+    future: concurrent.futures.Future[ToolOutcome],
+    *,
+    cancel_event: threading.Event | None,
+    wall_deadline: float | None,
+    per_tool_timeout: float = DEFAULT_PER_TOOL_TIMEOUT_SECONDS,
+) -> ToolOutcome:
+    """Wait for a submitted tool future with cancellation and timeout enforcement."""
+    deadline, budget = _compute_deadline(wall_deadline, per_tool_timeout)
+    while True:
+        if cancel_event is not None and cancel_event.is_set():
+            future.cancel()
+            return ("Error: Tool call cancelled.", True, None)
+        slice_timeout = _WAIT_SLICE_SECONDS
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                future.cancel()
+                return (
+                    f"Error: Tool execution timed out after {budget:.1f}s.",
+                    True,
+                    None,
+                )
+            slice_timeout = min(_WAIT_SLICE_SECONDS, remaining)
+        try:
+            return future.result(timeout=slice_timeout)
+        except concurrent.futures.TimeoutError:
+            continue

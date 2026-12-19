@@ -733,10 +733,11 @@ def _make_delegate_parallel_tasks(
         results: list[dict[str, Any]] = [{}] * len(items)
         futures: list[Future[str]] = []
 
-        with ThreadPoolExecutor(
+        pool = ThreadPoolExecutor(
             max_workers=min(_PARALLEL_MAX_WORKERS, len(items)),
             thread_name_prefix="hachi-subagent",
-        ) as pool:
+        )
+        try:
             for idx, task_spec in enumerate(items):
                 role = str(task_spec.get("role", "researcher"))
                 task = str(task_spec.get("task", ""))
@@ -749,6 +750,9 @@ def _make_delegate_parallel_tasks(
                 futures.append(fut)
 
             done, timed_out = futures_wait(futures, timeout=timeout_sec)
+        finally:
+            # Never wait for timed-out worker threads; otherwise timeout_sec is defeated.
+            pool.shutdown(wait=False, cancel_futures=True)
 
         for fut in futures:
             idx = fut._hachi_idx  # type: ignore[attr-defined]
