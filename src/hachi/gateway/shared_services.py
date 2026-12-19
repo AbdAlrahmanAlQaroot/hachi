@@ -118,6 +118,18 @@ class ProcessSharedServices:
     initialized_at: float = field(default_factory=time.monotonic)
     # Process-level EventBus (None when bus_funnel flag is off).
     event_bus: Any = field(default=None)  # EventBus | None
+    # Tracks single-instance background daemon threads claimed for this process.
+    _background_tasks: set[str] = field(default_factory=set, repr=False)
+    _background_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def claim_background_task(self, name: str) -> bool:
+        """Atomically claim a named process-level background task once."""
+        with self._background_lock:
+            if name in self._background_tasks:
+                return False
+            self._background_tasks.add(name)
+            return True
+
     # Process-level WaitConditionRegistry (None when durable_handlers off).
     wait_registry: Any = field(default=None)  # WaitConditionRegistry | None
     # Hot-reload routing store (None until first session boots with routing).

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import secrets
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -51,8 +52,8 @@ def _add_read_routes(
         from hachi.core.runtime.store import RunStateStore
 
         caller_hash = _require_auth(request)
-        store = RunStateStore()
-        runs = store.list_all(limit=limit)
+        with contextlib.closing(RunStateStore()) as store:
+            runs = store.list_all(limit=limit)
         if caller_hash is not None:
             runs = [
                 r
@@ -68,8 +69,8 @@ def _add_read_routes(
         from hachi.core.runtime.state import RunStateView
         from hachi.core.runtime.store import RunStateStore
 
-        store = RunStateStore()
-        run = store.get(run_id)
+        with contextlib.closing(RunStateStore()) as store:
+            run = store.get(run_id)
         if run is None:
             raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
         _check_run_ownership(run.session_id, _require_auth(request))
@@ -134,8 +135,8 @@ def _add_control_routes(
         result_payload: dict[str, Any] = body.get("result", {}) if isinstance(body, dict) else {}
         source: str = body.get("source", "webhook") if isinstance(body, dict) else "webhook"
 
-        store = RunStateStore()
-        run = store.get(run_id)
+        with contextlib.closing(RunStateStore()) as store:
+            run = store.get(run_id)
         if run is None:
             raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
         _check_run_ownership(run.session_id, _require_auth(request))
@@ -172,21 +173,21 @@ def _add_control_routes(
         from hachi.core.runtime.store import RunStateStore
         from hachi.core.runtime.waits import get_wait_registry
 
-        store = RunStateStore()
-        run = store.get(run_id)
-        if run is None:
-            raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
-        _check_run_ownership(run.session_id, _require_auth(request))
+        with contextlib.closing(RunStateStore()) as store:
+            run = store.get(run_id)
+            if run is None:
+                raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
+            _check_run_ownership(run.session_id, _require_auth(request))
 
-        terminal = {RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.CANCELLED}
-        if run.status in terminal:
-            return {
-                "run_id": run_id,
-                "status": run.status.value,
-                "note": "already terminal",
-            }
+            terminal = {RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.CANCELLED}
+            if run.status in terminal:
+                return {
+                    "run_id": run_id,
+                    "status": run.status.value,
+                    "note": "already terminal",
+                }
 
-        get_wait_registry().disarm(run_id)
-        run = run.model_copy(update={"status": RunStatus.CANCELLED, "updated_at": now_iso()})
-        store.upsert(run)
+            get_wait_registry().disarm(run_id)
+            run = run.model_copy(update={"status": RunStatus.CANCELLED, "updated_at": now_iso()})
+            store.upsert(run)
         return {"run_id": run_id, "status": RunStatus.CANCELLED.value}

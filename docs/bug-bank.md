@@ -2690,6 +2690,38 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: hover regression tests for screens with drawers or modals must open them, and action buttons using `:hover` classes must not set resting `background` inline.
 - Locked by: `frontend/tests/work-hover.test.tsx`.
 
+### BB-237: ExecutionLoop lacked per-tool timeouts, doom-loop guards, and per-turn tool caps
+
+- Symptom: a hung tool blocked `ExecutionLoop.run` indefinitely past `max_wall_seconds` and ignored `cancel()`, models stuck calling the same tool with identical arguments burned every iteration, and a single turn could fan out unbounded tool calls.
+- Root cause: `ExecutionLoop.run` in `src/hachi/core/agent/_loop.py` called `_futures[tool_call.id].result()` with no timeout and submitted every model tool call without repeat or volume checks.
+- Fix: added `TurnToolGuard` and `await_tool_future` in `src/hachi/core/agent/_safety_guards.py` and wired them into `ExecutionLoop.run` so consecutive identical calls, per-turn call volume, cancellation, and per-tool / wall-clock timeouts are enforced cleanly.
+- Avoid: never call `Future.result()` without bounded timeout and cancellation checks inside the execution loop.
+- Locked by: `tests/test_reliability_concurrency_leaks.py::TestExecutionLoopSafetyGuards`.
+
+### BB-238: Sub-agents leaked thread pools and parallel delegation blocked past timeout
+
+- Symptom: each `SubAgentRuntime.run` leaked a 4-thread `ExecutionLoop._tool_pool` and ignored its own `timeout_seconds` in `max_wall_seconds`, while `delegate_parallel_tasks` hung in `ThreadPoolExecutor.__exit__` after `futures_wait` timed out.
+- Root cause: `SubAgentRuntime.run` in `src/hachi/core/agent/_sub_agent.py` never called `loop.shutdown(wait=False)` or forwarded `max_wall_seconds`, and `_make_delegate_parallel_tasks` in `src/hachi/tools/delegation_tools.py` used a `with ThreadPoolExecutor` context manager that waits for stuck threads on exit.
+- Fix: forwarded `max_wall_seconds=self._timeout_seconds`, closed `loop` in `finally`, and shut down the parallel delegation pool with `wait=False, cancel_futures=True`.
+- Avoid: always shut down inner `ExecutionLoop` instances in `finally` and use non-blocking pool shutdown after a bounded `futures_wait`.
+- Locked by: `tests/test_reliability_concurrency_leaks.py::TestSubAgentAndDelegationLeaks`.
+
+### BB-239: MemoryWriter lost concurrent writes and SQLite stores leaked connections or stale WAL sidecars
+
+- Symptom: concurrent `MemoryWriter.write_nodes` calls dropped nodes or overwrote `.og` files non-atomically, `FileMetaStore` and `routes/runs.py` leaked open SQLite connections on every call/request, and `hachi restore` left stale `-wal`/`-shm` sidecars beside restored databases.
+- Root cause: `MemoryWriter` in `src/hachi/core/memory/_writer.py` had no lock and used `Path.write_text`, `FileMetaStore` in `src/hachi/core/storage/_files.py` used `with self._connect()` without `closing()` or WAL pragmas, `src/hachi/gateway/routes/runs.py` never closed `RunStateStore()`, and `_restore_file` in `src/hachi/cli/commands/backup.py` replaced only the main DB file.
+- Fix: added `threading.RLock()` and `atomic_write_text` in `MemoryWriter`, enabled WAL + `contextlib.closing` in `FileMetaStore` and `routes/runs.py`, and unlinked stale `-wal`/`-shm` sidecars in `_restore_file`.
+- Avoid: guard shared file writers with a lock and atomic writes, close every per-call SQLite connection with `contextlib.closing`, and remove WAL/SHM sidecars after replacing a SQLite database file.
+- Locked by: `tests/test_reliability_concurrency_leaks.py::TestMemoryWriterConcurrency` and `tests/test_reliability_concurrency_leaks.py::TestSqliteLeaksAndBackupRestore`.
+
+### BB-240: Background sweep and eval-report daemon threads leaked on every booted session
+
+- Symptom: every `boot_agent()` call with `durable_handlers=true` or `eval_reports.enabled=true` spawned another permanent infinite daemon thread.
+- Root cause: `_start_timeout_sweep` and `_start_eval_report_scheduler` in `src/hachi/gateway/orchestrator.py` had no process-level singleton guard on `ProcessSharedServices`.
+- Fix: added `ProcessSharedServices.claim_background_task` in `src/hachi/gateway/shared_services.py` and gated both background starters on it.
+- Avoid: every process-wide background thread started during `boot_agent()` must be claimed once through `ProcessSharedServices`.
+- Locked by: `tests/test_reliability_concurrency_leaks.py::TestBackgroundDaemonSingletonGuard`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
