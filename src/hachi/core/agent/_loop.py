@@ -39,7 +39,13 @@ from hachi.core.events import (
     SESSION_TIME_LIMIT,
     TOOL_RESULT_PREVIEW_MAX,
 )
-from hachi.core.llm import BaseLLMClient, LLMResponse, Message, ToolCall
+from hachi.core.llm import (
+    BaseLLMClient,
+    LLMResponse,
+    Message,
+    ToolCall,
+    tool_use_history_block,
+)
 from hachi.core.obs.trace import (
     TraceContext,
     attach_otel_context,
@@ -1130,9 +1136,7 @@ class ExecutionLoop:
                     self._partial_text.append(response.content)
 
                 for tc in response.tool_calls:
-                    assistant_content.append(
-                        {"type": "tool_use", "id": tc.id, "name": tc.name, "input": tc.input}
-                    )
+                    assistant_content.append(tool_use_history_block(tc))
 
                 if not assistant_content:
                     # Empty response with no tool calls means the LLM stopped

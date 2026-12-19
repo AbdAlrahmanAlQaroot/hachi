@@ -812,3 +812,104 @@ def test_openai_stream_surfaces_finish_reason() -> None:
 
     _, final = drain_stream(client.generate_stream(messages=[Message(role="user", content="q")]))
     assert final.stop_reason == "max_tokens"
+
+
+def test_openai_tool_call_preserves_gemini_extra_content() -> None:
+    from hachi.core.llm._client import OpenAICompatibleClient
+
+    signature = "test-gemini-thought-signature"
+    calls = OpenAICompatibleClient._parse_tool_calls(
+        [
+            {
+                "id": "call_123",
+                "type": "function",
+                "function": {
+                    "name": "test_tool",
+                    "arguments": '{"value": 42}',
+                },
+                "extra_content": {"google": {"thought_signature": signature}},
+            }
+        ]
+    )
+
+    assert len(calls) == 1
+    assert calls[0].extra_content == {"google": {"thought_signature": signature}}
+
+
+def test_openai_history_adapter_restores_gemini_extra_content() -> None:
+    from hachi.core.llm._client import OpenAICompatibleClient
+
+    signature = "test-gemini-thought-signature"
+    messages = [
+        Message(
+            role="assistant",
+            content=[
+                {
+                    "type": "tool_use",
+                    "id": "call_123",
+                    "name": "test_tool",
+                    "input": {"value": 42},
+                    "extra_content": {"google": {"thought_signature": signature}},
+                }
+            ],
+        )
+    ]
+
+    adapted = OpenAICompatibleClient._adapt_messages(messages)
+    tool_call = adapted[0]["tool_calls"][0]
+
+    assert tool_call["extra_content"] == {"google": {"thought_signature": signature}}
+
+
+def test_openai_stream_preserves_gemini_extra_content() -> None:
+    client = _make_openai_client()
+    signature = "test-gemini-stream-signature"
+
+    chunks = [
+        {
+            "choices": [
+                {
+                    "index": 0,
+                    "delta": {
+                        "tool_calls": [
+                            {
+                                "index": 0,
+                                "id": "call_stream_123",
+                                "type": "function",
+                                "function": {
+                                    "name": "test_tool",
+                                    "arguments": '{"value":',
+                                },
+                                "extra_content": {"google": {"thought_signature": signature}},
+                            }
+                        ]
+                    },
+                }
+            ]
+        },
+        {
+            "choices": [
+                {
+                    "index": 0,
+                    "delta": {
+                        "tool_calls": [
+                            {
+                                "index": 0,
+                                "function": {"arguments": "42}"},
+                            }
+                        ]
+                    },
+                }
+            ]
+        },
+    ]
+
+    body = "\n".join(f"data: {json.dumps(chunk)}" for chunk in chunks) + "\ndata: [DONE]\n"
+
+    client._http.stream = MagicMock(return_value=_make_mock_stream_response(body))
+
+    _, final = drain_stream(client.generate_stream(messages=[Message(role="user", content="test")]))
+
+    assert len(final.tool_calls) == 1
+    assert final.tool_calls[0].input == {"value": 42}
+    assert final.tool_calls[0].extra_content == {"google": {"thought_signature": signature}}

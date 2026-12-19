@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from hachi.core.llm._routing.router import ModelRouter, NoRouteError, RouteConstraints
     from hachi.core.llm._routing.snapshot import RoutingSnapshot
     from hachi.core.llm._routing.validate import validate_routing
+    from hachi.core.llm._tool_call_metadata import tool_use_history_block
 
 _EXPORTS = {
     "AnthropicClient": "_client",
@@ -60,6 +61,7 @@ _EXPORTS = {
     "record_background_usage": "_cost",
     "record_voice_usage": "_cost",
     "today_utc_str": "_cost",
+    "tool_use_history_block": "_tool_call_metadata",
     "Capability": "_routing.capability",
     "classify_turn_capability": "_routing.classifier",
     "BUNDLED_MODEL_DEFAULTS": "_routing.descriptor",
@@ -101,6 +103,7 @@ __all__ = [
     "record_voice_usage",
     "resolve_available_models",
     "today_utc_str",
+    "tool_use_history_block",
     "validate_routing",
 ]
 

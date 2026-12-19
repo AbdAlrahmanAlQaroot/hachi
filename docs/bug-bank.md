@@ -2690,6 +2690,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: hover regression tests for screens with drawers or modals must open them, and action buttons using `:hover` classes must not set resting `background` inline.
 - Locked by: `frontend/tests/work-hover.test.tsx`.
 
+### BB-237: OpenAI-compatible Gemini tool calls dropped `extra_content` across turns
+
+- Symptom: multi-turn tool calls against Gemini through `OpenAICompatibleClient` failed on follow-up turns because provider metadata such as `extra_content.google.thought_signature` was missing from assistant `tool_calls`.
+- Root cause: `ToolCall` in `src/hachi/core/llm/_client.py` had no `extra_content` field, `OpenAICompatibleClient._parse_tool_calls` and `generate_stream` discarded `extra_content` from wire responses, `ExecutionLoop.run` in `src/hachi/core/agent/_loop.py` omitted it when storing `tool_use` history blocks, and `OpenAICompatibleClient._adapt_messages` did not restore it on subsequent requests.
+- Fix: added `extra_content` to `ToolCall`, extracted metadata helpers into `src/hachi/core/llm/_tool_call_metadata.py`, and wired round-trip preservation through `_parse_tool_calls`, `generate_stream`, `ExecutionLoop.run`, and `_adapt_messages`.
+- Avoid: never drop unknown provider-specific tool-call metadata when normalizing tool calls into history or rebuilding outbound provider messages.
+- Locked by: `tests/test_streaming.py::test_openai_tool_call_preserves_gemini_extra_content`, `tests/test_streaming.py::test_openai_history_adapter_restores_gemini_extra_content`, `tests/test_streaming.py::test_openai_stream_preserves_gemini_extra_content`, and `tests/test_e2e_loop.py::test_tool_call_provider_metadata_survives_execution_history`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
