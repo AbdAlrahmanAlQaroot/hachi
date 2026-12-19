@@ -1,0 +1,32 @@
+::meta
+  title: Core RubyGems Package Info
+  version: 1.0.0
+  domain: development|ruby|packages
+
+::index
+  # node-id    | type  | scope | conf | keywords
+  core_rubygems | skill | all   | 1.0  | rubygems, ruby gem, gem info, ruby library, bundler package, gem version
+
+::node[core_rubygems]
+->[:role=skill]
+->[:keywords=rubygems, ruby gem, gem info, ruby library, bundler package, gem version]
+
+::api[get_rubygems_package]
+method=GET
+endpoint=https://rubygems.org/api/v1/gems/{gem}.json
+schema={"gem": "string"}
+fields=name, version, info, licenses, homepage_uri, source_code_uri, documentation_uri, downloads
+description=Fetches the latest published metadata of a Ruby gem from the public RubyGems registry: version, description, licenses, homepage, source code URL, documentation URL, and download count. No API key needed.
+
+::dense
+RubyGems package metadata: latest version, description, license, URLs, downloads. No key needed.
+
+::steps
+1. Get the exact Ruby gem name from the user (e.g., rails, sinatra, rspec).
+2. Call `get_rubygems_package`.
+3. Report `version`, `info`, `licenses`, `homepage_uri`, `source_code_uri`, and `documentation_uri` if present, along with `downloads` if helpful.
+4. If the call returns an HTTP 404 error, tell the user the gem was not found on RubyGems and suggest checking the spelling.
+5. Remind the user that this is the latest published version on RubyGems, not necessarily the version installed in their environment (`bundle info <gem>` or `gem list <gem>` shows that).
+
+::assertions
+assert gem != "" "A Ruby gem name is required."
