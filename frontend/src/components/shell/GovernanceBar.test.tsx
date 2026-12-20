@@ -1,9 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { GovernanceBar } from './GovernanceBar';
 import { useStore } from '../../lib/store/store';
-
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }));
 
 const INITIAL = useStore.getState();
 
@@ -24,17 +22,16 @@ describe('GovernanceBar (BB-266)', () => {
 
     expect(screen.getByText(safety).style.color).toBe(color);
   });
+});
 
-  it('writes an over-budget amount in the danger text color', () => {
-    useStore.setState({ spent: 6, budget: 5 });
+describe('GovernanceBar spend', () => {
+  // The sidebar's budget widget is the one place that shows today's spend.
+  it('leaves the spend amount to the sidebar', () => {
+    useStore.setState({ spent: 0.41, budget: 5 });
     render(<GovernanceBar />);
 
-    expect(screen.getByText('$6.00').style.color).toBe('var(--hachi-danger-fg)');
-  });
-
-  it('gives the spend button the full height of the bar to click', () => {
-    render(<GovernanceBar />);
-
-    expect(screen.getByRole('button', { name: /today/ }).style.alignSelf).toBe('stretch');
+    expect(screen.queryByText('$0.41')).toBeNull();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

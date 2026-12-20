@@ -1,11 +1,10 @@
 // ============================================================
 // GovernanceBar: persistent status strip shown on every route.
-// Shows: safety posture · spent / budget (spent-first) · connection status
+// Shows: safety posture · connection status. Today's spend lives in the sidebar's
+// budget widget, so the bar doesn't repeat it.
 // ============================================================
 
-import { useNavigate } from '@tanstack/react-router';
 import { useStore } from '../../lib/store/store';
-import { fmtUSD } from '../../lib/ui/format';
 import type { SafetyLevel } from '../../lib/data/types';
 
 interface PostureMeta {
@@ -25,21 +24,10 @@ function postureMeta(level: SafetyLevel): PostureMeta {
 
 export function GovernanceBar() {
   const safety = useStore((s) => s.safety);
-  const spent = useStore((s) => s.spent);
-  const budget = useStore((s) => s.budget);
   const reconnecting = useStore((s) => s.reconnecting);
   const operator = useStore((s) => s.operator);
-  const setWorkFilter = useStore((s) => s.setWorkFilter);
-  const navigate = useNavigate();
 
   const pm = postureMeta(safety);
-  const pct = budget > 0 ? Math.min(100, (spent / budget) * 100) : 0;
-  const overBudget = budget > 0 && spent > budget;
-
-  const handleCostClick = () => {
-    setWorkFilter('spend');
-    void navigate({ to: '/work' as never });
-  };
 
   return (
     <div
@@ -72,75 +60,6 @@ export function GovernanceBar() {
         />
         <span style={{ color: pm.fg, fontWeight: 500 }}>{pm.label}</span>
       </span>
-
-      <span
-        style={{ width: '1px', height: '12px', background: 'var(--hachi-line)', flexShrink: 0 }}
-      />
-
-      {/* Live cost readout: spent-first, links to Work→Spend */}
-      <button
-        type="button"
-        onClick={handleCostClick}
-        title="View spend details"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          // Fill the bar's height, so the click target is taller than the text line.
-          alignSelf: 'stretch',
-          gap: '6px',
-          flexShrink: 0,
-          border: 'none',
-          background: 'transparent',
-          cursor: 'pointer',
-          fontFamily: 'var(--font-mono)',
-          fontSize: '12px',
-          padding: 0,
-          color: 'inherit',
-        }}
-      >
-        <span
-          style={{
-            color: overBudget ? 'var(--hachi-danger-fg)' : 'var(--hachi-ink)',
-            fontWeight: 500,
-            userSelect: 'text',
-            fontVariantNumeric: 'tabular-nums',
-          }}
-        >
-          {fmtUSD(spent)}
-        </span>
-        {budget > 0 && (
-          <>
-            <span style={{ color: 'var(--hachi-muted)' }}>/ {fmtUSD(budget)} today</span>
-            <span
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(pct)}
-              aria-label={`Budget: ${pct.toFixed(0)}% used`}
-              style={{
-                display: 'inline-block',
-                width: '48px',
-                height: '3px',
-                borderRadius: '999px',
-                background: 'var(--hachi-line)',
-                overflow: 'hidden',
-                flexShrink: 0,
-              }}
-            >
-              <span
-                style={{
-                  display: 'block',
-                  width: `${pct}%`,
-                  height: '100%',
-                  background: overBudget ? 'var(--hachi-danger)' : 'var(--hachi-trust)',
-                  borderRadius: '999px',
-                  transition: 'width 0.3s ease',
-                }}
-              />
-            </span>
-          </>
-        )}
-      </button>
 
       {operator && (
         <>

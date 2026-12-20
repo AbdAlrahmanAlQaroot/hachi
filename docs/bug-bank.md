@@ -3076,8 +3076,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 
 - Symptom: The footer's "guarded" and "open" labels measured about 3.1:1 and 2.4:1 on the canvas at 12px.
 - Root cause: `GovernanceBar` used the base state colors, which are for dots and fills, as text colors.
-- Fix: The labels and the over-budget amount use the `-fg` text tokens.
-  The spend button also fills the bar's height, so its click target is taller than its text line.
+- Fix: The labels use the `-fg` text tokens.
 - Avoid: Text in a state color uses the `-fg` token, never the base token.
 - Locked by: `frontend/src/components/shell/GovernanceBar.test.tsx`.
 
