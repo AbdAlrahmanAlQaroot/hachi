@@ -80,13 +80,20 @@ is the single accent, used *rarely and intentionally* — the mark and primary a
 text or large fills.
 
 ### Color
-- **One accent.** Torii red `#D64933` (lifts to `#E25A44` on dark). If a screen has more than a few
+- **One accent.** Torii red `#C94230` (lifts to `#E25A44` on dark). If a screen has more than a few
   red pixels, it's wrong. Cream `#F3E9D2` / bone `#FBF7EF` / surface `#FFFDF8` do the heavy lifting.
-- **Navy `#2F4B7C`** is the workhorse secondary — links, secondary buttons, the idle "listening" state.
+- **Where red goes:** the mark, primary buttons, the "Allow once" outline, the leash count badge,
+  the `hachi ▸` prompt, recording and streaming indicators, and the focus ring. Nothing else.
+- **Red as text on a tint** (cream or the red tint) uses `--hachi-brand-fg`, which holds 4.5:1.
+- **Navy `#2F4B7C`** (lifts to `#8CA9D8` on dark) is the workhorse secondary — links, secondary
+  buttons, the idle "listening" state, and every selected or measured thing: switches, selected
+  options, the current nav item, progress and budget meters.
 - **States are their own families:** working = amber `#E0922E`, done = green `#3F9D6B`, blocked/danger
   = `#C0392B`. **Danger red is deliberately distinct from brand red** so "destructive" never reads as
   "primary action."
-- **Status pills** = tinted background + dark same-family text (e.g. amber text on `#FBEBD6`).
+- **Status pills** = tinted background + dark same-family text (e.g. amber text on `#FBEBD6`), using
+  the `-fg` tokens (`--hachi-working-fg`, `--hachi-success-fg`, `--hachi-danger-fg`) so the text holds 4.5:1.
+- **Secondary text** is `--hachi-muted` `#696460` (`#9C968C` on dark).
 - Dark mode: canvas `#16151A`, surface `#201E25`, ink becomes bone. Red stays the anchor in both modes.
 
 ### Type
@@ -108,7 +115,8 @@ text or large fills.
 ### Motion
 - Durations **120 / 200 / 320ms**, one shared ease **`cubic-bezier(.2,.7,.3,1)`**.
 - Calm fades and short slides. No bounces, no springy overshoot, no infinite decorative loops on
-  content. **Hover:** darken the fill (brand → `#C23E2C`) or tint the bg; don't lighten. **Press:**
+  content. **Hover:** darken the fill (primary button `#C23E2C` → `#A8351E`) or tint the bg; don't lighten.
+  The one exception is the primary button on dark, whose text is the dark canvas: it lifts on hover to keep 4.5:1. **Press:**
   settle/darken, no large scale jumps.
 - **The loyal loop** — the loading spinner is an **infinity / figure-8 in Torii red** (8 = ∞ = always
   on; "hachi" means eight). `assets/hachi-loop.svg`.

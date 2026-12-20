@@ -4,7 +4,7 @@ import React from "react";
 export function Badge({ tone = "neutral", style = {}, children, ...rest }) {
   const tones = {
     neutral: { bg: "var(--hachi-cream)", fg: "var(--text-muted)" },
-    brand: { bg: "var(--hachi-brand-tint)", fg: "var(--hachi-brand-hover)" },
+    brand: { bg: "var(--hachi-brand-tint)", fg: "var(--hachi-brand-fg)" },
     navy: { bg: "var(--hachi-trust-tint)", fg: "var(--hachi-trust)" },
   };
   const t = tones[tone] || tones.neutral;
