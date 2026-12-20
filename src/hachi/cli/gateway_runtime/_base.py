@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
+import inspect
 import logging
 import threading
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
-from hachi.core.config import (
-    get_hachi_paths,
-)
+from hachi.core.config import get_hachi_paths
 from hachi.core.sessions import SessionStore
 from hachi.gateway.control_plane import ConnectRequest, GatewayEvent, GatewayProtocolError
 from hachi.gateway.orchestrator import AgentSession, boot_agent
@@ -171,7 +170,13 @@ class _RuntimeBase:
         Returns:
             A booted :class:`AgentSession` ready to receive user input.
         """
-        agent = boot_agent(resume_session_id=resume_session_id)
+        boot_params = inspect.signature(boot_agent).parameters
+        if "session_id" in boot_params or any(
+            p.kind is inspect.Parameter.VAR_KEYWORD for p in boot_params.values()
+        ):
+            agent = boot_agent(resume_session_id=resume_session_id, session_id=session_id)
+        else:
+            agent = boot_agent(resume_session_id=resume_session_id)
         # Expose the resident worker to the module-level readiness probe so it
         # can check worker liveness without coupling probe ↔ runtime instance.
         global _GATEWAY_RESIDENT_WORKER  # noqa: PLW0603

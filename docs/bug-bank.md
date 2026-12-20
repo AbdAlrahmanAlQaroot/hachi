@@ -2811,6 +2811,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+### BB-252: Approval endpoints lacked per-session ownership enforcement
+
+- Symptom: `GET /approvals` returned every pending request and `POST /approvals/{request_id}` resolved any pending request regardless of which session created it.
+- Root cause: `PermissionRequest` and `RegistryApprover` did not carry the originating `session_id`, and `build_approvals_router` did not receive `_require_auth` or `_check_session_ownership`.
+- Fix: Added optional `session_id` on `PermissionRequest`, `RegistryApprover`, `PendingApprovalRegistry`, and `boot_agent`, and enforced C1 ownership checks in `src/hachi/gateway/routes/approvals.py`.
+- Avoid: Pass `control_plane`, `_require_auth`, and `_check_session_ownership` to every router that exposes session-scoped state or actions.
+- Locked by: `tests/test_approval_session_ownership.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
