@@ -41,7 +41,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--hachi-brand-tint);
-  color: var(--hachi-brand);
+  color: var(--hachi-brand-fg);
 }
 
 .kindTag {

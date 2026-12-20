@@ -76,3 +76,20 @@ describe('LeashPrompt: button weighting (BB-85)', () => {
     expect(screen.getByText('README.md')).toBeTruthy();
   });
 });
+
+describe('LeashPrompt: leash explanation', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('explains the leash by default', () => {
+    render(<LeashPrompt {...BASE_PROPS} />);
+    expect(screen.getByText(/The leash keeps you in control/)).toBeTruthy();
+  });
+
+  it('leaves the explanation out when the screen already carries it', () => {
+    render(<LeashPrompt {...BASE_PROPS} explain={false} />);
+    expect(screen.queryByText(/The leash keeps you in control/)).toBeNull();
+  });
+});

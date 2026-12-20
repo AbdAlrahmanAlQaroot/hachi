@@ -39,9 +39,6 @@ function riskMeta(r: RiskKey | string): RiskMeta {
 
 // ---- Approval card (needs live countdown per card) ----
 
-/** The card fills its grid cell instead of the leash prompt's fixed width. */
-const FILL_COLUMN = { width: '100%' };
-
 interface ApprovalCardProps {
   approval: Approval;
   /** Whether this card carries the one-time leash explanation. */
@@ -77,7 +74,6 @@ export function ApprovalCard({
       onDecline={onDecline}
       headerTestId="approval-header"
       actionsTestId="approval-actions"
-      style={FILL_COLUMN}
     />
   );
 }

@@ -32,7 +32,7 @@ export interface LeashPromptProps {
   countdown?: string | null;
   /** Progress bar for timed approvals: 0–100 percent remaining + bar color. */
   countdownBar?: { pct: number; color: string };
-  /** Set false where the screen already explains the leash, or on every card but the first. Defaults to true. */
+  /** Whether the card may show the leash explanation. False where the screen already carries it. Defaults to true. */
   explain?: boolean;
   /** data-testid for the header region (for regression tests). */
   headerTestId?: string;
@@ -227,7 +227,7 @@ export function LeashPrompt({
             wordBreak: 'break-word',
           }}
         >
-          <span style={{ color: 'var(--hachi-brand-fg, #A8351E)' }}>{'hachi ▸'}</span> {action}
+          <span style={{ color: 'var(--hachi-brand-fg)' }}>{'hachi ▸'}</span> {action}
         </div>
       )}
 

@@ -2951,7 +2951,23 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   The card now shows the command, the touched paths, and the countdown bar.
 - Avoid: Resolve an approval only through the approvals data functions, which update the store and post to the gateway.
   Never wire a decision button to a store action or an empty function.
-- Locked by: `frontend/src/features/home/Home.test.tsx` (`allows and declines the card you act on`, `always allows the card you arm and confirm`) and `frontend/src/features/home/components/ApprovalCard.test.tsx` (`shows the exact command and the paths it touches`).
+- Locked by: `frontend/tests/home-route.test.tsx`, `frontend/src/features/home/Home.test.tsx` (`allows and declines the card you act on`, `always allows the card you arm and confirm`), and `frontend/src/features/home/components/ApprovalCard.test.tsx` (`shows the exact command and the paths it touches`).
+
+### BB-253: The home screen ask input collapsed to a sliver on a phone
+
+- Symptom: Below 768px the "Ask Hachi to do something" input was about 19px tall above a full-size button.
+- Root cause: The phone rule stacks the ask form into a column, where the input's `flex: 1` applies to the vertical axis with a zero basis and overrides its height.
+- Fix: The phone block in `StartCard.module.css` sets `flex: none` on the input.
+- Avoid: When a media query turns a flex row into a column, reset `flex` on the children that had a fixed height.
+- Locked by: `frontend/tests/layout-rules.test.ts`.
+
+### BB-254: Integration account cards were crushed on wide screens
+
+- Symptom: At 1440px and wider, the account cards on the Integrations screen wrapped their names and status pills over three lines.
+- Root cause: A wide-screen rule in `responsive.css` forced the grid to three columns inside a column whose width does not grow.
+- Fix: Removed the rule, so the grid keeps its two columns.
+- Avoid: Add a grid column at a wider breakpoint only when the container also gets wider there.
+- Locked by: `frontend/tests/layout-rules.test.ts`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

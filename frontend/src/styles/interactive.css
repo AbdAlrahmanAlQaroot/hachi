@@ -376,7 +376,7 @@ g:focus-visible > .og-focus-ring {
   background: var(--hachi-brand);
 }
 .hachi-retry-btn:hover {
-  background: var(--hachi-brand-hover);
+  background: var(--hachi-brand-active);
 }
 
 .hachi-danger-outline-btn {

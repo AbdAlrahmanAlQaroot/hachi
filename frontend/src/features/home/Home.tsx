@@ -8,7 +8,7 @@
 import { useStore } from '../../lib/store/store';
 import { DoingNow } from './components/DoingNow';
 import { FinishedRecently } from './components/FinishedRecently';
-import { NeedsYou, type NeedsYouProps } from './components/NeedsYou';
+import { NeedsYou } from './components/NeedsYou';
 import { OnWatch } from './components/OnWatch';
 import { StartCard } from './components/StartCard';
 import styles from './Home.module.css';
@@ -17,7 +17,14 @@ import styles from './Home.module.css';
 // Home component
 // ============================================================
 
-export function Home({ onAllowOnce, onAlwaysAllow, onDecline }: NeedsYouProps) {
+export interface HomeProps {
+  /** Decisions on a waiting approval, by its id. The route supplies them. */
+  onAllowOnce: (id: number) => void;
+  onAlwaysAllow: (id: number) => void;
+  onDecline: (id: number) => void;
+}
+
+export function Home({ onAllowOnce, onAlwaysAllow, onDecline }: HomeProps) {
   // store slices
   const runs = useStore((s) => s.runs);
   const streaming = useStore((s) => s.streaming);

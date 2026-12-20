@@ -365,12 +365,12 @@ function parseBlocks(text: string, opts: ParseOptions = {}): BlockNode[] {
 
 function headingStyle(level: number): CSSProperties {
   const sizes: Record<number, CSSProperties> = {
-    1: { fontSize: '1.25em', fontWeight: 500, lineHeight: '1.3', margin: '0.6em 0 0.3em' },
-    2: { fontSize: '1.15em', fontWeight: 500, lineHeight: '1.3', margin: '0.6em 0 0.25em' },
-    3: { fontSize: '1.05em', fontWeight: 500, lineHeight: '1.3', margin: '0.5em 0 0.2em' },
-    4: { fontSize: '1em', fontWeight: 500, lineHeight: '1.3', margin: '0.5em 0 0.2em' },
-    5: { fontSize: '0.95em', fontWeight: 500, lineHeight: '1.3', margin: '0.4em 0 0.15em' },
-    6: { fontSize: '0.9em', fontWeight: 500, lineHeight: '1.3', margin: '0.4em 0 0.15em' },
+    1: { fontSize: '1.25em', fontWeight: 700, lineHeight: '1.3', margin: '0.6em 0 0.3em' },
+    2: { fontSize: '1.15em', fontWeight: 700, lineHeight: '1.3', margin: '0.6em 0 0.25em' },
+    3: { fontSize: '1.05em', fontWeight: 600, lineHeight: '1.3', margin: '0.5em 0 0.2em' },
+    4: { fontSize: '1em', fontWeight: 600, lineHeight: '1.3', margin: '0.5em 0 0.2em' },
+    5: { fontSize: '0.95em', fontWeight: 600, lineHeight: '1.3', margin: '0.4em 0 0.15em' },
+    6: { fontSize: '0.9em', fontWeight: 600, lineHeight: '1.3', margin: '0.4em 0 0.15em' },
   };
   return sizes[level] ?? sizes[6];
 }

@@ -223,6 +223,14 @@ describe('Home approvals', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/approvals' });
   });
 
+  it('explains the leash on the first card only', () => {
+    localStorage.removeItem('hachi.leash-explain-dismissed');
+    show({ approvals: [1, 2, 3].map(approval) });
+    expect(screen.getAllByText(/The leash keeps you in control/)).toHaveLength(1);
+    const first = within(screen.getByRole('group', { name: 'Hachi wants to do task 1' }));
+    expect(first.getByText(/The leash keeps you in control/)).toBeTruthy();
+  });
+
   it('has no more link with three or fewer', () => {
     show({ approvals: [1, 2, 3].map(approval) });
     expect(screen.queryByRole('button', { name: /more waiting on the leash/ })).toBeNull();

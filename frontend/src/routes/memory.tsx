@@ -340,7 +340,7 @@ function Memory() {
   const [recallDone, setRecallDone] = useState(false);
   // Disable Recall button while a fetch is in-flight
   const [recallLoading, setRecallLoading] = useState(false);
-  // Sub-view tabs: "Recall" vs "Audit & History"
+  // Sub-view tabs: "Recall" vs "Audit and history"
   const [activeTab, setActiveTab] = useState<MemTab>('recall');
 
   const addFactInputRef = useRef<HTMLTextAreaElement>(null);

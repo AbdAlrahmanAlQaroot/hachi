@@ -84,7 +84,7 @@
 }
 
 .kindLabelSelected {
-  color: var(--hachi-brand);
+  color: var(--hachi-brand-fg);
 }
 
 .kindLabelUnselected {

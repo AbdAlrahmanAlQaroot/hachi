@@ -168,7 +168,7 @@
 
 .voiceOptionSelected {
   background: var(--hachi-brand-tint);
-  color: var(--hachi-brand);
+  color: var(--hachi-brand-fg);
 }
 
 .voiceOptionIdle {
@@ -264,20 +264,20 @@
 
 .sttGroupLabel {
   font-size: 11px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--hachi-muted);
 }
 
 .openaiGroupLabel {
   font-size: 11px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--hachi-muted);
   margin-top: 4px;
 }
 
 .elevenLabsGroupLabel {
   font-size: 11px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--hachi-muted);
   margin-top: 4px;
 }
