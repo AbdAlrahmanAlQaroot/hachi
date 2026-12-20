@@ -401,6 +401,10 @@ class GatewayControlPlane:
         """Attach durable session ownership callbacks for persistence across restarts."""
         self._owners = access
 
+    def refresh_session_owners(self, *, force: bool = True) -> None:
+        """Hydrate or refresh the in-memory session owner cache from durable storage."""
+        self._owners.refresh(force=force)
+
     def set_session_owner(self, session_id: str, owner_token_hash: str) -> None:
         """Record the sha256(bearer_token) digest as the owner of this session.
 
@@ -560,6 +564,7 @@ class GatewayControlPlane:
                     del self._api_sessions[k]
         if was_live and self._on_disconnect is not None:
             self._on_disconnect(normalized_session_id)
+        self._owners.evict(normalized_session_id)
 
         # Also remove the persisted record so the conversation disappears from the
         # recent-sessions list. The recent list is keyed by SessionStore ids, which

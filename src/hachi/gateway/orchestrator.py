@@ -699,10 +699,12 @@ class AgentSession:
             return False
         return self._session_store.delete_session(session_id)
 
-    def set_session_owner(self, owner_token_hash: str) -> None:
-        """Persist the bearer token hash owning this session."""
+    def set_session_owner(self, owner_token_hash: str) -> str | None:
+        """Persist the bearer token hash owning this session and return its store ID."""
         if self._session_store and self._session_id:
             self._session_store.set_session_owner(self._session_id, owner_token_hash)
+            return self._session_id
+        return None
 
     def query_session_owner(self, session_id: str) -> str | None:
         """Return the persisted owner token hash for a session, or None."""

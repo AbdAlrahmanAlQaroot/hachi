@@ -540,7 +540,11 @@ def _build_gateway_control_plane(
         from hachi.gateway._session_ownership import OwnerAccess
 
         cp.set_owner_access(
-            OwnerAccess(writer=runtime.set_session_owner, reader=runtime.get_session_owner)
+            OwnerAccess(
+                writer=runtime.set_session_owner,
+                reader=runtime.get_session_owner,
+                bulk_reader=runtime.get_all_session_owners,
+            )
         )
         _bind_runtime_wake_queue(cp)
     return cp

@@ -1,9 +1,11 @@
-"""Regression tests for BB-250: persist and enforce session ownership across restarts."""
+"""Regression tests for BB-251: persist and enforce session ownership across restarts."""
 
 from __future__ import annotations
 
 import hashlib
+import threading
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -43,8 +45,9 @@ class _StubAgentSession:
         self._session_id = store.start_session(model="test-model")
         self._shutdown_called = False
 
-    def set_session_owner(self, owner_token_hash: str) -> None:
+    def set_session_owner(self, owner_token_hash: str) -> str | None:
         self._session_store.set_session_owner(self._session_id, owner_token_hash)
+        return self._session_id
 
     def query_session_owner(self, session_id: str) -> str | None:
         return self._session_store.get_session_owner(session_id)
@@ -260,15 +263,12 @@ class TestRuntimeOwnershipBridgingAndRestart:
         store.shutdown()
         runtime2 = _InProcessGatewayRuntime()
         support2 = _InProcessGatewayRuntime()
-        with patch("hachi.cli.gateway_runtime._ownership.get_hachi_paths", return_value=mock_paths):
+        with patch("hachi.cli.gateway_runtime._base.get_hachi_paths", return_value=mock_paths):
             cp2 = _build_gateway_control_plane(runtime2, support2)
             assert cp2.get_session_owner(agent_sid) == _HASH_A
 
             app2_b = create_gateway_app(cp2, auth_token=_TOKEN_B)
-            with (
-                patch("hachi.cli.gateway_runtime._base.get_hachi_paths", return_value=mock_paths),
-                TestClient(app2_b) as client2_b,
-            ):
+            with TestClient(app2_b) as client2_b:
                 sessions_b = client2_b.get("/sessions", headers=_auth(_TOKEN_B)).json()
                 assert agent_sid not in {
                     s.get("id") or s.get("session_id") or "" for s in sessions_b
@@ -281,10 +281,7 @@ class TestRuntimeOwnershipBridgingAndRestart:
                 )
 
             app2_a = create_gateway_app(cp2, auth_token=_TOKEN_A)
-            with (
-                patch("hachi.cli.gateway_runtime._base.get_hachi_paths", return_value=mock_paths),
-                TestClient(app2_a) as client2_a,
-            ):
+            with TestClient(app2_a) as client2_a:
                 sessions_a = client2_a.get("/sessions", headers=_auth(_TOKEN_A)).json()
                 assert agent_sid in {s.get("id") or s.get("session_id") or "" for s in sessions_a}
                 assert (
@@ -300,10 +297,31 @@ class TestRuntimeOwnershipBridgingAndRestart:
         mock_paths.sessions_db = missing_db
 
         runtime = _InProcessGatewayRuntime()
-        with patch("hachi.cli.gateway_runtime._ownership.get_hachi_paths", return_value=mock_paths):
+        with patch("hachi.cli.gateway_runtime._base.get_hachi_paths", return_value=mock_paths):
             assert runtime.get_session_owner("unknown-sid") is None
+            assert runtime.get_all_session_owners() == {}
             runtime.set_session_owner("unknown-sid", _HASH_A)
         assert not missing_db.exists()
+
+    def test_live_agent_without_store_falls_back_to_durable_store(self, tmp_path: Path) -> None:
+        db_path = tmp_path / "sessions.db"
+        store = SessionStore(db_path=db_path)
+        sid = store.start_session(model="test-model")
+        store.set_session_owner(sid, _HASH_A)
+        store.shutdown()
+
+        mock_paths = MagicMock()
+        mock_paths.sessions_db = db_path
+        runtime = _InProcessGatewayRuntime()
+        stub_no_store = SimpleNamespace(
+            query_session_owner=lambda _sid: None,
+            shutdown=lambda: None,
+        )
+        runtime._agents["stub-gateway-id"] = stub_no_store  # type: ignore[assignment]
+
+        with patch("hachi.cli.gateway_runtime._base.get_hachi_paths", return_value=mock_paths):
+            assert runtime.get_session_owner(sid) == _HASH_A
+            assert runtime.get_all_session_owners() == {sid: _HASH_A}
 
     def test_agent_session_owner_helpers_round_trip(self, tmp_path: Path) -> None:
         from hachi.gateway.orchestrator import AgentSession
@@ -337,3 +355,168 @@ class TestRuntimeOwnershipBridgingAndRestart:
             assert store.get_session_owner(agent._session_id) == _HASH_A
         finally:
             store.shutdown()
+
+
+class TestListEndpointsBatchHydration:
+    """Verify cold lookups and list endpoints avoid per-row SQLite opens and queries."""
+
+    def test_cold_list_endpoints_batch_load_without_per_row_store_opens(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        db_path = tmp_path / "sessions.db"
+        runs_db_path = tmp_path / "runs.db"
+        store = SessionStore(db_path=db_path)
+        run_store = RunStateStore(db_path=runs_db_path)
+        hash_b = hashlib.sha256(_TOKEN_B.encode()).hexdigest()
+
+        owned_a_sids: list[str] = []
+        owned_b_sids: list[str] = []
+        for idx in range(3):
+            sid_a = store.start_session(model="test-model")
+            store.log_message(sid_a, role="user", content=f"a prompt {idx}")
+            store.set_session_owner(sid_a, _HASH_A)
+            store.log_interaction(
+                session_id=sid_a,
+                turn_id=f"ta-{idx}",
+                user_input="q",
+                agent_output="a",
+            )
+            owned_a_sids.append(sid_a)
+
+            sid_b = store.start_session(model="test-model")
+            store.log_message(sid_b, role="user", content=f"b prompt {idx}")
+            store.set_session_owner(sid_b, hash_b)
+            store.log_interaction(
+                session_id=sid_b,
+                turn_id=f"tb-{idx}",
+                user_input="q",
+                agent_output="a",
+            )
+            # Duplicate interaction for the same session_id to exercise deduplication.
+            store.log_interaction(
+                session_id=sid_b,
+                turn_id=f"tb-dup-{idx}",
+                user_input="q2",
+                agent_output="a2",
+            )
+            owned_b_sids.append(sid_b)
+
+        legacy_sid = store.start_session(model="test-model")
+        store.log_message(legacy_sid, role="user", content="legacy prompt")
+        store.flush_sync()
+        store.shutdown()
+
+        for idx, sid in enumerate([*owned_a_sids, *owned_b_sids, legacy_sid]):
+            run_store.upsert(
+                RunState(
+                    run_id=f"run-{idx}",
+                    session_id=sid,
+                    status=RunStatus.WAITING,
+                    wait=WaitCondition(kind=WaitKind.USER, key=f"k-{idx}", created_at=now_iso()),
+                    resume_cursor=1,
+                    payload={},
+                    updated_at=now_iso(),
+                )
+            )
+        run_store.close()
+
+        mock_paths = MagicMock()
+        mock_paths.sessions_db = db_path
+        mock_paths.schedules_file = tmp_path / "schedules.json"
+
+        store_opens = 0
+        single_owner_queries = 0
+        bulk_owner_queries = 0
+        bulk_thread_ids: list[int] = []
+        original_session_store = SessionStore
+
+        class _CountingSessionStore(original_session_store):  # type: ignore[misc]
+            def __init__(self, *args: object, **kwargs: object) -> None:
+                nonlocal store_opens
+                store_opens += 1
+                super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+
+            def get_session_owner(self, session_id: str) -> str | None:
+                nonlocal single_owner_queries
+                single_owner_queries += 1
+                return super().get_session_owner(session_id)
+
+            def get_all_session_owners(self) -> dict[str, str]:
+                nonlocal bulk_owner_queries
+                bulk_owner_queries += 1
+                bulk_thread_ids.append(threading.get_ident())
+                return super().get_all_session_owners()
+
+        runtime = _InProcessGatewayRuntime()
+        support = _InProcessGatewayRuntime()
+        interactions_store = original_session_store(db_path=db_path)
+
+        monkeypatch.setattr(
+            "hachi.cli.gateway_runtime._ownership.SessionStore", _CountingSessionStore
+        )
+        monkeypatch.setattr("hachi.cli.gateway_runtime._base.get_hachi_paths", lambda: mock_paths)
+        monkeypatch.setattr(
+            "hachi.core.runtime.store.RunStateStore",
+            lambda: RunStateStore(db_path=runs_db_path),
+        )
+
+        try:
+            cp = _build_gateway_control_plane(runtime, support)
+
+            # 1. Seven cold sequential get_session_owner calls must open the store ONCE total.
+            for sid in [*owned_a_sids, *owned_b_sids, legacy_sid]:
+                cp.get_session_owner(sid)
+            assert store_opens == 1
+            assert bulk_owner_queries == 1
+            assert single_owner_queries == 0
+
+            app = create_gateway_app(cp, auth_token=_TOKEN_B)
+            with (
+                patch(
+                    "hachi.gateway.routes.interactions.resolve_session_store",
+                    return_value=interactions_store,
+                ),
+                TestClient(app) as client,
+            ):
+                caller_thread_id = threading.get_ident()
+
+                # 2. GET /sessions across 7 sessions: 1 recent_sessions open + 1 bulk owner open.
+                store_opens = 0
+                bulk_owner_queries = 0
+                bulk_thread_ids.clear()
+                resp_sessions = client.get("/sessions", headers=_auth(_TOKEN_B))
+                assert resp_sessions.status_code == 200
+                returned_sids = {
+                    s.get("id") or s.get("session_id") or "" for s in resp_sessions.json()
+                }
+                assert returned_sids == {*owned_b_sids, legacy_sid}
+                assert store_opens <= 2
+                assert bulk_owner_queries == 1
+                assert single_owner_queries == 0
+                assert bulk_thread_ids and all(tid != caller_thread_id for tid in bulk_thread_ids)
+
+                # 3. GET /runs across 7 runs: 1 bulk owner open, 0 per-row opens/queries.
+                store_opens = 0
+                bulk_owner_queries = 0
+                resp_runs = client.get("/runs", headers=_auth(_TOKEN_B))
+                assert resp_runs.status_code == 200
+                returned_run_sids = {r["session_id"] for r in resp_runs.json()["runs"]}
+                assert returned_run_sids == {*owned_b_sids, legacy_sid}
+                assert store_opens == 1
+                assert bulk_owner_queries == 1
+                assert single_owner_queries == 0
+
+                # 4. GET /interactions across 9 rows: 1 bulk owner open, 0 per-row opens/queries.
+                store_opens = 0
+                bulk_owner_queries = 0
+                resp_interactions = client.get("/interactions", headers=_auth(_TOKEN_B))
+                assert resp_interactions.status_code == 200
+                returned_int_sids = {
+                    item["session_id"] for item in resp_interactions.json()["interactions"]
+                }
+                assert returned_int_sids == set(owned_b_sids)
+                assert store_opens == 1
+                assert bulk_owner_queries == 1
+                assert single_owner_queries == 0
+        finally:
+            interactions_store.shutdown()

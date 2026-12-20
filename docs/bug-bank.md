@@ -2802,6 +2802,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+### BB-251: Persisted session ownership was never written to or read from SQLite
+
+- Symptom: gateway restarts and live queries keyed by `AgentSession._session_id` returned `None` from `GatewayControlPlane.get_session_owner`, letting another authenticated caller access persisted sessions, runs, and interactions.
+- Root cause: `GatewayControlPlane.set_session_owner` and `get_session_owner` only used in-memory `_connections` without persisting to `SessionStore` or bridging gateway UUIDs to `AgentSession._session_id`, and a naive fallback would open SQLite per row on the async event loop.
+- Fix: added an in-memory owner cache in `OwnerAccess` hydrated in a single bulk `SessionStore.get_all_session_owners()` query, offloaded hydration and ownership checks onto worker threads in `sessions`, `runs`, and `interactions` routes, added `AgentSession.set_session_owner` / `query_session_owner`, and wired a shared runtime store helper in `_RuntimeBase._with_session_store` and `_OwnershipMixin`.
+- Avoid: persist every stamped `owner_token_hash` to `SessionStore`, keep per-row filtering in memory from a batch-hydrated cache, offload SQLite ownership work off the event loop, and fall back to the shared runtime store when a live agent has no store attached.
+- Locked by: `tests/test_persisted_session_ownership.py::TestSessionStoreControlPlaneRestart::test_ownership_persisted_and_enforced_after_restart` and `tests/test_persisted_session_ownership.py::TestListEndpointsBatchHydration::test_cold_list_endpoints_batch_load_without_per_row_store_opens`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
