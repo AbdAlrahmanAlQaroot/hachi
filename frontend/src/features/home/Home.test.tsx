@@ -133,6 +133,17 @@ describe('Home header', () => {
     show({ streaming: true });
     expect(screen.getByText('Hachi is working')).toBeTruthy();
   });
+
+  it('says Hachi needs you while an approval waits, even with a run working (BB-265)', () => {
+    show({ approvals: [approval(1)], runs: [run(1, 'working')] });
+    expect(screen.getByText('Hachi is blocked and needs you')).toBeTruthy();
+    expect(screen.queryByText('Hachi is working')).toBeNull();
+  });
+
+  it('says Hachi needs you while a run is blocked (BB-265)', () => {
+    show({ approvals: [], runs: [run(1, 'blocked')] });
+    expect(screen.getByText('Hachi is blocked and needs you')).toBeTruthy();
+  });
 });
 
 describe('Home ask form', () => {

@@ -41,7 +41,7 @@ export function LeashInfoBand() {
         onClick={dismiss}
         className={styles.dismiss}
       >
-        ×
+        <Icon name="x" size={14} />
       </button>
     </div>
   );

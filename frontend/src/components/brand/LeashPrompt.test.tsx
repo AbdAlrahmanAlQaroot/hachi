@@ -93,3 +93,19 @@ describe('LeashPrompt: leash explanation', () => {
     expect(screen.queryByText(/The leash keeps you in control/)).toBeNull();
   });
 });
+
+describe('LeashPrompt: actions on a narrow card (BB-260)', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('lets the three decisions wrap instead of squeezing or clipping them', () => {
+    render(<LeashPrompt {...BASE_PROPS} actionsTestId="actions" />);
+
+    expect(screen.getByTestId('actions').style.flexWrap).toBe('wrap');
+    for (const name of ['Decline', 'Allow once', 'Always allow (grants a standing permission)']) {
+      expect(screen.getByRole('button', { name }).style.minWidth).toBe('max-content');
+    }
+  });
+});

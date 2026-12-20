@@ -49,6 +49,7 @@ export function StartCard() {
           value={homeInput}
           onChange={(e) => setHomeInput(e.target.value)}
           placeholder="Ask Hachi to do something…"
+          aria-label="Ask Hachi to do something"
           className={['hachi-home-ask-input', styles.askInput].filter(Boolean).join(' ')}
         />
         <button

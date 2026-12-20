@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from '@tanstack/react-router';
 import { Icon } from '../icons/Icon';
 import { HachiMascot } from '../brand/HachiMascot';
@@ -9,6 +9,7 @@ import { useStore } from '../../lib/store/store';
 import { useIsMobile } from '../../lib/hooks/useMediaQuery';
 import { isMac } from '../../lib/ui/platform';
 import type { Run } from '../../lib/data/types';
+import styles from './Sidebar.module.css';
 
 interface NavEntry {
   key: string;
@@ -50,6 +51,8 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
 ];
+
+const OPERATOR_SWITCH_ID = 'hachi-operator-view-switch';
 
 /** Inner sidebar contents, shared between desktop fixed sidebar and mobile drawer. */
 function SidebarContents({ onNavClick }: { onNavClick?: () => void }) {
@@ -103,7 +106,7 @@ function SidebarContents({ onNavClick }: { onNavClick?: () => void }) {
       <button
         type="button"
         className="hachi-sidebar-search-btn"
-        aria-label="Open command palette (Ctrl+K)"
+        aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
         onClick={() => {
           openPalette();
           onNavClick?.();
@@ -144,17 +147,7 @@ function SidebarContents({ onNavClick }: { onNavClick?: () => void }) {
 
       {/* Nav list: flexes and scrolls when taller than the sidebar, so the
           operator toggle and budget widget below it are never clipped. */}
-      <div
-        className="hachi-scroll"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '4px',
-          flex: 1,
-          minHeight: 0,
-          overflowY: 'auto',
-        }}
-      >
+      <nav aria-label="Main" className={`hachi-scroll ${styles.nav}`}>
         {NAV_GROUPS.map((group, gi) => (
           <React.Fragment key={group.label ?? '__primary'}>
             {gi > 0 && (
@@ -196,29 +189,45 @@ function SidebarContents({ onNavClick }: { onNavClick?: () => void }) {
             })}
           </React.Fragment>
         ))}
-      </div>
+      </nav>
 
-      {/* Operator view toggle */}
+      {/* Operator view toggle: the icon and text are the switch's label, so the
+          whole row toggles it. */}
       <div
         className="hachi-sidebar-operator-toggle"
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '10px',
-          padding: '10px 12px',
+          padding: '0 12px',
           marginBottom: '10px',
           borderRadius: '10px',
-          cursor: 'pointer',
           background: 'transparent',
           transition: 'background var(--dur) var(--ease)',
           minHeight: '44px',
         }}
       >
-        <span style={{ color: 'var(--hachi-muted)', display: 'inline-flex' }}>
-          <Icon name="cpu" size={17} />
-        </span>
-        <span style={{ flex: 1, fontSize: '13px', color: 'var(--hachi-ink)' }}>operator view</span>
-        <Switch checked={operator} onChange={(v) => setOperator(v)} ariaLabel="Operator view" />
+        <label
+          htmlFor={OPERATOR_SWITCH_ID}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            alignSelf: 'stretch',
+            gap: '10px',
+            flex: 1,
+            cursor: 'pointer',
+          }}
+        >
+          <span style={{ color: 'var(--hachi-muted)', display: 'inline-flex' }}>
+            <Icon name="cpu" size={17} />
+          </span>
+          <span style={{ fontSize: '13px', color: 'var(--hachi-ink)' }}>operator view</span>
+        </label>
+        <Switch
+          id={OPERATOR_SWITCH_ID}
+          checked={operator}
+          onChange={(v) => setOperator(v)}
+          ariaLabel="Operator view"
+        />
       </div>
 
       {/* Budget widget */}
@@ -230,6 +239,7 @@ function SidebarContents({ onNavClick }: { onNavClick?: () => void }) {
 export function Sidebar() {
   const isMobile = useIsMobile();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
 
   // Close drawer on route change
@@ -240,7 +250,10 @@ export function Sidebar() {
   // Close drawer on Escape
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && drawerOpen) setDrawerOpen(false);
+      if (e.key === 'Escape' && drawerOpen) {
+        setDrawerOpen(false);
+        menuButtonRef.current?.focus();
+      }
     },
     [drawerOpen],
   );
@@ -266,6 +279,7 @@ export function Sidebar() {
         {/* Top bar: always visible on mobile */}
         <div className="hachi-topbar" role="banner">
           <button
+            ref={menuButtonRef}
             type="button"
             className="hachi-hamburger"
             aria-label={drawerOpen ? 'Close navigation' : 'Open navigation'}
@@ -292,11 +306,18 @@ export function Sidebar() {
           id="hachi-drawer"
           className="hachi-sidebar-drawer"
           data-open={drawerOpen ? 'true' : 'false'}
-          aria-label="Navigation"
-          role="navigation"
+          aria-label="Menu"
+          onBlur={(e) => {
+            // Tabbing out of the drawer closes it, so focus never lands on the page behind.
+            const next = e.relatedTarget;
+            if (!(next instanceof Node)) return;
+            if (!e.currentTarget.contains(next) && next !== menuButtonRef.current) {
+              setDrawerOpen(false);
+            }
+          }}
           style={{
             background: 'var(--hachi-surface)',
-            borderRight: '0.5px solid var(--hachi-line)',
+            borderRight: 'var(--border)',
             display: 'flex',
             flexDirection: 'column',
             padding: '8px 8px 12px',
@@ -315,7 +336,7 @@ export function Sidebar() {
         width: '248px',
         flexShrink: 0,
         background: 'var(--hachi-surface)',
-        borderRight: '1px solid var(--hachi-line)',
+        borderRight: 'var(--border)',
         height: '100%',
         display: 'flex',
         flexDirection: 'column',

@@ -2978,6 +2978,223 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Don't set inline a property that a hover, focus, or `aria-current` rule of the same element changes (see BB-201).
 - Locked by: `frontend/tests/nav-item.test.tsx`.
 
+### BB-256: The footer said "connected" while the gateway was down
+
+- Symptom: With the gateway stopped, every request failed but the footer showed "connected" and the reconnecting notice never appeared.
+- Root cause: `request` in `frontend/src/lib/data/client.ts` cleared the reconnecting flag on any HTTP response, including the 502, 503, and 504 a proxy sends when the gateway behind it is unreachable.
+  In dev the Vite proxy answered a bare 500 instead, which nothing treated as an outage.
+- Fix: `request` sets the flag with `isNetworkError`, and the dev proxy in `frontend/vite.config.ts` answers 502 when it can't reach the gateway.
+  `isNetworkError` counts a 502, 503, or 504 as an outage only when the body has no gateway error `code`, because the gateway sends its own 503 when a provider or a store is unavailable.
+- Avoid: Don't treat "a server answered" as "the gateway answered" when a proxy sits in between.
+  Don't read a 503 as an outage when its body carries the gateway's error `code`.
+- Locked by: `frontend/src/lib/data/client.test.ts` (the "connection state" tests).
+  The dev proxy's 502 is build configuration with no unit test.
+
+### BB-257: Choosing the light theme on a dark-OS machine left dark state colors on cream
+
+- Symptom: With the OS in dark mode and Hachi set to light, links, the Decline button, and status text showed in the pale dark-theme colors, at about 2.2:1 on the cream canvas.
+- Root cause: `[data-theme="light"]` in `frontend/src/styles/tokens/colors.css` reset the surfaces and tints but not `--hachi-trust`, `--hachi-working`, `--hachi-success`, `--hachi-danger`, or the code-copied colors, so the values from the `prefers-color-scheme: dark` block stayed.
+- Fix: The light scope sets those tokens too, in the frontend and in `design-system/tokens/colors.css`.
+- Avoid: When a media query sets a token, every explicit theme scope must set it as well.
+- Locked by: `frontend/tests/theme-tokens.test.ts`.
+
+### BB-258: A tall dialog cut off its own buttons
+
+- Symptom: In the Add MCP server dialog, Cancel and Register server sat below the panel's edge on a 768px-tall window and on a phone, and the panel ran past the right edge of a phone.
+- Root cause: The panel in `Modal` was capped at `88vh` with `overflow: hidden`, and its `max-width` was `96vw`, which ignores the backdrop's padding.
+- Fix: The panel scrolls when it is taller than the cap, and its width is capped against a backdrop grid track that is as wide as the screen.
+- Avoid: Don't cap a container's height without giving it a way to scroll.
+  A grid item's `max-width: 100%` only works when its track has a definite size, such as `minmax(0, 1fr)`.
+- Locked by: `frontend/src/components/ui/Modal.test.tsx`.
+
+### BB-259: Keyboard focus on a switch was invisible
+
+- Symptom: Tabbing to any switch showed no focus indicator.
+- Root cause: `Switch` hides its real input in a clipped 1px box, and the focus ring was drawn on that box.
+- Fix: `Switch.module.css` draws the ring on the visible track from the input's `:focus-visible` state.
+- Avoid: When the real control is visually hidden, draw its focus ring on the part the user sees.
+- Locked by: `frontend/tests/layout-rules.test.ts`.
+
+### BB-260: The leash prompt ran off a phone screen on the run screen
+
+- Symptom: On a 375px screen the run screen's leash prompt was cut off on the right, with "Always allow" clipped and "Allow once" wrapped inside its button.
+- Root cause: The overlay in `RunSurface.module.css` was a grid with an auto track, so the prompt's `max-width: 100%` resolved against its own 440px.
+  The three buttons in `LeashPrompt` shared one row that could not wrap.
+- Fix: The overlay has one track as wide as the screen, and the buttons wrap once a label no longer fits.
+- Avoid: See BB-258 on `max-width: 100%` inside a grid.
+- Locked by: `frontend/tests/layout-rules.test.ts` and `frontend/src/components/brand/LeashPrompt.test.tsx`.
+
+### BB-261: Closing the command palette lost keyboard focus
+
+- Symptom: After Escape closed the command palette, focus was on the page body, and the next Tab started again from the top of the sidebar.
+- Root cause: `useFocusTrap` restored focus in its cleanup, which runs before the effect in `routes/__root.tsx` that clears `inert` on the app behind the overlay.
+  `focus()` does nothing on an inert element.
+- Fix: When the first restore fails, `useFocusTrap` tries once more after the current effects have run.
+- Avoid: Don't assume `focus()` worked.
+  Check `document.activeElement` when another effect may still hold the target inert or hidden.
+- Locked by: `frontend/src/lib/hooks/useFocusTrap.test.tsx`.
+
+### BB-262: The sidebar hid its last links, and the phone drawer had no way to close
+
+- Symptom: On a laptop-height window the sidebar list ended at Authoring, with Integrations, Review, and Settings below the fold of a small nested scroller.
+  On a phone the open drawer covered the menu button, cut the list at "System", and squeezed its rows.
+- Root cause: The link list was the only flexible row between fixed rows that used most of the height, and the drawer started at the top of the screen with the list still scrolling inside it.
+- Fix: The links are compact on desktop and the budget widget is shorter, so the list fits an 800px-tall window.
+  The drawer starts under the top bar, scrolls as one piece, closes when focus leaves it, and returns focus to the menu button on Escape.
+  The sidebar's right edge uses the `--border` hairline like the other shell edges.
+- Avoid: Don't put a scroller inside a scroller.
+  Check a fixed sidebar at 800px tall before adding a row to it.
+- Locked by: `frontend/tests/sidebar.test.tsx`.
+  The widget's height and the border have no unit test.
+
+### BB-263: The reconnecting notice covered the menu button on a phone
+
+- Symptom: While reconnecting, the notice sat on the phone top bar and took the taps meant for the menu button.
+- Root cause: `ReconnectingBanner` was fixed 18px from the top at every width, with `white-space: nowrap`.
+- Fix: On a phone it sits below the top bar and wraps within the screen.
+- Avoid: Check a fixed-position notice against the phone top bar.
+- Locked by: `frontend/tests/layout-rules.test.ts`.
+
+### BB-264: The home screen ask input's focus ring was nearly invisible
+
+- Symptom: Focusing the ask input showed only a faint tint around it, 1.12:1 against the canvas.
+- Root cause: `.askInput` set `outline: none` and relied on a 2px `--hachi-brand-tint` shadow in `interactive.css`.
+- Fix: The input keeps the global focus outline, and the tint shadow is gone.
+- Avoid: A replacement focus indicator needs 3:1 against what is around it.
+  Prefer the global outline.
+- Locked by: `frontend/tests/layout-rules.test.ts`.
+
+### BB-265: Today said "Hachi is working" while approvals were waiting
+
+- Symptom: With approvals waiting on the leash, the Today header read "Hachi is working" while the sidebar mascot showed the blocked state.
+- Root cause: `Home` derived its status line from runs and streaming only.
+- Fix: A waiting approval or a blocked run now gives "Hachi is blocked and needs you", ahead of working.
+- Avoid: Derive every status readout from the same conditions, with the one that needs the user first.
+- Locked by: `frontend/src/features/home/Home.test.tsx`.
+
+### BB-266: The posture label in the footer was too faint in guarded and open
+
+- Symptom: The footer's "guarded" and "open" labels measured about 3.1:1 and 2.4:1 on the canvas at 12px.
+- Root cause: `GovernanceBar` used the base state colors, which are for dots and fills, as text colors.
+- Fix: The labels and the over-budget amount use the `-fg` text tokens.
+  The spend button also fills the bar's height, so its click target is taller than its text line.
+- Avoid: Text in a state color uses the `-fg` token, never the base token.
+- Locked by: `frontend/src/components/shell/GovernanceBar.test.tsx`.
+
+### BB-267: Provider settings showed the raw request string when the engine was down
+
+- Symptom: Settings, AI & models showed "API GET /config/providers → 502" in its error banner.
+- Root cause: `ProviderSettings` put the `ApiError` message on screen, and for a proxy 502 that message is the request line built in `client.ts`.
+- Fix: The load error uses `isNetworkError` to show plain copy that says Hachi can't reach its engine, and keeps a gateway message as is.
+- Avoid: Don't render `error.message` from a failed request without checking `isNetworkError` first.
+- Locked by: `frontend/src/features/settings/components/ProviderSettings.test.tsx` ("ProviderSettings load error").
+
+### BB-268: Decline all on the leash screen fired on one click
+
+- Symptom: One click on "Decline all" denied every pending request with no way to back out.
+- Root cause: The button called `declineAll` directly from `onClick`.
+- Fix: It is a `ConfirmButton` that arms on the first click and shows "Decline all, confirm".
+- Avoid: Use `ConfirmButton` for any action that affects more than one item at once.
+- Locked by: `frontend/src/features/approvals/Approvals.test.tsx`.
+
+### BB-269: Two small labels fell below 4.5:1 contrast
+
+- Symptom: The "vs full" label on the skill savings bar and the "free" cost on the Work spend tab were hard to read.
+- Root cause: The savings label used `--hachi-muted` on the `--hachi-line` track (4.18:1 light, 4.47:1 dark), and "free" used `--hachi-success`, a fill color, as text (3.31:1).
+- Fix: The savings label uses `--hachi-ink`, and "free" uses `--hachi-success-fg`.
+- Avoid: See BB-266.
+  Don't put muted text on the line color.
+- Locked by: `frontend/tests/layout-rules.test.ts` and `frontend/tests/work-route.test.tsx`.
+
+### BB-270: The home screen ask input had no accessible name
+
+- Symptom: A screen reader announced the ask field by its placeholder only.
+- Root cause: The input in `StartCard` had a placeholder and no label.
+- Fix: The input has an `aria-label`.
+- Avoid: Give every input a label or an `aria-label`, because a placeholder is not a name.
+- Locked by: `frontend/src/features/home/components/StartCard.test.tsx`.
+
+### BB-271: A backdrop click discarded a half-filled MCP server form
+
+- Symptom: Clicking outside the Add MCP server dialog closed it and lost what was typed.
+- Root cause: The dialog passed `dirtyGuard={state.submitting}`, so the guard was on only during submit.
+- Fix: The guard is also on when any text field or added pair is non-empty.
+- Avoid: Set a `Modal`'s `dirtyGuard` from the form's contents, not only from its submit state.
+- Locked by: `frontend/tests/integrations-mcp.test.tsx`.
+
+### BB-272: Work task titles wrapped one word per line on a phone
+
+- Symptom: At 375px wide a Work row's title was squeezed into a narrow column.
+- Root cause: The row was one flex line, and the status pill and cost did not shrink.
+- Fix: Under 768px the row wraps, the title takes the first line, and the pill and cost sit on a second line.
+- Avoid: Check a flex row with fixed-width trailing columns at 375px.
+- Locked by: `frontend/tests/layout-rules.test.ts` and `frontend/tests/work-route.test.tsx`.
+
+### BB-273: The voice status text wrapped to four lines on a phone
+
+- Symptom: At 375px the status line on the voice settings was 103px wide.
+- Root cause: The status card kept the icon, the text, and the Test voice button on one flex line.
+- Fix: Under 768px the card wraps, so the button moves to its own line.
+- Avoid: Let a card's action wrap under its text on a phone.
+- Locked by: `frontend/tests/layout-rules.test.ts`.
+
+### BB-274: Long lines in the authoring code view were clipped
+
+- Symptom: At 375px two diff lines were cut off with no way to scroll to the rest.
+- Root cause: `.code` in `CodeLine.module.css` set `overflow: hidden`, so the scrolling `.view` never had overflow to scroll.
+- Fix: `.code` no longer hides its overflow, and `.view` is a grid so every line is as wide as the longest.
+- Avoid: Don't hide overflow on preformatted text inside a scroll container.
+- Locked by: `frontend/tests/layout-rules.test.ts`.
+
+### BB-275: The leash explanation's dismiss button was under 24px
+
+- Symptom: The dismiss button on the leash explanation was about 19 by 20 pixels, and it and the toast's dismiss button were a text "×".
+- Root cause: Both buttons had a literal character as content, and `.dismiss` had no minimum size.
+- Fix: Both render the `x` icon, and `.dismiss` has a 24px minimum width and height.
+- Avoid: Use the `Icon` component for glyph buttons and give each a 24px minimum target.
+- Locked by: `frontend/tests/layout-rules.test.ts` and `frontend/src/components/ui/Toast.test.tsx`.
+
+### BB-276: Keyboard users had to tab through the whole sidebar on every page
+
+- Symptom: From a fresh page load, reaching the page content with the keyboard took a Tab press for every sidebar control.
+- Root cause: The shell had no skip link, and `main` had no id to target.
+- Fix: `SkipLink` is the first focusable element in `frontend/src/routes/__root.tsx` and moves focus to `main`.
+- Avoid: Keep the skip link first in the tab order when you add shell chrome.
+- Locked by: `frontend/src/components/shell/SkipLink.test.tsx`.
+
+### BB-277: Sidebar controls had names and landmarks that didn't match what they show
+
+- Symptom: The search button's accessible name differed from its visible text, clicking the "operator view" text did nothing, and the link list was not a navigation landmark.
+- Root cause: The search button had an `aria-label` that replaced its text, the operator row's text was not a label for its switch, and the navigation role sat on the phone drawer's wrapper instead of the list.
+- Fix: The search button is named by its text, the operator text is a `label` for the switch, and the list is `nav` with the name "Main".
+- Avoid: Don't add an `aria-label` that differs from a control's visible text.
+  Text beside a switch is its `label`.
+- Locked by: `frontend/tests/sidebar.test.tsx` ("Sidebar on desktop").
+
+### BB-278: The voice sample spoke as "I"
+
+- Symptom: The sample line that voice settings plays introduced Hachi with "I'm" and "I'll".
+- Root cause: The string predates the voice rule in `design-system/readme.md`, where Hachi refers to itself by name.
+- Fix: The `SAMPLE_TEXT` constant in `VoiceSettings.tsx` names Hachi instead.
+- Avoid: Hachi never says "I", in spoken samples as well as on screen.
+- Locked by: `frontend/src/features/settings/components/VoiceSettings.test.tsx`.
+
+### BB-279: Two controls fell outside the type system
+
+- Symptom: The Advanced toggle in voice settings rendered in the browser's default font, and the total on the spend tab rendered at weight 700.
+- Root cause: A `button` does not inherit `font-family` unless told to, and `b` uses the browser's bold weight, which is outside the 400 and 500 the design system allows.
+- Fix: The toggle's class sets `font-family: inherit`, and the total is a `span` at weight 500.
+- Avoid: Set `font-family: inherit` on a styled `button`, and don't use `b` or `strong` for emphasis in app chrome.
+- Locked by: `frontend/tests/layout-rules.test.ts` and `frontend/tests/work-route.test.tsx`.
+
+### BB-280: Small wording and icon mismatches on the leash and integrations screens
+
+- Symptom: The leash screen's subtitle read "0 things waiting", and the button that removes an MCP server showed a minus icon while every other remove action shows a trash icon.
+- Root cause: The count label had no case for zero, and the MCP row was written before the trash icon was the convention.
+- Fix: The subtitle reads "nothing waiting" at zero, and the MCP remove button uses the `trash` icon.
+- Avoid: Write the zero case of a count label in words.
+- Locked by: `frontend/src/features/approvals/Approvals.test.tsx` and `frontend/tests/integrations-mcp.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

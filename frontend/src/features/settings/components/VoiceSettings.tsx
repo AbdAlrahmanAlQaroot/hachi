@@ -22,7 +22,7 @@ import styles from './VoiceSettings.module.css';
 import panelStyles from './panel.module.css';
 
 const OPENAI_VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];
-const SAMPLE_TEXT = "Hi, I'm Hachi. This is how I'll sound.";
+const SAMPLE_TEXT = 'Hi, this is Hachi. This is how Hachi will sound.';
 
 export default function VoiceSettings() {
   const [config, setConfig] = useState<VoiceConfig | null>(null);

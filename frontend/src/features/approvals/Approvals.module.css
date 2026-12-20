@@ -31,18 +31,6 @@
   flex: 1;
 }
 
-.declineAll {
-  height: 36px;
-  padding: 0 14px;
-  font: var(--weight-medium) var(--type-small-size) var(--font-body);
-  color: var(--hachi-trust);
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid var(--hachi-trust);
-  border-radius: var(--radius-md);
-  transition: background var(--dur-fast) var(--ease);
-}
-
 .body {
   flex: 1;
   padding: 28px var(--space-6) var(--space-8);

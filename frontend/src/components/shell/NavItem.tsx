@@ -25,7 +25,6 @@ export function NavItem({ label, icon, active, badge, route, onNavigate }: NavIt
         alignItems: 'center',
         gap: '12px',
         width: '100%',
-        padding: '9px 12px',
         borderRadius: '10px',
         border: 'none',
         color: 'var(--hachi-ink)',

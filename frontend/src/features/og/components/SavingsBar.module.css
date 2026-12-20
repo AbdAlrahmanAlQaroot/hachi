@@ -45,7 +45,7 @@
 .fullText {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--hachi-muted);
+  color: var(--hachi-ink);
 }
 
 .fill {

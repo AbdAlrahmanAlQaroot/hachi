@@ -3,6 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ApiError } from '../../../lib/data/client';
 import ProviderSettings from './ProviderSettings';
 
 const api = vi.hoisted(() => ({
@@ -57,5 +58,42 @@ describe('ProviderSettings routing default model', () => {
       reasoning: ['gpt-4o'],
       coding: ['gpt-4o'],
     });
+  });
+});
+
+describe('ProviderSettings load error (BB-267)', () => {
+  it('says plainly that the engine is unreachable, and loads again on Retry', async () => {
+    api.getProviders.mockRejectedValueOnce(new ApiError('API GET /config/providers → 502', 502));
+    api.getProviders.mockResolvedValue({ providers: [] });
+    api.getRouting.mockResolvedValue({ default_model: 'gpt-4o', capabilities: [] });
+    api.listAllModels.mockResolvedValue({});
+
+    render(<ProviderSettings />);
+
+    expect(
+      await screen.findByText(
+        "Hachi can't reach its engine. Check that it is running, then retry.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/API GET/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('button', { name: 'Add provider' })).toBeTruthy();
+  });
+
+  it.each([
+    [500, 'config_error'],
+    [503, 'service_unavailable'],
+  ])('keeps the message the gateway sent with a %i', async (status, code) => {
+    api.getProviders.mockRejectedValue(
+      new ApiError('The provider config file is not readable.', status, code),
+    );
+    api.getRouting.mockResolvedValue({ default_model: 'gpt-4o', capabilities: [] });
+    api.listAllModels.mockResolvedValue({});
+
+    render(<ProviderSettings />);
+
+    expect(await screen.findByText('The provider config file is not readable.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
   });
 });

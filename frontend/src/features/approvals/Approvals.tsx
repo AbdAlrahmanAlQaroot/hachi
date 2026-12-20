@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useRef } from 'react';
 import { HachiMark } from '../../components/brand/HachiMark';
+import { ConfirmButton } from '../../components/ui/ConfirmButton';
 import { PendingCard } from '../../components/ui/PendingCard';
 import { useStore } from '../../lib/store/store';
 import styles from './Approvals.module.css';
@@ -16,6 +17,18 @@ import {
   declineAll as declineAllMutation,
   loadApprovals,
 } from './data';
+
+/**
+ * The Decline all button's shape and color. ConfirmButton styles itself inline, so a
+ * class can't set these. The background is left out so the armed tint shows.
+ */
+const DECLINE_ALL_STYLE: CSSProperties = {
+  height: 36,
+  padding: '0 14px',
+  color: 'var(--hachi-trust)',
+  border: '1px solid var(--hachi-trust)',
+  borderRadius: 'var(--radius-md)',
+};
 
 /** The leash screen: the pending queue, what runs unchecked, past decisions, and the audit log. */
 export function Approvals() {
@@ -51,7 +64,8 @@ export function Approvals() {
   }, []);
 
   const pendingCount = approvals.length;
-  const pendingCountLabel = pendingCount === 1 ? '1 thing' : `${pendingCount} things`;
+  const pendingCountLabel =
+    pendingCount === 0 ? 'nothing' : pendingCount === 1 ? '1 thing' : `${pendingCount} things`;
 
   return (
     <div className={styles.screen}>
@@ -62,15 +76,16 @@ export function Approvals() {
         <span className={styles.subtitle}>you hold it · {pendingCountLabel} waiting</span>
         <div className={styles.spacer} />
         {pendingCount > 1 && (
-          <button
-            type="button"
-            className={styles.declineAll}
-            onClick={() => {
+          <ConfirmButton
+            label="Decline all"
+            confirmLabel="Decline all, confirm"
+            onConfirm={() => {
               void declineAllMutation();
             }}
-          >
-            Decline all
-          </button>
+            tone="neutral"
+            ariaLabel="Decline all"
+            style={DECLINE_ALL_STYLE}
+          />
         )}
       </div>
 

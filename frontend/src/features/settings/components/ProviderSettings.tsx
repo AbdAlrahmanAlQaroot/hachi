@@ -22,6 +22,7 @@ import {
   type ProviderSpec,
   type CapabilityRow,
 } from '../data';
+import { isNetworkError } from '../../../lib/data/client';
 import { useStore } from '../../../lib/store/store';
 import { Icon } from '../../../components/icons/Icon';
 import { ProviderLogo } from '../../../components/icons/ProviderLogo';
@@ -31,6 +32,8 @@ import styles from './ProviderSettings.module.css';
 import panelStyles from './panel.module.css';
 
 const NO_KEY_KINDS = new Set(['ollama']);
+
+const ENGINE_UNREACHABLE = "Hachi can't reach its engine. Check that it is running, then retry.";
 
 /**
  * Capability slots that have no router implementation yet.
@@ -455,7 +458,8 @@ export default function ProviderSettings() {
       setRoutingState(rResp ? { ...rResp, capabilities: rResp.capabilities ?? [] } : null);
       setAllModels(mResp ?? {});
     } catch (e: unknown) {
-      setLoadError(e instanceof Error ? e.message : 'Failed to load provider config');
+      if (isNetworkError(e)) setLoadError(ENGINE_UNREACHABLE);
+      else setLoadError(e instanceof Error ? e.message : 'Failed to load provider config');
     } finally {
       setLoading(false);
     }

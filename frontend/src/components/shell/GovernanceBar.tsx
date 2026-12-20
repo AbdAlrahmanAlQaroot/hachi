@@ -16,9 +16,9 @@ interface PostureMeta {
 
 function postureMeta(level: SafetyLevel): PostureMeta {
   const map: Record<SafetyLevel, PostureMeta> = {
-    guarded: { label: 'guarded', dot: 'var(--hachi-success)', fg: 'var(--hachi-success)' },
+    guarded: { label: 'guarded', dot: 'var(--hachi-success)', fg: 'var(--hachi-success-fg)' },
     standard: { label: 'standard', dot: 'var(--hachi-trust)', fg: 'var(--hachi-trust)' },
-    open: { label: 'open', dot: 'var(--hachi-working)', fg: 'var(--hachi-working)' },
+    open: { label: 'open', dot: 'var(--hachi-working)', fg: 'var(--hachi-working-fg)' },
   };
   return map[level] ?? map.standard;
 }
@@ -85,6 +85,8 @@ export function GovernanceBar() {
         style={{
           display: 'inline-flex',
           alignItems: 'center',
+          // Fill the bar's height, so the click target is taller than the text line.
+          alignSelf: 'stretch',
           gap: '6px',
           flexShrink: 0,
           border: 'none',
@@ -98,7 +100,7 @@ export function GovernanceBar() {
       >
         <span
           style={{
-            color: overBudget ? 'var(--hachi-danger)' : 'var(--hachi-ink)',
+            color: overBudget ? 'var(--hachi-danger-fg)' : 'var(--hachi-ink)',
             fontWeight: 500,
             userSelect: 'text',
             fontVariantNumeric: 'tabular-nums',

@@ -13,6 +13,7 @@ import { ConfirmButton } from '../components/ui/ConfirmButton';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { PendingCard } from '../components/ui/PendingCard';
+import { isMcpFormDirty } from '../features/integrations/mcpForm';
 import type { Integration, McpServer, McpTool } from '../lib/data/types';
 import type { IntegrationExtended, McpServerExtended } from '../lib/data/domains/integrations';
 import {
@@ -1071,7 +1072,7 @@ function McpServerRow({ server: s, isLast }: McpServerRowProps) {
           whiteSpace: 'nowrap',
         }}
       >
-        <Icon name="minus" size={13} />
+        <Icon name="trash" size={13} />
         {confirmDelete && <span>Remove?</span>}
       </button>
     </div>
@@ -1419,7 +1420,7 @@ function AddMcpDialog({ onClose }: AddMcpDialogProps) {
         if (!state.submitting) onClose();
       }}
       titleId="add-mcp-dialog-title"
-      dirtyGuard={state.submitting}
+      dirtyGuard={state.submitting || isMcpFormDirty(state)}
       width={520}
     >
       {/* Header */}

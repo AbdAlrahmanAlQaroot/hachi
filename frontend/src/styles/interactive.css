@@ -9,6 +9,9 @@
    lives here, not inline, so these rules can change it (BB-255). */
 .hachi-nav-item {
   background: transparent;
+  /* Compact on desktop so the whole list fits a laptop screen; the phone drawer
+     makes the rows touch-sized in responsive.css (BB-262). */
+  padding: var(--space-1) var(--space-3);
 }
 .hachi-nav-item:hover {
   background: var(--hachi-cream);
@@ -335,7 +338,6 @@ g:focus-visible > .og-focus-ring {
 }
 .hachi-home-ask-input:focus {
   border-color: var(--hachi-brand);
-  box-shadow: 0 0 0 2px var(--hachi-brand-tint);
 }
 
 .hachi-ask-hachi-btn {

@@ -28,10 +28,17 @@ export function Home({ onAllowOnce, onAlwaysAllow, onDecline }: HomeProps) {
   // store slices
   const runs = useStore((s) => s.runs);
   const streaming = useStore((s) => s.streaming);
+  const waitingOnYou = useStore((s) => s.approvals.length > 0);
 
-  // computed
+  // computed: a decision that is waiting on you outranks work in progress, as it
+  // does for the sidebar mascot.
+  const blocked = waitingOnYou || runs.some((r) => r.status === 'blocked');
   const working = runs.some((r) => r.status === 'working') || streaming;
-  const hachiText = working ? 'Hachi is working' : 'Hachi is on watch';
+  const hachiText = blocked
+    ? 'Hachi is blocked and needs you'
+    : working
+      ? 'Hachi is working'
+      : 'Hachi is on watch';
 
   return (
     <div className={styles.root}>

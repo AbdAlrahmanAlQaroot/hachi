@@ -20,6 +20,11 @@ body {
   border-radius: 4px;
 }
 
+/* The skip link's target: a region, so it takes focus without drawing a ring. */
+#hachi-main:focus {
+  outline: none;
+}
+
 @keyframes hachiBlink {
   0%,
   49% {

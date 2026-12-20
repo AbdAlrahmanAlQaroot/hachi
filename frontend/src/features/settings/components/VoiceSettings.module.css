@@ -226,6 +226,7 @@
   padding: 0;
   cursor: pointer;
   text-align: left;
+  font-family: inherit;
 }
 
 .advancedIcon {
@@ -316,4 +317,15 @@
 .saveErrorText {
   font-size: 13px;
   color: var(--hachi-danger);
+}
+
+@media (max-width: 767px) {
+  .statusCard {
+    flex-wrap: wrap;
+  }
+
+  /* The rest of the first line: the card's width less the 44px icon and the 14px gap. */
+  .statusText {
+    flex-basis: calc(100% - 58px);
+  }
 }

@@ -10,7 +10,8 @@
      (visibility keeps it out of the tab order). Open: on-screen. */
   .hachi-sidebar-drawer {
     position: fixed;
-    top: 0;
+    /* Starts under the top bar, so the menu button stays in reach to close it (BB-262). */
+    top: var(--shell-topbar-height);
     left: 0;
     bottom: 0;
     width: 280px;
@@ -32,10 +33,16 @@
       visibility 0s linear 0s;
   }
 
+  /* The drawer scrolls, so its rows keep their height instead of shrinking to fit. */
+  .hachi-sidebar-drawer > * {
+    flex-shrink: 0;
+  }
+
   /* Backdrop: always mounted, fades in/out with opacity */
   .hachi-drawer-backdrop {
     position: fixed;
     inset: 0;
+    top: var(--shell-topbar-height);
     background: rgba(0, 0, 0, 0.35);
     z-index: 199;
     opacity: 0;
@@ -51,7 +58,7 @@
   .hachi-topbar {
     display: flex;
     align-items: center;
-    height: 52px;
+    height: var(--shell-topbar-height);
     padding: 0 16px;
     background: var(--hachi-surface);
     border-bottom: 0.5px solid var(--hachi-line);
@@ -67,6 +74,11 @@
     font-weight: 500;
     color: var(--hachi-ink);
     flex: 1;
+  }
+
+  /* Drawer links: touch-sized rows */
+  .hachi-nav-item {
+    min-height: calc(var(--space-7) - var(--space-1));
   }
 
   /* Hamburger button */
@@ -202,6 +214,30 @@
   /* Work spend stat grid: 4-col → 2-col on mobile */
   .hachi-spend-stat-grid {
     grid-template-columns: 1fr 1fr !important;
+  }
+
+  /* Work task rows: the icon, the title, and the chevron keep the first line, and the
+     status pill and the cost wrap under the title. The title's basis leaves room for
+     the 18px icon, the 16px chevron, and their 14px gaps, which also indent the pill. */
+  .hachi-work-row {
+    --hachi-work-title-basis: calc(100% - var(--space-8));
+
+    flex-wrap: wrap;
+  }
+
+  /* The second and third spans are the status pill and the cost, in the order
+     routes/work.tsx renders them. */
+  .hachi-work-row > span:nth-of-type(2),
+  .hachi-work-row > span:nth-of-type(3) {
+    order: 1;
+  }
+
+  .hachi-work-row > span:nth-of-type(2) {
+    margin-left: var(--space-6);
+  }
+
+  .hachi-work-row > span:nth-of-type(3) {
+    margin-left: auto;
   }
 }
 

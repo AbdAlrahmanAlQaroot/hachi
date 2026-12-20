@@ -1,0 +1,32 @@
+.pill {
+  position: fixed;
+  top: calc(var(--space-4) + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-2) + 2px);
+  padding: calc(var(--space-2) + 1px) var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--hachi-working-tint);
+  box-shadow: 0 6px 20px rgba(28, 26, 32, 0.1);
+  white-space: nowrap;
+}
+
+.text {
+  font-size: var(--type-small-size);
+  font-weight: var(--weight-medium);
+  color: var(--hachi-working-fg);
+}
+
+@media (max-width: 767px) {
+  /* Below the top bar, so it never covers the menu button (BB-263). */
+  .pill {
+    top: calc(var(--shell-topbar-height) + var(--space-2));
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--space-4));
+    white-space: normal;
+  }
+}

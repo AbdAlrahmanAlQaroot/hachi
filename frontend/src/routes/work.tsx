@@ -158,7 +158,7 @@ function computeSpend(
     name: mm.name,
     color: mm.color,
     costStr: mm.cost ? fmtUSD(mm.cost) : 'free',
-    costColor: mm.cost ? 'var(--hachi-ink)' : 'var(--hachi-success)',
+    costColor: mm.cost ? 'var(--hachi-ink)' : 'var(--hachi-success-fg)',
   }));
   const spendTotalCost = fmtUSD(spendModels.reduce((a, mm) => a + mm.cost, 0));
 
@@ -1209,9 +1209,9 @@ function SpendLens() {
             </span>
             <span style={{ fontSize: '13px', color: 'var(--hachi-muted)' }}>
               Tidying reclaimed{' '}
-              <b style={{ color: 'var(--hachi-ink)', fontFamily: 'var(--font-mono)' }}>
+              <span style={{ color: 'var(--hachi-ink)', font: '500 13px var(--font-mono)' }}>
                 {reclaimedTotalK}
-              </b>{' '}
+              </span>{' '}
               tokens this session. Hachi spends, then cleans up after itself.
             </span>
           </div>
@@ -1946,7 +1946,7 @@ export function Work() {
               return (
                 <div
                   key={w.id}
-                  className="hachi-runcard-home"
+                  className="hachi-runcard-home hachi-work-row"
                   role="button"
                   tabIndex={0}
                   onClick={() => handleOpenWork(w)}
@@ -1969,7 +1969,7 @@ export function Work() {
                   <span style={{ color: 'var(--hachi-muted)', display: 'inline-flex' }}>
                     <Icon name={w.icon} size={18} />
                   </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ flex: '1 1 var(--hachi-work-title-basis, 0%)', minWidth: 0 }}>
                     <div style={{ fontWeight: 500, fontSize: '15px' }}>{w.title}</div>
                     <div
                       style={{ fontSize: '12px', color: 'var(--hachi-muted)', marginTop: '2px' }}
