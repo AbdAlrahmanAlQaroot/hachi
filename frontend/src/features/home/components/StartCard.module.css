@@ -85,6 +85,11 @@
     align-items: stretch;
   }
 
+  /* In a column, flex: 1 would shrink the input to its content height. */
+  .askInput {
+    flex: none;
+  }
+
   .askForm > .askButton {
     width: 100%;
     justify-content: center;

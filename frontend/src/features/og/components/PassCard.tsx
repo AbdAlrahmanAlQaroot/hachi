@@ -46,7 +46,7 @@ export function PassCard({ dn }: PassCardProps) {
           label="2 · Dense"
           tokens={dn.dense}
           note="Compressed body. Loaded when the node is selected."
-          color="var(--hachi-working)"
+          color="var(--hachi-working-fg)"
         />
 
         {/* pass 3: full */}

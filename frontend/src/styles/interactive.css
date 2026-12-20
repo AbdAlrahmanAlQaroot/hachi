@@ -43,7 +43,7 @@
   border: 0.5px solid var(--hachi-line);
 }
 .hachi-budget-widget:hover {
-  border-color: #d3c8b4;
+  border-color: var(--hachi-line-strong);
 }
 
 /* Shared clickable-card treatment (ui/Card, ui/RunCard) */
@@ -249,14 +249,14 @@ g:focus-visible > .og-focus-ring {
   border: 1px solid var(--hachi-line);
 }
 .hachi-safety-option:hover {
-  border-color: #d3c8b4;
+  border-color: var(--hachi-line-strong);
 }
 
 .hachi-connect-row {
   border: 1px solid var(--hachi-line);
 }
 .hachi-connect-row:hover {
-  border-color: #d3c8b4;
+  border-color: var(--hachi-line-strong);
 }
 
 /* KennelConsent */
@@ -283,7 +283,7 @@ g:focus-visible > .og-focus-ring {
 .hachi-mcp-delete-btn[data-confirm="true"] {
   background: var(--hachi-danger-tint);
   border: 0.5px solid var(--hachi-danger);
-  color: var(--hachi-danger);
+  color: var(--hachi-danger-fg);
 }
 
 /* Home screen */
@@ -306,7 +306,7 @@ g:focus-visible > .og-focus-ring {
   border: 0.5px solid var(--hachi-line);
 }
 .hachi-runcard-home:hover {
-  border-color: #d3c8b4;
+  border-color: var(--hachi-line-strong);
 }
 
 /* "+ N more waiting on the leash →" overflow button on Home screen.
@@ -338,7 +338,7 @@ g:focus-visible > .og-focus-ring {
   background: var(--hachi-brand-hover);
 }
 .hachi-ask-hachi-btn:hover {
-  background: #a8351e;
+  background: var(--hachi-brand-active);
 }
 
 .hachi-starter-chip {
@@ -401,7 +401,7 @@ g:focus-visible > .og-focus-ring {
 /* Conversation screen */
 .hachi-session-delete-btn:hover {
   background: var(--hachi-danger-tint);
-  color: var(--hachi-danger);
+  color: var(--hachi-danger-fg);
 }
 
 .hachi-attachment-remove-btn {

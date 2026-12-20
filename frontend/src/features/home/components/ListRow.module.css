@@ -15,7 +15,7 @@
 }
 
 .success {
-  color: var(--hachi-success);
+  color: var(--hachi-success-fg);
 }
 
 .text {

@@ -192,7 +192,7 @@
 }
 
 .probeResultOk {
-  color: var(--hachi-success);
+  color: var(--hachi-success-fg);
 }
 
 .probeResultError {
@@ -306,7 +306,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   background: var(--hachi-danger-tint);
-  color: var(--hachi-danger);
+  color: var(--hachi-danger-fg);
   font-size: 13px;
 }
 

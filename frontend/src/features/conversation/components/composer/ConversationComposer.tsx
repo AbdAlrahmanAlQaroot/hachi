@@ -147,6 +147,7 @@ export const ConversationComposer = memo(function ConversationComposer({
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading || streaming}
               title="Attach a file"
+              aria-label="Attach a file"
             >
               <Icon name={uploading ? 'refresh' : 'paperclip'} size={18} />
             </button>
@@ -197,6 +198,7 @@ export const ConversationComposer = memo(function ConversationComposer({
                 aria-haspopup="menu"
                 aria-expanded={voice.voiceMenuOpen}
                 title="Talk to Hachi"
+                aria-label="Talk to Hachi"
                 style={{
                   background: voice.voiceMenuOpen ? 'var(--hachi-cream)' : undefined,
                   color: voice.voiceMenuOpen ? 'var(--hachi-ink)' : undefined,

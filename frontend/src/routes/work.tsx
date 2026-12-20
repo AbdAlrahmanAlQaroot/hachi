@@ -872,7 +872,7 @@ function SpendLens() {
               fontFamily: 'var(--font-display)',
               fontWeight: 500,
               fontSize: '23px',
-              color: 'var(--hachi-success)',
+              color: 'var(--hachi-success-fg)',
               fontVariantNumeric: 'tabular-nums',
             }}
           >

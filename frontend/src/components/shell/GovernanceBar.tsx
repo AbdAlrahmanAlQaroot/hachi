@@ -165,7 +165,7 @@ export function GovernanceBar() {
                 animation: 'hachi-pulse 1.2s ease-in-out infinite',
               }}
             />
-            <span style={{ color: 'var(--hachi-working)' }}>reconnecting</span>
+            <span style={{ color: 'var(--hachi-working-fg)' }}>reconnecting</span>
           </>
         ) : (
           <>

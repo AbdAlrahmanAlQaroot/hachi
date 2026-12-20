@@ -22,7 +22,7 @@
   border-radius: 8px;
   border: none;
   background: var(--hachi-trust);
-  color: #fff;
+  color: var(--hachi-canvas);
   font: 500 12px var(--font-body);
 }
 

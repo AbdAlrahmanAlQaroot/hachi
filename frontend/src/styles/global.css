@@ -133,8 +133,14 @@ body {
   background-clip: padding-box;
 }
 .hachi-scroll::-webkit-scrollbar-thumb:hover {
-  background: #d3c8b4;
+  background: var(--hachi-line-strong);
   background-clip: padding-box;
+}
+
+/* Placeholders use the muted ink, not the browser gray, which fails 4.5:1 on the dark surfaces. */
+::placeholder {
+  color: var(--hachi-muted);
+  opacity: 1;
 }
 
 /* Visually hidden but still reachable by screen readers (standard sr-only pattern) */

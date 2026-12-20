@@ -34,7 +34,7 @@
 
 .statusIconReady {
   background: var(--hachi-success-tint);
-  color: var(--hachi-success);
+  color: var(--hachi-success-fg);
 }
 
 .statusIconPending {
@@ -112,7 +112,7 @@
 
 .providerOptionSelected {
   background: var(--hachi-brand);
-  color: #fff;
+  color: var(--hachi-canvas);
 }
 
 .providerOptionIdle {
@@ -264,27 +264,21 @@
 
 .sttGroupLabel {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .openaiGroupLabel {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   margin-top: 4px;
 }
 
 .elevenLabsGroupLabel {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   margin-top: 4px;
 }
 

@@ -197,7 +197,6 @@ function FactCard({
               fontSize: '14px',
               lineHeight: '21px',
               color: 'var(--hachi-ink)',
-              outline: 'none',
               padding: '9px 11px',
               boxSizing: 'border-box',
             }}
@@ -255,7 +254,7 @@ type MemTab = 'recall' | 'audit';
 function TabBar({ active, onChange }: { active: MemTab; onChange: (t: MemTab) => void }) {
   const tabs: { key: MemTab; label: string; icon: string }[] = [
     { key: 'recall', label: 'Recall', icon: 'sparkles' },
-    { key: 'audit', label: 'Audit & History', icon: 'shield' },
+    { key: 'audit', label: 'Audit and history', icon: 'shield' },
   ];
   return (
     <div
@@ -489,7 +488,6 @@ function Memory() {
               font: 'inherit',
               fontSize: '13px',
               color: 'var(--hachi-ink)',
-              outline: 'none',
             }}
           />
         </div>
@@ -560,7 +558,6 @@ function Memory() {
                       font: 'inherit',
                       fontSize: '14px',
                       color: 'var(--hachi-ink)',
-                      outline: 'none',
                     }}
                   />
                   {/* Disabled + loading state during fetch */}
@@ -788,7 +785,6 @@ function Memory() {
                         fontSize: '13px',
                         color: 'var(--hachi-ink)',
                         cursor: 'pointer',
-                        outline: 'none',
                       }}
                     >
                       {VAULT_GROUPS.map((vg) => (
@@ -824,7 +820,6 @@ function Memory() {
                         fontSize: '14px',
                         lineHeight: '21px',
                         color: 'var(--hachi-ink)',
-                        outline: 'none',
                         padding: '9px 11px',
                         boxSizing: 'border-box',
                       }}
@@ -1144,7 +1139,7 @@ function Memory() {
                           style={{
                             fontSize: '11.5px',
                             fontWeight: 500,
-                            color: 'var(--hachi-success)',
+                            color: 'var(--hachi-success-fg)',
                             background: 'var(--hachi-success-tint)',
                             padding: '3px 9px',
                             borderRadius: '999px',
