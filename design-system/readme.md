@@ -39,7 +39,7 @@ Status words, always lowercase: **working · on watch · done · blocked**.
   Expanded into `tokens/` here.
 - `uploads/hachi.svg` — the primary mark (geometric two-tone Shiba/Akita head). Copied to
   `assets/hachi-mark.svg`; variants derived in `assets/`.
-- `uploads/hachi logo.png` — the logo-system reference board. Copied to `assets/hachi-logo-system.png`.
+- The original logo reference board is not included in this repository.
 - No codebase or Figma was provided — components and UI kits here are built to the written brand spec.
 
 ---
@@ -160,7 +160,6 @@ text or large fills.
 
 **Assets** (`assets/`)
 - `hachi-mark.svg` · `hachi-app-icon.svg` · `hachi-mark-knockout.svg` · `hachi-loop.svg`
-- `hachi-logo-system.png` (reference board)
 
 **Specimen cards** (`guidelines/`) — populate the Design System tab (Type, Colors, Spacing, Brand).
 

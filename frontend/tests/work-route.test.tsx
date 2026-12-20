@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runs, spendModels, spendTidies, spendTurns } from '../src/lib/data/fixtures';
 import { useStore } from '../src/lib/store/store';
@@ -38,6 +38,22 @@ const INITIAL = useStore.getState();
 afterEach(() => {
   cleanup();
   useStore.setState(INITIAL, true);
+});
+
+it('moves focus with the Work selection when an arrow key wraps the tab list', () => {
+  useStore.setState({ workFilter: 'active', operator: false });
+  render(<Work />);
+  const first = screen.getByRole('tab', { selected: true });
+  first.focus();
+  fireEvent.keyDown(first, { key: 'ArrowLeft' });
+  expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Spend', selected: true }));
+});
+
+it('keeps an available tab selected after you turn off operator view on Activity', () => {
+  useStore.setState({ workFilter: 'activity', operator: false });
+  render(<Work />);
+  expect(screen.getByRole('tab', { name: /Active/, selected: true })).toBeTruthy();
+  expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('work-tab-active');
 });
 
 describe('Work: Spend tab text (BB-269, BB-279)', () => {

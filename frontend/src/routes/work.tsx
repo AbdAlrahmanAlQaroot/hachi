@@ -27,9 +27,12 @@ import {
 import { loadSpend } from '../lib/data/domains/spend';
 import { loadOperator } from '../lib/data/domains/operator';
 import { useFocusTrap } from '../lib/hooks/useFocusTrap';
+import { Button } from '../components/ui/Button';
 import { PendingCard } from '../components/ui/PendingCard';
 import { WorkTaskActions } from '../features/work/components/WorkTaskActions';
+import styles from '../features/work/Work.module.css';
 import { statusMeta } from '../lib/ui/status';
+import { revealTab } from '../lib/ui/revealTab';
 import { fmtUSD, EMPTY_VALUE } from '../lib/ui/format';
 function stepMeta(state: string): { icon: string; color: string } {
   const m: Record<string, { icon: string; color: string }> = {
@@ -772,8 +775,7 @@ function SpendLens() {
           maxWidth: '680px',
         }}
       >
-        Cost is a feature here, never hidden: what Hachi spent, what it reclaimed by tidying its own
-        memory, and where the money went.
+        See what Hachi spent this session and how many tokens it saved by tidying memory.
       </div>
 
       {/* stat cards */}
@@ -1558,7 +1560,9 @@ export function Work() {
   // store state
   const operator = useStore((s) => s.operator);
   const dataMode = useStore((s) => s.dataMode);
-  const workFilter = useStore((s) => s.workFilter);
+  const workFilter = useStore((s) =>
+    s.workFilter === 'activity' && !s.operator ? 'active' : s.workFilter,
+  );
   const runs = useStore((s) => s.runs);
   const routines = useStore((s) => s.routines);
   const finished = useStore((s) => s.finished);
@@ -1812,17 +1816,7 @@ export function Work() {
       }}
     >
       {/* header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '16px',
-          padding: '0 32px',
-          height: '68px',
-          flexShrink: 0,
-          borderBottom: '0.5px solid var(--hachi-line)',
-        }}
-      >
+      <div className={styles.header}>
         <h1
           style={{
             margin: 0,
@@ -1834,44 +1828,17 @@ export function Work() {
         >
           Work
         </h1>
-        <div style={{ flex: 1 }} />
-        <button
-          className="hachi-retry-btn"
-          onClick={goChat}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '7px',
-            height: '38px',
-            padding: '0 14px',
-            borderRadius: '10px',
-            border: '0.5px solid transparent',
-            color: 'var(--hachi-canvas)',
-            font: '500 13px var(--font-body)',
-            cursor: 'pointer',
-          }}
-        >
+        <Button onClick={goChat}>
           <Icon name="plus" size={15} />
           New task
-        </button>
+        </Button>
       </div>
 
       {/* tabs: overflow-x scroll so all tabs are reachable at 375px */}
       <div
         role="tablist"
         aria-label="Work filters"
-        style={{
-          display: 'flex',
-          gap: '4px',
-          padding: '14px 32px 0',
-          borderBottom: '0.5px solid var(--hachi-line)',
-          overflowX: 'auto',
-          flexWrap: 'nowrap',
-          WebkitOverflowScrolling: 'touch',
-          /* hide scrollbar while keeping scrollability */
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-        }}
+        className={styles.tabs}
         onKeyDown={(e) => {
           if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
           e.preventDefault();
@@ -1879,9 +1846,7 @@ export function Work() {
           const dir = e.key === 'ArrowRight' ? 1 : -1;
           const next = tabsDef[(idx + dir + tabsDef.length) % tabsDef.length];
           setWorkFilter(next.k);
-          requestAnimationFrame(() => {
-            (e.currentTarget.querySelector(`#work-tab-${next.k}`) as HTMLElement | null)?.focus();
-          });
+          e.currentTarget.querySelector<HTMLButtonElement>(`#work-tab-${next.k}`)?.focus();
         }}
       >
         {tabsDef.map((t) => {
@@ -1891,6 +1856,7 @@ export function Work() {
             <button
               key={t.k}
               id={`work-tab-${t.k}`}
+              ref={active ? revealTab : undefined}
               role="tab"
               aria-selected={active}
               aria-controls="work-tabpanel"
@@ -1923,12 +1889,11 @@ export function Work() {
 
       {/* scrollable body */}
       <div
-        className="hachi-scroll"
+        className={`hachi-scroll ${styles.panel}`}
         role="tabpanel"
         id="work-tabpanel"
         aria-labelledby={`work-tab-${workFilter}`}
         tabIndex={0}
-        style={{ flex: 1, overflow: 'auto', padding: '24px 32px 64px' }}
       >
         {/* list views */}
         {showList && (

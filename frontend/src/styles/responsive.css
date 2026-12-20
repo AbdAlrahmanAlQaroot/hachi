@@ -15,6 +15,8 @@
     left: 0;
     bottom: 0;
     width: 280px;
+    max-width: 100%;
+    box-sizing: border-box;
     z-index: 200;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -134,32 +136,6 @@
 
   .hachi-int-body {
     padding: 16px 16px 64px !important;
-  }
-
-  /* Integration cards: collapse 2-col to 1-col */
-  .hachi-int-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* MCP table: hide fixed-width columns, show only server name + status on mobile */
-  .hachi-mcp-table-header span:nth-child(n + 3) {
-    display: none !important;
-  }
-
-  .hachi-mcp-server-row > span:nth-child(n + 2) {
-    display: none !important;
-  }
-
-  /* Show status (first fixed span) but shrink it */
-  .hachi-mcp-table-header span:nth-child(2) {
-    display: inline !important;
-    width: auto !important;
-  }
-
-  .hachi-mcp-server-row > span:nth-child(2) {
-    display: inline-flex !important;
-    width: auto !important;
-    flex-shrink: 0 !important;
   }
 
   /* ── SetupWizard ── */

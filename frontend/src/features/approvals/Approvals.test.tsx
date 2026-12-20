@@ -212,13 +212,13 @@ describe('Approvals: runs without a leash check', () => {
     expect(screen.getByText('Sending drafts you pre-approved')).toBeTruthy();
   });
 
-  it('opens settings from the tighten link', async () => {
+  it('opens permission settings from the tighten link', async () => {
     serve([]);
     render(<Approvals />);
 
     await screen.findByText('Nothing pending');
     fireEvent.click(screen.getByRole('button', { name: 'Tighten the leash in settings →' }));
-    expect(navigateMock).toHaveBeenCalledWith({ to: '/settings' });
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/settings', hash: 'permissions' });
   });
 });
 

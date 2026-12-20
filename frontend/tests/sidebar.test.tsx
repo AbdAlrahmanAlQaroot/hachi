@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { initApprovals } from '../src/lib/data/fixtures';
 import { Sidebar } from '../src/components/shell/Sidebar';
 import { useStore } from '../src/lib/store/store';
 import { phoneBlock, ruleBody, stylesheet } from './module-css';
+
+const INITIAL = useStore.getState();
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
@@ -26,10 +29,20 @@ function stubViewport(phone: boolean) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  useStore.setState(INITIAL, true);
   useStore.getState().setOperator(false);
 });
 
 describe('Sidebar on desktop (BB-277)', () => {
+  it('shows a streaming reply as work unless a decision needs you', () => {
+    stubViewport(false);
+    useStore.setState({ streaming: true, approvals: [], runs: [] });
+    render(<Sidebar />);
+    expect(screen.getByRole('img', { name: 'Hachi is working' })).toBeTruthy();
+    act(() => useStore.setState({ approvals: initApprovals() }));
+    expect(screen.getByRole('img', { name: 'Hachi is blocked and needs you' })).toBeTruthy();
+  });
+
   it('exposes the links as a navigation landmark', () => {
     stubViewport(false);
     render(<Sidebar />);
@@ -56,6 +69,20 @@ describe('Sidebar on desktop (BB-277)', () => {
 });
 
 describe('Sidebar drawer on a phone (BB-262)', () => {
+  it('moves focus to search each time the drawer opens', () => {
+    stubViewport(true);
+    render(<Sidebar />);
+    const menu = screen.getByRole('button', { name: 'Open navigation' });
+    menu.focus();
+    fireEvent.click(menu);
+    const search = screen.getByRole('button', { name: /^Search or jump/ });
+    expect(document.activeElement).toBe(search);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(menu);
+    expect(document.activeElement).toBe(search);
+  });
+
   it('returns focus to the menu button when Escape closes it', () => {
     stubViewport(true);
     render(<Sidebar />);

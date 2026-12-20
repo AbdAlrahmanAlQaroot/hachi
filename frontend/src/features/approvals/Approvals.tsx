@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { type CSSProperties, useEffect, useRef } from 'react';
-import { HachiMark } from '../../components/brand/HachiMark';
+import { HachiMascot } from '../../components/brand/HachiMascot';
 import { ConfirmButton } from '../../components/ui/ConfirmButton';
 import { PendingCard } from '../../components/ui/PendingCard';
 import { useStore } from '../../lib/store/store';
@@ -117,7 +117,7 @@ export function Approvals() {
             <PendingCard label="Checking the queue…" />
           ) : pendingCount === 0 ? (
             <div className={styles.empty}>
-              <HachiMark size={48} />
+              <HachiMascot state="done" pose="lying" reduceMotion />
               <div className={styles.emptyTitle}>Nothing pending</div>
               <div className={styles.emptyText}>
                 Hachi is on watch. It will ask here before doing anything risky.
@@ -125,7 +125,10 @@ export function Approvals() {
             </div>
           ) : null}
 
-          <UncheckedActions safety={safety} onOpenSettings={() => navigate({ to: '/settings' })} />
+          <UncheckedActions
+            safety={safety}
+            onOpenSettings={() => navigate({ to: '/settings', hash: 'permissions' })}
+          />
           <PastDecisions history={history} loaded={loadedApprovals} />
           {operator && <PermissionAudit entries={auditLog} />}
         </div>

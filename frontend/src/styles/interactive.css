@@ -343,14 +343,14 @@ g:focus-visible > .og-focus-ring {
 .hachi-ask-hachi-btn {
   background: var(--hachi-brand-hover);
 }
-.hachi-ask-hachi-btn:hover {
+.hachi-ask-hachi-btn:hover:not(:disabled) {
   background: var(--hachi-brand-active);
 }
 
 .hachi-starter-chip {
   background: var(--hachi-canvas);
 }
-.hachi-starter-chip:hover {
+.hachi-starter-chip:hover:not(:disabled) {
   background: var(--hachi-cream);
 }
 

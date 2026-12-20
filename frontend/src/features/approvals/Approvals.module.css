@@ -54,9 +54,9 @@
 .empty {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
   align-items: center;
-  padding: 40px 0;
+  padding: var(--space-6) var(--space-4);
   text-align: center;
   background: var(--hachi-surface);
   border: 0.5px solid var(--hachi-line);
@@ -72,6 +72,7 @@
 .emptyText {
   font-size: 14px;
   color: var(--hachi-muted);
+  text-wrap: balance;
 }
 
 @media (max-width: 767px) {

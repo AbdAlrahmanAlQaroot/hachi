@@ -5,7 +5,10 @@
 // Sub-components live in ./components (no entrance animation per contract §2).
 // ============================================================
 
-import { useStore } from '../../lib/store/store';
+import { useNavigate } from '@tanstack/react-router';
+import { Icon } from '../../components/icons/Icon';
+import { useHachiStatus } from '../../lib/hooks/useHachiStatus';
+import { statusMeta } from '../../lib/ui/status';
 import { DoingNow } from './components/DoingNow';
 import { FinishedRecently } from './components/FinishedRecently';
 import { NeedsYou } from './components/NeedsYou';
@@ -25,27 +28,35 @@ export interface HomeProps {
 }
 
 export function Home({ onAllowOnce, onAlwaysAllow, onDecline }: HomeProps) {
-  // store slices
-  const runs = useStore((s) => s.runs);
-  const streaming = useStore((s) => s.streaming);
-  const waitingOnYou = useStore((s) => s.approvals.length > 0);
-
-  // computed: a decision that is waiting on you outranks work in progress, as it
-  // does for the sidebar mascot.
-  const blocked = waitingOnYou || runs.some((r) => r.status === 'blocked');
-  const working = runs.some((r) => r.status === 'working') || streaming;
-  const hachiText = blocked
-    ? 'Hachi is blocked and needs you'
-    : working
-      ? 'Hachi is working'
-      : 'Hachi is on watch';
+  const navigate = useNavigate();
+  const { state, label, pendingApprovals } = useHachiStatus();
+  const status = (
+    <span className={styles.statusText}>
+      <span className={styles.dot} style={{ background: statusMeta(state).dot }} />
+      {label}
+    </span>
+  );
 
   return (
     <div className={styles.root}>
       {/* header */}
       <div className={styles.header}>
         <h1 className={styles.title}>Today</h1>
-        <span className={styles.statusText}>{hachiText}</span>
+        <div aria-live="polite">
+          {pendingApprovals > 0 ? (
+            <button
+              type="button"
+              className={styles.review}
+              onClick={() => navigate({ to: '/approvals' })}
+            >
+              {status}
+              <span className="hachi-sr-only">Review requests</span>
+              <Icon name="arrow-right" size={16} />
+            </button>
+          ) : (
+            status
+          )}
+        </div>
       </div>
 
       {/* scrollable body */}

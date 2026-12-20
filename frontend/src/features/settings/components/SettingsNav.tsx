@@ -4,6 +4,7 @@
 // active state).
 
 import { Icon } from '../../../components/icons/Icon';
+import { revealTab } from '../../../lib/ui/revealTab';
 import styles from './SettingsNav.module.css';
 
 export interface SettingsSection {
@@ -32,9 +33,9 @@ function NavButton({
   onSelect: (k: string) => void;
 }) {
   const color = 'var(--hachi-ink)';
-
   return (
     <button
+      ref={active && horizontal ? revealTab : undefined}
       type="button"
       className="hachi-settings-navbtn"
       aria-current={active ? 'page' : undefined}
@@ -81,7 +82,7 @@ export function SettingsNav({
   return (
     <nav
       aria-label="Settings sections"
-      className={horizontal ? 'hachi-scroll' : undefined}
+      className={horizontal ? `hachi-scroll ${styles.strip}` : undefined}
       style={
         horizontal
           ? {

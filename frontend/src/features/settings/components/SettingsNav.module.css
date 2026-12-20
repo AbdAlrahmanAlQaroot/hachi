@@ -1,3 +1,7 @@
+.strip {
+  scroll-padding-inline: var(--space-4);
+}
+
 .navIcon {
   display: inline-flex;
 }

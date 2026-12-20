@@ -3194,6 +3194,345 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Write the zero case of a count label in words.
 - Locked by: `frontend/src/features/approvals/Approvals.test.tsx` and `frontend/tests/integrations-mcp.test.tsx`.
 
+### BB-281: The reconnecting notice covered the page status
+
+- Symptom: While Hachi reconnected, the notice covered the status text on Today and Conversation.
+- Root cause: The notice floated over the center of the header without reserving space.
+- Fix: The notice has its own row inside the main area, below the phone menu and above the scrolling page.
+- Avoid: Reserve space for persistent notices instead of positioning them over page controls.
+- Locked by: `frontend/tests/layout-rules.test.ts`.
+
+### BB-282: Provider status text and controls were hard to read
+
+- Symptom: Testing and connected labels had low contrast, routing selectors had no names, and controls crowded narrow screens.
+- Root cause: Status text used fill colors, and the action and routing rows could not wrap.
+- Fix: Use foreground tokens, label each selector by task, expose the selected service, and wrap touch controls.
+- Avoid: Use state foregrounds for text and leave room for the longest control label.
+- Locked by: `frontend/src/features/settings/components/ProviderSettings.test.tsx`, `frontend/src/features/settings/components/AddProviderDialog.test.tsx`, and `provider-settings-layout.test.ts` in `frontend/tests`.
+
+### BB-283: Command search ran commands during text composition
+
+- Symptom: Enter could run a command before you finished composing a character, and a search with no matches pointed at a missing option.
+- Root cause: Key handlers ignored composition, and the active option id came from an unchecked index.
+- Fix: Leave composing keys to the input method and announce the result count or the empty state.
+- Avoid: Check composition before handling shortcuts and reference only rendered options.
+- Locked by: `CommandPalette.interaction.test.tsx` in `frontend/src/components/overlays`.
+
+### BB-284: The sidebar showed the wrong status during a reply
+
+- Symptom: The mascot stayed on watch while Today showed work in progress, and the blocked message wrapped in the middle of the phone header.
+- Root cause: The sidebar ignored streaming, and Today positioned the message outside the header layout.
+- Fix: Both read `useHachiStatus`, and the header gives the status its own space beside the title.
+- Avoid: Derive status once and check the longest message at phone width.
+- Locked by: `frontend/tests/sidebar.test.tsx`, `frontend/src/features/home/Home.test.tsx`, and `frontend/tests/layout-rules.test.ts`.
+
+### BB-285: Starting a task could send another draft's files
+
+- Symptom: A task could include attachments from Conversation, clear an unsent message, or open Conversation without starting while a reply was streaming.
+- Root cause: Today and the routine command called `startTask` without checking the conversation draft or whether Hachi was already replying.
+- Fix: The form, starters, tour, and routine command check `useTaskStarter` and offer a way back to Conversation.
+- Avoid: Check for unsent text and files before starting a task outside the composer.
+- Locked by: `frontend/src/features/home/Home.test.tsx` and `CommandPalette.interaction.test.tsx` in `frontend/src/components/overlays`.
+
+### BB-286: Manage routines opened the previous tab
+
+- Symptom: After viewing Spend, choosing Manage routines on Today took you back to Spend.
+- Root cause: The button opened Work without selecting Routines.
+- Fix: Set the Work filter before navigating.
+- Avoid: Select the destination tab explicitly when linking to a section of Work.
+- Locked by: `frontend/src/features/home/Home.test.tsx`.
+
+### BB-287: Closing command search lost the visible focus target
+
+- Symptom: After closing search, keyboard focus could land in a hidden drawer or on the page body.
+- Root cause: Search closed the drawer with focus inside it, and a dialog remount in Strict Mode could replace the original focus target while the page was inert.
+- Fix: Return focus to the menu before opening search on a phone and keep the focus trap in the mounted palette controller.
+- Avoid: Restore focus to a control that stays visible after the overlay closes.
+- Locked by: `CommandPalette.interaction.test.tsx` in `frontend/src/components/overlays`.
+
+### BB-288: Clicking a switch label in settings did nothing
+
+- Symptom: Only the switches responded, and Settings called the sidebar's operator view "Operator mode".
+- Root cause: The visible names were separate from the switch inputs.
+- Fix: Associate both labels with their inputs and use "Operator view" in both places.
+- Avoid: Give a switch its accessible name through its visible label.
+- Locked by: `frontend/src/features/settings/components/sections/GeneralSection.test.tsx`.
+
+### BB-289: Settings counted untested providers as connected
+
+- Symptom: A provider that needed a key counted as connected, and its edit form showed `__primary__` instead of a name.
+- Root cause: The heading used the list length as a connection count, and the form displayed a storage key.
+- Fix: Show the total, name the primary service on its card, and use a readable label in the form and model list.
+- Avoid: Only report a connection after a successful test.
+- Locked by: `frontend/src/features/settings/components/ProviderSettings.test.tsx` and `frontend/src/features/settings/components/AddProviderDialog.test.tsx`.
+
+### BB-290: Opening a settings link on a phone hid the selected tab
+
+- Symptom: A direct link to AI & models opened the right panel, but its tab was outside the phone screen.
+- Root cause: The horizontal list always opened at its start.
+- Fix: Scroll the selected tab into view and leave space at the edges.
+- Avoid: Check direct links to the last sections at phone width.
+- Locked by: `SettingsNav.test.tsx` in `frontend/src/features/settings/components`.
+
+### BB-291: The dog looked the same on watch and at work without motion
+
+- Symptom: With reduced motion, the sidebar dog gave no visual cue that work had started.
+- Root cause: Both states used the same drawing and differed only in how the dog breathed and blinked.
+- Fix: Give the working dog a sideways glance and an open mouth.
+- Avoid: Make each state recognizable in a still frame.
+- Locked by: `HachiMascot.test.tsx` in `frontend/src/components/brand`.
+
+### BB-292: Loading indicators announced the wrong activity
+
+- Symptom: A screen reader could say "Hachi is working" during reconnection or read a loading message twice.
+- Root cause: The loop had its own accessible name even beside a status message.
+- Fix: Hide the loop from screen readers beside text and keep its name when it replaces a button label.
+- Avoid: Announce each loading state once.
+- Locked by: `LoyalLoop.test.tsx` in `frontend/src/components/ui`.
+
+### BB-293: Watching a run left you on the previous screen
+
+- Symptom: Choosing Watch a live run in search started the watch without showing the run.
+- Root cause: The command selected a run but never opened its page.
+- Fix: Navigate to Run after selecting it.
+- Avoid: Check the visible destination of a command.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-294: The spend limit command opened the wrong settings section
+
+- Symptom: Choosing Tighten a spend limit could leave you on General or Permissions.
+- Root cause: The command omitted the section, and Settings kept a separate copy of the URL fragment.
+- Fix: Link to `#spend` and use the router fragment for both reading and selecting sections.
+- Avoid: Test a section link while another section of the same page is open.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-295: Tighten the leash opened general settings
+
+- Symptom: The link on the leash page left you looking for the safety level.
+- Root cause: The link opened Settings without a section.
+- Fix: Link directly to Permissions.
+- Avoid: Point links about a specific setting to its controls.
+- Locked by: `frontend/src/features/approvals/Approvals.test.tsx`.
+
+### BB-296: Arrow keys moved selection without focus
+
+- Symptom: Work tabs and setup safety choices changed on an arrow key, but focus stayed behind.
+- Root cause: The animation callback read the event target after React had cleared it.
+- Fix: Focus the next control while handling the key.
+- Avoid: Check which element has focus after keyboard selection wraps.
+- Locked by: `frontend/tests/work-route.test.tsx` and `frontend/src/components/overlays/SetupWizard.test.tsx`.
+
+### BB-297: The budget shortcut left the spending tab offscreen
+
+- Symptom: On a phone, the budget shortcut opened Spend with its tab out of view.
+- Root cause: The Work tab strip always started at the left edge.
+- Fix: Reveal the selected tab without taking keyboard focus.
+- Avoid: Check links to both ends of a scrolling tab strip.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-298: Work could have no selected tab
+
+- Symptom: Turning off operator view on Activity left Work without a visible selection.
+- Root cause: The filter still pointed to a tab that only operators could see.
+- Fix: Show Active when Activity is unavailable.
+- Avoid: Keep the panel and selected tab in sync when the available tabs change.
+- Locked by: `frontend/tests/work-route.test.tsx`.
+
+### BB-299: Search took keyboard focus behind setup
+
+- Symptom: The search shortcut opened another dialog beneath the setup wizard.
+- Root cause: The global shortcut ignored the open modal.
+- Fix: Leave focus in the existing dialog when the shortcut fires.
+- Avoid: Exercise global shortcuts with a modal open.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-300: Two sidebars squeezed settings on tablets
+
+- Symptom: At tablet widths the settings form had less room than on a phone.
+- Root cause: The app sidebar and the settings rail appeared at the same breakpoint.
+- Fix: Keep the section strip above the form through tablet widths.
+- Avoid: Account for the sidebar when choosing a breakpoint for a second navigation column.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-301: Conversation showed conflicting or overlapping status
+
+- Symptom: The dog and header could disagree about pending decisions, and long titles covered the status.
+- Root cause: Conversation computed its own status and placed it over the title row.
+- Fix: Use the same status as Today and let the title shrink or the row wrap.
+- Avoid: Check long session titles with a waiting decision at phone width.
+- Locked by: `navigation.test.tsx` and `layout-rules.test.ts` in `frontend/tests`.
+
+### BB-302: Conversation offered starters with a draft or in read-only history
+
+- Symptom: A starter could replace unsent text or send attached files with a different task.
+- Root cause: The welcome screen checked only the message count and connected apps.
+- Fix: Hide starters during a reply, with a draft or pending files, and in read-only history.
+- Avoid: Check the composer state even when the transcript is empty.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-303: The session picker reopened when you tried to close it
+
+- Symptom: Pressing the title twice kept the picker open, and Escape lost keyboard focus.
+- Root cause: The outside click handler treated the title as a separate dismissal before its click ran.
+- Fix: Exclude the trigger from outside clicks and return focus to it on Escape.
+- Avoid: Exercise the full pointer sequence as well as keyboard dismissal.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-304: A new conversation opened halfway down the welcome screen
+
+- Symptom: On a short phone the welcome heading or dog was above the visible area.
+- Root cause: The transcript followed the bottom even with no messages.
+- Fix: Start empty conversations at the top and follow output only when messages arrive.
+- Avoid: Test a welcome screen taller than its scroll area.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-305: Composing a character sent a message or selected a command
+
+- Symptom: Pressing Enter to finish a character could send a draft or complete a slash command.
+- Root cause: Both key handlers ran during text composition.
+- Fix: Leave composing keys to the input method before checking the menu or send shortcut.
+- Avoid: Test composition in both regular and slash-prefixed drafts.
+- Locked by: `ConversationComposer.test.tsx` in `frontend/src/features/conversation/components/composer`.
+
+### BB-306: Picking a slash command lost the typing position
+
+- Symptom: Clicking a suggestion took focus out of the draft, which still referenced a closed menu.
+- Root cause: The option took focus on mouse down and the draft always named the list.
+- Fix: Keep focus in the draft and reference the list only while it is open.
+- Avoid: Check where typing resumes after a pointer selection.
+- Locked by: `ConversationComposer.test.tsx` in `frontend/src/features/conversation/components/composer`.
+
+### BB-307: Narrow integrations pages hid server switches
+
+- Symptom: You could not enable a server on a phone or tell its switch from another by name.
+- Root cause: The phone rules hid fixed table columns including controls, and the switches lacked server names.
+- Fix: Group each server's details and controls by available width and name its switch.
+- Avoid: Keep controls and their labels together when a table becomes a list.
+- Locked by: `frontend/tests/layout-rules.test.ts` and `frontend/tests/integrations-mcp.test.tsx`.
+
+### BB-308: The review heading crowded the turn count
+
+- Symptom: Narrow screens split the turn count, and an empty list gave no way to start a conversation.
+- Root cause: The header forced a single row and the empty state only described the list.
+- Fix: Wrap the header around the count and link the empty state to Conversation.
+- Avoid: Check the zero state at the smallest supported width.
+- Locked by: `layout-rules.test.ts` and `navigation.test.tsx` in `frontend/tests`.
+
+### BB-309: A past conversation replaced the live transcript
+
+- Symptom: A past reply could show the active conversation's title and model or remain after returning.
+- Root cause: The history request wrote to the active message list and used the live session's metadata.
+- Fix: Keep a separate read-only transcript for the requested session and ignore responses after you leave.
+- Avoid: Open history with an existing conversation and check both transcripts on return.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-310: New conversation stayed read-only
+
+- Symptom: Choosing a new conversation from history left the composer hidden.
+- Root cause: The picker changed the active session but kept the past session in the URL.
+- Fix: Leave the history route when starting or selecting a conversation.
+- Avoid: Test the picker from a history link as well as from the active conversation.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-311: A missing session left the wrong banner
+
+- Symptom: Hachi said it had returned to the current conversation but still showed read-only history.
+- Root cause: The error path reloaded messages without clearing the requested session.
+- Fix: Return to the current conversation and replace the unavailable history link.
+- Avoid: Check that the destination matches the error message.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-312: Memory offered to resume read-only history
+
+- Symptom: Every past conversation had the same Resume button, even though the link only opened a transcript.
+- Root cause: The action label ignored both the session title and the read-only destination.
+- Fix: Show View and include the conversation title in the accessible name.
+- Avoid: Name repeated actions by what they open.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-313: Enter did not submit a memory question
+
+- Symptom: Recall required a click and accepted blank questions.
+- Root cause: Only the button had a handler, and it checked only for a pending request.
+- Fix: Use a form with a named submit button and require a question before searching.
+- Avoid: Check keyboard submission and whitespace-only input together.
+- Locked by: `navigation.test.tsx` in `frontend/tests`.
+
+### BB-314: A failed memory search showed the previous answer
+
+- Symptom: A new question could show matches from an earlier search when the gateway failed.
+- Root cause: The loader kept old matches after a successful memory load and the page treated every completed request as a success.
+- Fix: Clear stale matches, report the failure, and show results only for the question that succeeded.
+- Avoid: Test a failed search immediately after a successful one.
+- Locked by: `frontend/src/lib/data/domains/memory.test.ts`.
+
+### BB-315: Authoring generated a patch during text composition
+
+- Symptom: Confirming a character could send an unfinished patch prompt.
+- Root cause: The prompt handled Enter without checking whether the input method was composing.
+- Fix: Leave Enter to the input method during composition.
+- Avoid: Check that confirming a character does not start a model request.
+- Locked by: `frontend/src/features/authoring/Authoring.test.tsx`.
+
+### BB-316: The Drive icon looked like a solid triangle
+
+- Symptom: The center of the Drive logo was filled in and its sides did not meet the base.
+- Root cause: The colored paths overlapped in the middle, and some faces had no fill or stroke.
+- Fix: Align the three bands and their corners around an open center.
+- Avoid: Check the negative space as well as the outline at the size the app uses.
+- Locked by: `ConnectorLogo.test.tsx` in `frontend/src/components/icons`.
+
+### BB-317: A connector logo could add text to its label
+
+- Symptom: The calendar logo exposed the number 31 beside the connector name.
+- Root cause: Most connector drawings were visible to assistive technology even though the adjacent text names the connector.
+- Fix: Hide the decorative SVGs from the accessibility tree.
+- Avoid: Give each connector one accessible name.
+- Locked by: `ConnectorLogo.test.tsx` in `frontend/src/components/icons`.
+
+### BB-318: An unknown connector could break the list
+
+- Symptom: A connector named `constructor` caused a React render error instead of showing the plug.
+- Root cause: The logo lookup treated an inherited object property as a drawing function.
+- Fix: Only call renderers registered directly on the lookup object.
+- Avoid: Check that the registry owns a key before using it.
+- Locked by: `ConnectorLogo.test.tsx` in `frontend/src/components/icons`.
+
+### BB-319: The exported loop and the design kit showed different shapes
+
+- Symptom: The exported figure eight had a pinched left side, and the design kit sometimes showed only a short stroke or nothing.
+- Root cause: Both used a shortened path with a straight closing segment, and the kit's dash gap could cover the whole path.
+- Fix: Match the app's figure eight, keep its full track visible, and animate a second stroke only when motion is allowed.
+- Avoid: Compare both exports and the kit with the app at rest.
+- Locked by: `brand-assets.test.tsx` in `frontend/tests`.
+
+### BB-320: The standalone dog silhouette disappeared on dark backgrounds
+
+- Symptom: The monochrome dog stayed black on the dark canvas when shown as an image.
+- Root cause: An external SVG cannot inherit the surrounding text color.
+- Fix: Use the system text color for the standalone SVG and keep the inherited color when inline.
+- Avoid: Check both ways of embedding a monochrome mark in both themes.
+- Locked by: `brand-assets.test.tsx` in `frontend/tests`.
+
+### BB-321: A provider logo extended past its right edge
+
+- Symptom: The upper circle of the Together AI logo reached 24.055 units in a 24-unit frame.
+- Root cause: A rounded endpoint and the long arc flag made the outer curve exceed a semicircle.
+- Fix: Use the short arc and keep the endpoint aligned with its start.
+- Avoid: Measure the full curve as well as its endpoints.
+- Locked by: Run this browser check with Add provider open.
+  It uses the SVG geometry API that jsdom lacks.
+
+```js
+const logos = document.querySelectorAll('button[aria-pressed] svg');
+console.assert(logos.length > 0);
+for (const logo of logos) {
+  const box = logo.getBBox();
+  const frame = logo.viewBox.baseVal;
+  console.assert(box.x + box.width <= frame.x + frame.width + 0.01, logo);
+}
+```
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

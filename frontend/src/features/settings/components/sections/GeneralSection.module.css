@@ -40,6 +40,8 @@
 }
 
 .modeLabel {
+  display: block;
+  cursor: pointer;
   font-size: 14px;
   font-weight: 500;
 }
@@ -159,6 +161,10 @@
 
 .darkModeLabel {
   flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--space-7) - var(--space-1));
+  cursor: pointer;
   font-size: 14px;
 }
 

@@ -1,7 +1,39 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { phoneBlock, ruleBody, selectorBody, stylesheet } from './module-css';
 
 // Layout guards that jsdom can't measure, read from the stylesheets (see module-css.ts).
+
+it('keeps the conversation status in the layout beside long session titles', () => {
+  const css = stylesheet('../src/features/conversation/Conversation.module.css');
+  expect(ruleBody(css, 'statusText')).not.toMatch(/position\s*:\s*absolute/);
+  expect(ruleBody(css, 'titleWrap')).toMatch(/min-width\s*:\s*0/);
+});
+
+it('keeps the Review count together and lets the subtitle wrap on phones', () => {
+  const css = stylesheet('../src/features/review/Review.module.css');
+  expect(ruleBody(css, 'turnCount')).toMatch(/white-space\s*:\s*nowrap/);
+  expect(ruleBody(phoneBlock(css), 'header')).toMatch(/flex-wrap\s*:\s*wrap/);
+});
+
+it('keeps server switches available even when the MCP table is narrow', () => {
+  const phone = phoneBlock(stylesheet('../src/styles/responsive.css'));
+  expect(selectorBody(phone, '.hachi-mcp-server-row > span:nth-child(n + 2)') ?? '').not.toMatch(
+    /display\s*:\s*none/,
+  );
+  const css = stylesheet('../src/features/integrations/Integrations.module.css');
+  expect(ruleBody(css, 'servers')).toMatch(/container-type\s*:\s*inline-size/);
+  expect(ruleBody(css, 'serverName')).toMatch(/overflow-wrap\s*:\s*anywhere/);
+});
+
+describe('Today: the header reserves room for the status', () => {
+  it('allows the status to wrap next to or below the title on a phone', () => {
+    const css = stylesheet('../src/features/home/Home.module.css');
+    expect(ruleBody(css, 'statusText')).not.toMatch(/position\s*:\s*absolute/);
+    expect(ruleBody(css, 'header')).toMatch(/flex-wrap\s*:\s*wrap/);
+  });
+});
 
 describe('Home: the ask input keeps its height on a phone (BB-253)', () => {
   // On a phone the ask form stacks into a column. The input's `flex: 1` then applies
@@ -48,12 +80,20 @@ describe('Run: the leash prompt fits a phone (BB-260)', () => {
 });
 
 describe('Reconnecting notice: clear of the phone top bar (BB-263)', () => {
+  it('reserves space above the page instead of covering the header (BB-281)', () => {
+    const css = stylesheet('../src/components/overlays/ReconnectingBanner.module.css');
+    expect(css).not.toMatch(/position\s*:\s*(fixed|absolute)/);
+    expect(ruleBody(css, 'pill')).toMatch(/flex-shrink\s*:\s*0/);
+  });
+
   // At the top of a 375px screen the pill sat on the top bar and took the taps
   // meant for the menu button.
   it('sits below the top bar and wraps inside the screen on a phone', () => {
     const css = stylesheet('../src/components/overlays/ReconnectingBanner.module.css');
     const phone = phoneBlock(css);
-    expect(ruleBody(phone, 'pill')).toMatch(/top\s*:\s*calc\(var\(--shell-topbar-height\)/);
+    const shell = readFileSync(join(import.meta.dirname, '../src/routes/__root.tsx'), 'utf8');
+    expect(shell).toMatch(/<Sidebar \/>[\s\S]*<main\b[^>]*>\s*<ReconnectingBanner \/>/);
+    expect(ruleBody(phone, 'pill')).toMatch(/max-width\s*:\s*calc\(100% - 2 \* var\(--space-4\)/);
     expect(ruleBody(phone, 'pill')).toMatch(/white-space\s*:\s*normal/);
   });
 });

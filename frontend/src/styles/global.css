@@ -69,34 +69,6 @@ body {
   }
 }
 
-@keyframes hm-breathe {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-1.5px);
-  }
-}
-
-@keyframes hm-blink {
-  0%,
-  92%,
-  100% {
-    background: #16151a;
-  }
-  94%,
-  97.5% {
-    background: #f3e9d2;
-  }
-}
-
-@keyframes hm-loop {
-  to {
-    stroke-dashoffset: -260;
-  }
-}
-
 @keyframes hachi-pulse {
   0%,
   100% {
@@ -110,20 +82,6 @@ body {
 @keyframes ogflow {
   to {
     stroke-dashoffset: -18;
-  }
-}
-
-@keyframes hm-zfloat {
-  0% {
-    opacity: 0;
-    transform: translateY(3px) scale(0.9);
-  }
-  35% {
-    opacity: 0.95;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-10px) scale(1.1);
   }
 }
 

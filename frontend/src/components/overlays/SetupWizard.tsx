@@ -572,11 +572,9 @@ function Step2({ currentSafety, onPick }: { currentSafety: string; onPick: (v: s
           const dir = e.key === 'ArrowDown' ? 1 : -1;
           const next = SAFETY_LEVELS[(idx + dir + SAFETY_LEVELS.length) % SAFETY_LEVELS.length];
           onPick(next.k);
-          requestAnimationFrame(() => {
-            (
-              e.currentTarget.querySelector(`[data-safety-level="${next.k}"]`) as HTMLElement | null
-            )?.focus();
-          });
+          e.currentTarget
+            .querySelector<HTMLButtonElement>(`[data-safety-level="${next.k}"]`)
+            ?.focus();
         }}
       >
         {SAFETY_LEVELS.map((lvl) => {

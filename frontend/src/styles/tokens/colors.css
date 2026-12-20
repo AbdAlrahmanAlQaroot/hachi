@@ -12,6 +12,12 @@
   --hachi-brand-tint: #fbe7e0; /* subtle red bg / focus ring */
   --hachi-brand-fg: #a8351e; /* brand text on --hachi-cream or --hachi-brand-tint bg (5.4:1) */
 
+  /* The illustration keeps its cream markings and dark features in both themes. */
+  --hachi-mark-red: #d64933;
+  --hachi-mark-cream: #f3e9d2;
+  --hachi-mark-ink: #1c1a20;
+  --hachi-fur-shade: #a8351e;
+
   /* ink + neutrals */
   --hachi-ink: #1c1a20; /* text, the dog's eyes */
   --hachi-muted: #696460; /* secondary text: darkened from #8A8580 for WCAG AA contrast (was ~3.4:1, now ~5.6:1 on canvas/surface) */

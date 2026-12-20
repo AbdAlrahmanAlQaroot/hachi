@@ -6,9 +6,9 @@ import { Switch } from '../ui/Switch';
 import { NavItem } from './NavItem';
 import { BudgetWidget } from './BudgetWidget';
 import { useStore } from '../../lib/store/store';
+import { useHachiStatus } from '../../lib/hooks/useHachiStatus';
 import { useIsMobile } from '../../lib/hooks/useMediaQuery';
 import { isMac } from '../../lib/ui/platform';
-import type { Run } from '../../lib/data/types';
 import styles from './Sidebar.module.css';
 
 interface NavEntry {
@@ -55,7 +55,13 @@ const NAV_GROUPS: NavGroup[] = [
 const OPERATOR_SWITCH_ID = 'hachi-operator-view-switch';
 
 /** Inner sidebar contents, shared between desktop fixed sidebar and mobile drawer. */
-function SidebarContents({ onNavClick }: { onNavClick?: () => void }) {
+function SidebarContents({
+  onNavClick,
+  searchRef,
+}: {
+  onNavClick?: () => void;
+  searchRef?: React.Ref<HTMLButtonElement>;
+}) {
   const location = useLocation();
 
   const navigate = useNavigate();
@@ -65,51 +71,33 @@ function SidebarContents({ onNavClick }: { onNavClick?: () => void }) {
   const spent = useStore((s) => s.spent);
   const budget = useStore((s) => s.budget);
   const setWorkFilter = useStore((s) => s.setWorkFilter);
-  const approvals = useStore((s) => s.approvals);
-
-  const runs = useStore((s) => s.runs);
-  const pendingApprovals = (approvals as unknown[]).length;
-  const activeRun = (runs as Run[]).find((r) => r.status === 'working');
-  const blockedRun = (runs as Run[]).find((r) => r.status === 'blocked');
-  const hachiState = blockedRun
-    ? 'blocked'
-    : pendingApprovals > 0
-      ? 'blocked'
-      : activeRun
-        ? 'working'
-        : 'on-watch';
+  const { state, label, pendingApprovals } = useHachiStatus();
 
   const currentPath = location.pathname;
 
   const handleBudgetClick = () => {
     setWorkFilter('spend');
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    navigate({ to: '/work' as any });
+    navigate({ to: '/work' });
     onNavClick?.();
   };
 
   return (
     <>
       {/* Mascot */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '8px 8px 18px',
-        }}
-      >
-        <HachiMascot state={hachiState} scale={3} decor={false} />
+      <div className={styles.mascot} role="img" aria-label={label}>
+        <HachiMascot state={state} scale={3} decor={false} />
       </div>
 
       {/* Search / palette button */}
       <button
+        ref={searchRef}
         type="button"
         className="hachi-sidebar-search-btn"
         aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
         onClick={() => {
-          openPalette();
+          // The palette needs a visible focus target after the drawer closes.
           onNavClick?.();
+          openPalette();
         }}
         style={{
           display: 'flex',
@@ -240,6 +228,7 @@ export function Sidebar() {
   const isMobile = useIsMobile();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
 
   // Close drawer on route change
@@ -247,15 +236,17 @@ export function Sidebar() {
     setDrawerOpen(false);
   }, [location.pathname]);
 
+  const dismissDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    menuButtonRef.current?.focus();
+  }, []);
+
   // Close drawer on Escape
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && drawerOpen) {
-        setDrawerOpen(false);
-        menuButtonRef.current?.focus();
-      }
+      if (e.key === 'Escape' && drawerOpen) dismissDrawer();
     },
-    [drawerOpen],
+    [drawerOpen, dismissDrawer],
   );
 
   useEffect(() => {
@@ -267,6 +258,7 @@ export function Sidebar() {
   useEffect(() => {
     if (isMobile && drawerOpen) {
       document.body.style.overflow = 'hidden';
+      searchRef.current?.focus();
       return () => {
         document.body.style.overflow = '';
       };
@@ -297,7 +289,7 @@ export function Sidebar() {
           className="hachi-drawer-backdrop"
           data-open={drawerOpen ? 'true' : 'false'}
           aria-hidden="true"
-          onClick={() => setDrawerOpen(false)}
+          onClick={dismissDrawer}
         />
 
         {/* Drawer: always mounted; transform driven by data-open so slide transition fires.
@@ -323,7 +315,7 @@ export function Sidebar() {
             padding: '8px 8px 12px',
           }}
         >
-          <SidebarContents onNavClick={() => setDrawerOpen(false)} />
+          <SidebarContents searchRef={searchRef} onNavClick={dismissDrawer} />
         </aside>
       </>
     );

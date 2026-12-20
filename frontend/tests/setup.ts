@@ -1,3 +1,6 @@
+// jsdom has no layout. Tests that check scroll targets replace this with a spy.
+if (!HTMLElement.prototype.scrollIntoView) HTMLElement.prototype.scrollIntoView = () => {};
+
 // Node's experimental Web Storage global shadows jsdom's localStorage and
 // returns undefined unless --localstorage-file is set. Replace it with a
 // simple in-memory implementation so tests behave the same on every Node version.

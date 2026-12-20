@@ -15,7 +15,7 @@ export function ReconnectingBanner() {
 
   return (
     <div className={styles.pill} role="status" aria-live="polite">
-      <LoyalLoop size={18} />
+      <LoyalLoop size={18} label={null} />
       <span className={styles.text}>Reconnecting to Hachi on your machine…</span>
     </div>
   );

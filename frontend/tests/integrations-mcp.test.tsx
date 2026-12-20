@@ -59,6 +59,13 @@ describe('Integrations: Add MCP server dialog (BB-271)', () => {
   });
 });
 
+it('identifies each server in the switch name, including when the table collapses', async () => {
+  show();
+  for (const server of mcpServers) {
+    expect(await screen.findByRole('switch', { name: `Enable ${server.name}` })).toBeTruthy();
+  }
+});
+
 describe('Integrations: MCP server remove button (BB-280)', () => {
   it('shows a trash icon, not a dash that reads as an empty value', async () => {
     show();

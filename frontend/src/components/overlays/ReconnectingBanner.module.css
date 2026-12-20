@@ -1,9 +1,7 @@
 .pill {
-  position: fixed;
-  top: calc(var(--space-4) + 2px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 80;
+  flex-shrink: 0;
+  align-self: center;
+  margin: var(--space-2) var(--space-4) 0;
   display: flex;
   align-items: center;
   gap: calc(var(--space-2) + 2px);
@@ -22,11 +20,8 @@
 }
 
 @media (max-width: 767px) {
-  /* Below the top bar, so it never covers the menu button (BB-263). */
   .pill {
-    top: calc(var(--shell-topbar-height) + var(--space-2));
-    width: max-content;
-    max-width: calc(100vw - 2 * var(--space-4));
+    max-width: calc(100% - 2 * var(--space-4));
     white-space: normal;
   }
 }

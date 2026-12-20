@@ -3,7 +3,7 @@ import { createRootRoute, Outlet } from '@tanstack/react-router';
 import { Sidebar } from '../components/shell/Sidebar';
 import { SkipLink } from '../components/shell/SkipLink';
 import { GovernanceBar } from '../components/shell/GovernanceBar';
-import { GlobalOverlays } from '../components/overlays';
+import { GlobalOverlays, ReconnectingBanner } from '../components/overlays';
 import { useStore } from '../lib/store/store';
 import { bootstrapLiveData } from '../lib/data/bootstrap';
 import { useIsMobile } from '../lib/hooks/useMediaQuery';
@@ -91,6 +91,7 @@ function RootLayout() {
             overflow: 'hidden',
           }}
         >
+          <ReconnectingBanner />
           <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
             <Outlet />
           </div>

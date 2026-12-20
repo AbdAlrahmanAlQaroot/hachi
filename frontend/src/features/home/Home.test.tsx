@@ -98,6 +98,8 @@ function show(state: Partial<ReturnType<typeof useStore.getState>> = {}) {
     routines: [],
     finished: [],
     streaming: false,
+    composer: '',
+    pendingAttachments: [],
     sessions: [session],
     integrations: [google('connected')],
     ...actions,
@@ -143,6 +145,14 @@ describe('Home header', () => {
   it('says Hachi needs you while a run is blocked (BB-265)', () => {
     show({ approvals: [], runs: [run(1, 'blocked')] });
     expect(screen.getByText('Hachi is blocked and needs you')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Review requests/ })).toBeNull();
+  });
+
+  it('opens the leash from the header when a decision is waiting', () => {
+    show({ approvals: [approval(1)] });
+    fireEvent.click(screen.getByRole('button', { name: /Review requests/ }));
+    expect(navigate).toHaveBeenCalledWith({ to: '/approvals' });
+    expect(decisions.onAllowOnce).not.toHaveBeenCalled();
   });
 });
 
@@ -157,9 +167,42 @@ describe('Home ask form', () => {
 
   it('ignores a blank draft', () => {
     show({ homeInput: '   ' });
+    expect(screen.getByRole('button', { name: 'Ask Hachi' })).toHaveProperty('disabled', true);
     fireEvent.click(screen.getByRole('button', { name: 'Ask Hachi' }));
     expect(actions.startTask).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the draft on Today until the current reply finishes', () => {
+    show({ streaming: true, homeInput: 'Plan my week', sessions: [] });
+    const ask = screen.getByRole('button', { name: 'Ask Hachi' });
+    expect(ask).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Start your first task' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    fireEvent.click(ask);
+    expect(navigate).not.toHaveBeenCalled();
+    act(() => useStore.setState({ streaming: false }));
+    fireEvent.click(ask);
+    expect(actions.startTask).toHaveBeenCalledWith('Plan my week');
+    expect(navigate).toHaveBeenCalledWith({ to: '/conversation' });
+  });
+
+  it.each([
+    { composer: 'An unsent message' },
+    { pendingAttachments: [{ fileId: 'a1', name: 'a.txt', mediaType: 'text/plain', size: 1 }] },
+  ])('offers to open an unsent conversation draft instead of sending over it', (draft) => {
+    show({ ...draft, homeInput: 'Plan my week' });
+    const starter = screen.getByRole('button', { name: 'Summarize my inbox' });
+    expect(starter).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Ask Hachi' })).toHaveProperty('disabled', true);
+    fireEvent.click(starter);
+    expect(actions.startTask).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Open conversation' }));
+    expect(navigate).toHaveBeenCalledWith({ to: '/conversation' });
+    expect(useStore.getState()).toMatchObject(draft);
   });
 
   it('starts the task with the draft as typed and opens the conversation', () => {
@@ -354,8 +397,9 @@ describe('Home routines and finished work', () => {
   });
 
   it('opens Work to manage routines', () => {
-    show();
+    show({ workFilter: 'spend' });
     fireEvent.click(screen.getByRole('button', { name: 'Manage routines →' }));
     expect(navigate).toHaveBeenCalledWith({ to: '/work' });
+    expect(useStore.getState().workFilter).toBe('routines');
   });
 });

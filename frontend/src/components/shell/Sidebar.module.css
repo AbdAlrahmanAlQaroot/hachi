@@ -1,3 +1,9 @@
+.mascot {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) var(--space-2) var(--space-4);
+}
+
 /* The link list takes the height the fixed rows leave and scrolls only when the
    window is too short for all of it. */
 .nav {

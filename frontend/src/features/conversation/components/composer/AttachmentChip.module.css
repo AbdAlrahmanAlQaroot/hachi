@@ -10,6 +10,8 @@
 }
 
 .chipError {
+  max-width: 100%;
+  min-width: 0;
   background: var(--hachi-danger-tint);
 }
 
@@ -71,6 +73,7 @@
 }
 
 .nameError {
+  max-width: 100%;
   color: var(--hachi-danger);
 }
 
@@ -83,6 +86,7 @@
 }
 
 .detailError {
+  overflow-wrap: anywhere;
   color: var(--hachi-danger);
 }
 
@@ -92,8 +96,8 @@
 
 .removeButton {
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: var(--space-6);
+  height: var(--space-6);
   border-radius: 6px;
   display: grid;
   place-items: center;
