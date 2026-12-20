@@ -101,6 +101,7 @@ text or large fills.
   **JetBrains Mono** (CLI/TUI/code/terminal, and inline code on a cream chip).
 - **Two weights only: 400 regular, 500 medium.** No light, no bold, no black.
 - Scale: display 38/42 · heading 24/30 · body 16/26 · small 13/20 · mono 13/22.
+  The web app sets most interface text (lists, cards, forms) at 14px. 16px stays the body size for prose.
 - Sentence case. Generous line-height. `text-wrap: pretty` on headings.
 
 ### Surfaces, borders, radius
@@ -111,6 +112,9 @@ text or large fills.
 - **Borders are hairlines** — 0.5px, Line color. They define structure instead of shadows.
 - **Flat:** no gradients, no glows, no drop shadows beyond a functional focus ring
   (`2px solid brand`, 2px offset).
+- **Overlays are the one exception.** A layer that floats above the page (a dialog, the command
+  palette, a toast or notice) may carry one soft shadow, so it reads as separate from what it covers.
+  Cards, panels, and anything in the page flow stay flat.
 
 ### Motion
 - Durations **120 / 200 / 320ms**, one shared ease **`cubic-bezier(.2,.7,.3,1)`**.
@@ -139,6 +143,9 @@ text or large fills.
 - **The mascot is the one illustration.** `assets/hachi-mark.svg` (two-tone), `hachi-app-icon.svg`
   (cream face on red square), `hachi-mark-knockout.svg` (one-colour, `currentColor`, holds at 16px).
   **Never recolour the dog per screen.**
+- **The pixel dog is the mascot inside the web app.** The sidebar shows the pixel-art dog
+  (`HachiMascot`), whose pose follows what Hachi is doing: on watch, working, blocked, done, or resting.
+  The geometric mark is for the logo, the app icon, and marketing.
 - **The ∞/8 (`hachi-loop.svg`)** is the secondary motif — loading, "always on", connective moments.
 - **No emoji as icons. No unicode-glyph icons** except the functional `▸` in the terminal prompt and
   arrows/check where typographically appropriate.
