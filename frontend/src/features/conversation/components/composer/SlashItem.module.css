@@ -14,7 +14,7 @@
 .command {
   font-family: var(--font-mono);
   font-size: 13px;
-  color: var(--hachi-brand);
+  color: var(--hachi-trust);
   min-width: 96px;
 }
 

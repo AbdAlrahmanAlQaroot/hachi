@@ -5,13 +5,17 @@
    pointer move. Where an element also has an active/selected data state, that
    is expressed via [aria-current="page"] or a class so hover never overrides it. */
 
-/* Sidebar / settings nav items: active wins over hover */
+/* Sidebar / settings nav items: active wins over hover. The resting background
+   lives here, not inline, so these rules can change it (BB-255). */
+.hachi-nav-item {
+  background: transparent;
+}
 .hachi-nav-item:hover {
   background: var(--hachi-cream);
 }
 .hachi-nav-item[aria-current="page"],
 .hachi-nav-item[aria-current="page"]:hover {
-  background: var(--hachi-brand-tint);
+  background: var(--hachi-trust-tint);
 }
 
 .hachi-settings-navbtn {
@@ -22,7 +26,7 @@
 }
 .hachi-settings-navbtn[aria-current="page"],
 .hachi-settings-navbtn[aria-current="page"]:hover {
-  background: var(--hachi-brand-tint);
+  background: var(--hachi-trust-tint);
 }
 
 /* Sidebar search / palette button */
@@ -48,7 +52,7 @@
 
 /* Shared clickable-card treatment (ui/Card, ui/RunCard) */
 .hachi-card-clickable:hover {
-  border-color: var(--hachi-brand);
+  border-color: var(--hachi-line-strong);
 }
 
 /* ui/Button variants */
@@ -361,7 +365,7 @@ g:focus-visible > .og-focus-ring {
   background: var(--hachi-cream);
 }
 .hachi-auth-target-row[aria-current="true"] {
-  background: var(--hachi-brand-tint);
+  background: var(--hachi-trust-tint);
 }
 /* Resting background here, not inline, so the :hover rule can change it (BB-205). */
 .hachi-auth-revert-btn {

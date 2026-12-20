@@ -46,7 +46,7 @@
 
 .progressFill {
   height: 100%;
-  background: var(--hachi-brand);
+  background: var(--hachi-trust);
   border-radius: 999px;
   transition: width var(--dur-slow) var(--ease);
 }

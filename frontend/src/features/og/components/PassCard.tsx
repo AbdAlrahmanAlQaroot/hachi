@@ -37,7 +37,7 @@ export function PassCard({ dn }: PassCardProps) {
           label="1 · Index"
           tokens={dn.index}
           note="Signature + summary. Loaded first, for routing."
-          color="var(--hachi-brand-fg)"
+          color="var(--hachi-trust)"
           first
         />
 

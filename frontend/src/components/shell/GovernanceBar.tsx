@@ -130,7 +130,7 @@ export function GovernanceBar() {
                   display: 'block',
                   width: `${pct}%`,
                   height: '100%',
-                  background: overBudget ? 'var(--hachi-danger)' : 'var(--hachi-brand)',
+                  background: overBudget ? 'var(--hachi-danger)' : 'var(--hachi-trust)',
                   borderRadius: '999px',
                   transition: 'width 0.3s ease',
                 }}

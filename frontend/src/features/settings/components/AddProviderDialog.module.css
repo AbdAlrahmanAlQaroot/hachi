@@ -60,7 +60,7 @@
 }
 
 .kindOptionSelected {
-  background: var(--hachi-brand-tint);
+  background: var(--hachi-trust-tint);
 }
 
 .kindOptionUnselected {
@@ -84,7 +84,7 @@
 }
 
 .kindLabelSelected {
-  color: var(--hachi-brand-fg);
+  color: var(--hachi-trust);
 }
 
 .kindLabelUnselected {

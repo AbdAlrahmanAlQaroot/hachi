@@ -31,7 +31,7 @@ function NavButton({
   horizontal: boolean;
   onSelect: (k: string) => void;
 }) {
-  const color = active ? 'var(--hachi-brand-fg)' : 'var(--hachi-ink)';
+  const color = 'var(--hachi-ink)';
 
   return (
     <button
@@ -47,7 +47,7 @@ function NavButton({
         flexShrink: 0,
         padding: horizontal ? '8px 14px' : '9px 11px',
         borderRadius: 10,
-        border: horizontal && active ? '0.5px solid var(--hachi-brand)' : '0.5px solid transparent',
+        border: horizontal && active ? '0.5px solid var(--hachi-trust)' : '0.5px solid transparent',
         color,
         font: `${active ? 500 : 400} 13px var(--font-body)`,
         cursor: 'pointer',

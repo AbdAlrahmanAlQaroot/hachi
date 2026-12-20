@@ -516,7 +516,7 @@ export default function ProviderSettings() {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    color: 'var(--hachi-brand)',
+    color: 'var(--hachi-trust)',
     background: 'transparent',
     cursor: 'pointer',
     font: '500 13px var(--font-body)',

@@ -82,7 +82,7 @@
 
 .tierOptionSelected {
   border-radius: 12px;
-  border: 1px solid var(--hachi-brand);
+  border: 1px solid var(--hachi-trust);
 }
 
 .tierOptionUnselected {
@@ -98,7 +98,7 @@
 }
 
 .radioOn {
-  background: var(--hachi-brand);
+  background: var(--hachi-trust);
 }
 
 .radioOff {

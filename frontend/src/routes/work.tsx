@@ -1903,7 +1903,7 @@ export function Work() {
                 padding: '9px 14px',
                 border: 'none',
                 background: 'transparent',
-                borderBottom: active ? '2px solid var(--hachi-brand)' : '2px solid transparent',
+                borderBottom: active ? '2px solid var(--hachi-trust)' : '2px solid transparent',
                 color: active ? 'var(--hachi-ink)' : 'var(--hachi-muted)',
                 font: '500 14px var(--font-body)',
                 cursor: 'pointer',

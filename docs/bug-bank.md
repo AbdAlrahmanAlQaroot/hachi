@@ -2969,6 +2969,15 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Add a grid column at a wider breakpoint only when the container also gets wider there.
 - Locked by: `frontend/tests/layout-rules.test.ts`.
 
+### BB-255: The sidebar never showed its hover or current-page background
+
+- Symptom: Hovering a sidebar link, or being on its page, did not change the link's background.
+  Only the icon color and the label weight marked the current page.
+- Root cause: `NavItem` set `background: transparent` inline, which beats the `.hachi-nav-item` hover and `[aria-current="page"]` rules in `interactive.css`.
+- Fix: Removed the inline background and moved the resting value to a base `.hachi-nav-item` rule.
+- Avoid: Don't set inline a property that a hover, focus, or `aria-current` rule of the same element changes (see BB-201).
+- Locked by: `frontend/tests/nav-item.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

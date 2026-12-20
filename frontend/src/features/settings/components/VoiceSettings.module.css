@@ -111,7 +111,7 @@
 }
 
 .providerOptionSelected {
-  background: var(--hachi-brand);
+  background: var(--hachi-trust);
   color: var(--hachi-canvas);
 }
 
@@ -167,8 +167,8 @@
 }
 
 .voiceOptionSelected {
-  background: var(--hachi-brand-tint);
-  color: var(--hachi-brand-fg);
+  background: var(--hachi-trust-tint);
+  color: var(--hachi-trust);
 }
 
 .voiceOptionIdle {

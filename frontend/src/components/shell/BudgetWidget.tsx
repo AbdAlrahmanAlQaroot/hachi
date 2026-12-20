@@ -80,7 +80,7 @@ export function BudgetWidget({ spent, budget, onClick }: BudgetWidgetProps) {
           style={{
             width: `${pct}%`,
             height: '100%',
-            background: 'var(--hachi-brand)',
+            background: 'var(--hachi-trust)',
             borderRadius: '999px',
             transition: 'width var(--dur-slow) var(--ease)',
           }}

@@ -41,7 +41,7 @@ export function Switch({ checked, onChange, label, ariaLabel, disabled = false }
     width: '40px',
     height: '24px',
     borderRadius: 'var(--radius-pill)',
-    background: checked ? 'var(--hachi-brand)' : 'var(--hachi-line)',
+    background: checked ? 'var(--hachi-trust)' : 'var(--hachi-line)',
     transition: `background var(--dur-fast) var(--ease)`,
     opacity: disabled ? 0.45 : 1,
     border: '0.5px solid transparent',

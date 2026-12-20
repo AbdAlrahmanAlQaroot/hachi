@@ -160,7 +160,7 @@ export default function GeneralSection() {
                   .join(' ')}
                 style={{
                   background: committed
-                    ? 'var(--hachi-brand-tint)'
+                    ? 'var(--hachi-trust-tint)'
                     : isFocused
                       ? 'var(--hachi-cream)'
                       : 'var(--hachi-canvas)',
@@ -173,7 +173,7 @@ export default function GeneralSection() {
                     .join(' ')}
                   style={{
                     borderRadius: '50%',
-                    border: `2px solid ${committed ? 'var(--hachi-brand)' : 'var(--hachi-line)'}`,
+                    border: `2px solid ${committed ? 'var(--hachi-trust)' : 'var(--hachi-line)'}`,
                   }}
                 />
                 <div className={styles.tierText}>

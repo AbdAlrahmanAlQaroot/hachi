@@ -190,7 +190,7 @@ function FactCard({
             style={{
               width: '100%',
               resize: 'none',
-              border: '0.5px solid var(--hachi-brand)',
+              border: '0.5px solid var(--hachi-trust)',
               borderRadius: '8px',
               background: 'var(--hachi-canvas)',
               font: 'inherit',
@@ -674,7 +674,7 @@ function Memory() {
                 <div
                   style={{
                     background: 'var(--hachi-surface)',
-                    border: '0.5px solid var(--hachi-brand)',
+                    border: '0.5px solid var(--hachi-trust)',
                     borderRadius: '16px',
                     padding: '18px',
                     display: 'flex',
@@ -688,10 +688,10 @@ function Memory() {
                       width: '38px',
                       height: '38px',
                       borderRadius: '10px',
-                      background: 'var(--hachi-brand-tint)',
+                      background: 'var(--hachi-trust-tint)',
                       display: 'grid',
                       placeItems: 'center',
-                      color: 'var(--hachi-brand)',
+                      color: 'var(--hachi-trust)',
                     }}
                   >
                     <Icon name="sparkles" size={19} />
@@ -753,7 +753,7 @@ function Memory() {
                 <div
                   style={{
                     background: 'var(--hachi-surface)',
-                    border: '0.5px solid var(--hachi-brand)',
+                    border: '0.5px solid var(--hachi-trust)',
                     borderRadius: '16px',
                     padding: '18px',
                     display: 'flex',

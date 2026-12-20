@@ -291,7 +291,7 @@ export function AddProviderDialog({
                     .join(' ')}
                   style={{
                     borderRadius: 10,
-                    border: `1px solid ${sel ? 'var(--hachi-brand)' : 'var(--hachi-line)'}`,
+                    border: `1px solid ${sel ? 'var(--hachi-trust)' : 'var(--hachi-line)'}`,
                   }}
                 >
                   <span className={styles.logoTile}>
