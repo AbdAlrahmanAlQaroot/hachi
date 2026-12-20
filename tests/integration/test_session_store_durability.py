@@ -4,32 +4,12 @@ import sqlite3
 import subprocess
 import sys
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from hachi.core.sessions import SessionStore
+import pytest
 
-_TRANSIENT_SQLITE_ERRORS = ("disk i/o error", "database is locked")
-
-
-def _open_store_with_retry(
-    db_path: Path,
-    *,
-    attempts: int = 10,
-    delay_seconds: float = 0.05,
-) -> SessionStore:
-    """Reopen SessionStore with bounded retries for transient Windows WAL handle cleanup."""
-    for attempt in range(attempts):
-        try:
-            return SessionStore(db_path=str(db_path))
-        except sqlite3.OperationalError as exc:
-            message = str(exc).lower()
-            is_transient = any(token in message for token in _TRANSIENT_SQLITE_ERRORS)
-            if not is_transient or attempt == attempts - 1:
-                raise
-            time.sleep(delay_seconds * (attempt + 1))
-    raise AssertionError("unreachable")
+from hachi.core.sessions import SessionStore, _store
 
 
 def test_independent_store_connections_preserve_sqlite_integrity(tmp_path: Path) -> None:
@@ -126,7 +106,7 @@ threading.Event().wait()
         if process.stderr is not None:
             process.stderr.close()
 
-    store = _open_store_with_retry(db_path)
+    store = SessionStore(db_path=str(db_path))
     try:
         messages = store.get_session_messages(session_id)
         assert [message["content"] for message in messages] == ["committed-before-crash"]
@@ -150,3 +130,101 @@ threading.Event().wait()
 
     assert integrity == "ok"
     assert foreign_key_violations == []
+
+
+class _FailingPragmaConnection:
+    """Real SQLite connection whose ``PRAGMA journal_mode=WAL`` fails on demand.
+
+    ``sqlite3.Connection`` is a C type, so ``execute`` cannot be patched on it
+    directly. SQLite is the one dependency Hachi does not control, and the
+    Windows handle-release race cannot be triggered deterministically, so this
+    wrapper reproduces the error SQLite reports.
+    """
+
+    def __init__(self, real: sqlite3.Connection, error: str | None) -> None:
+        self._real = real
+        self._error = error
+        self.closed = False
+
+    @property
+    def row_factory(self):
+        return self._real.row_factory
+
+    @row_factory.setter
+    def row_factory(self, value) -> None:
+        self._real.row_factory = value
+
+    def execute(self, sql: str, *args):
+        if self._error and sql.strip().lower().startswith("pragma journal_mode"):
+            raise sqlite3.OperationalError(self._error)
+        return self._real.execute(sql, *args)
+
+    def close(self) -> None:
+        self.closed = True
+        self._real.close()
+
+    def __getattr__(self, name: str):
+        return getattr(self._real, name)
+
+
+def _fail_wal_pragma(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    failures: int | None,
+    error: str = "disk I/O error",
+) -> list[_FailingPragmaConnection]:
+    """Make the first ``failures`` connections fail (``None`` = every one)."""
+    opened: list[_FailingPragmaConnection] = []
+    real_connect = sqlite3.connect
+
+    def fake_connect(*args, **kwargs):
+        should_fail = failures is None or len(opened) < failures
+        real = real_connect(*args, **kwargs)
+        conn = _FailingPragmaConnection(real, error if should_fail else None)
+        opened.append(conn)
+        return conn
+
+    monkeypatch.setattr(_store.sqlite3, "connect", fake_connect)
+    monkeypatch.setattr(SessionStore, "_OPEN_RETRY_DELAY_S", 0.0)
+    return opened
+
+
+@pytest.mark.parametrize("error", ["disk I/O error", "database is locked"])
+def test_session_store_retries_transient_open_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: str
+) -> None:
+    opened = _fail_wal_pragma(monkeypatch, failures=3, error=error)
+
+    store = SessionStore(db_path=str(tmp_path / "sessions.db"))
+    try:
+        assert len(opened) == 4
+        assert all(conn.closed for conn in opened[:3])
+        assert not opened[3].closed
+        session_id = store.start_session(model="retry-test")
+        assert store.get_session_messages(session_id) == []
+    finally:
+        store.shutdown()
+
+
+def test_session_store_fails_fast_on_non_transient_open_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened = _fail_wal_pragma(monkeypatch, failures=None, error="unable to open database file")
+
+    with pytest.raises(sqlite3.OperationalError, match="unable to open database file"):
+        SessionStore(db_path=str(tmp_path / "sessions.db"))
+
+    assert len(opened) == 1
+    assert opened[0].closed
+
+
+def test_session_store_gives_up_after_bounded_open_attempts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened = _fail_wal_pragma(monkeypatch, failures=None)
+
+    with pytest.raises(sqlite3.OperationalError, match="disk I/O error"):
+        SessionStore(db_path=str(tmp_path / "sessions.db"))
+
+    assert len(opened) == SessionStore._OPEN_ATTEMPTS
+    assert all(conn.closed for conn in opened)
