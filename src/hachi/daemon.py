@@ -218,8 +218,7 @@ def _build_windows_task_xml(argv: list[str], task_name: str, log_path: Path) -> 
     """
     import xml.sax.saxutils as saxutils
 
-    program = saxutils.escape(argv[0])
-    args_str = saxutils.escape(" ".join(argv[1:]))
+    cmdline = saxutils.escape(subprocess.list2cmdline(argv))
     log_escaped = saxutils.escape(str(log_path))
     name_escaped = saxutils.escape(task_name)
 
@@ -246,8 +245,8 @@ def _build_windows_task_xml(argv: list[str], task_name: str, log_path: Path) -> 
   </Settings>
   <Actions Context="Author">
     <Exec>
-      <Command>{program}</Command>
-      <Arguments>{args_str} &gt;&gt; "{log_escaped}" 2&gt;&amp;1</Arguments>
+      <Command>cmd.exe</Command>
+      <Arguments>/c {cmdline} &gt;&gt; "{log_escaped}" 2&gt;&amp;1</Arguments>
     </Exec>
   </Actions>
 </Task>
@@ -264,7 +263,10 @@ def build_launchd_plist(argv: list[str], log_path: Path) -> str:
     Returns:
         XML plist content as a string.
     """
-    args_xml = "\n".join(f"        <string>{a}</string>" for a in argv)
+    import xml.sax.saxutils as saxutils
+
+    args_xml = "\n".join(f"        <string>{saxutils.escape(a)}</string>" for a in argv)
+    log_escaped = saxutils.escape(str(log_path))
     return f"""\
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
@@ -282,9 +284,9 @@ def build_launchd_plist(argv: list[str], log_path: Path) -> str:
     <key>KeepAlive</key>
     <true/>
     <key>StandardOutPath</key>
-    <string>{log_path}</string>
+    <string>{log_escaped}</string>
     <key>StandardErrorPath</key>
-    <string>{log_path}</string>
+    <string>{log_escaped}</string>
 </dict>
 </plist>
 """
@@ -294,13 +296,15 @@ def build_systemd_unit(argv: list[str], description: str = "Hachi Gateway") -> s
     """Build a systemd user-service unit file for the given gateway command.
 
     Args:
-        argv: Full command as a list (written as space-joined ExecStart).
+        argv: Full command as a list (quoted safely for ExecStart).
         description: Free-text description for the unit.
 
     Returns:
         Systemd unit file content as a string.
     """
-    exec_start = " ".join(argv)
+    import shlex
+
+    exec_start = shlex.join(argv)
     return f"""\
 [Unit]
 Description={description}
@@ -515,7 +519,7 @@ class DaemonInstaller:
         import tempfile
 
         with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".xml", delete=False, encoding="utf-8"
+            mode="w", suffix=".xml", delete=False, encoding="utf-16"
         ) as tmp:
             tmp.write(xml)
             tmp_path = tmp.name

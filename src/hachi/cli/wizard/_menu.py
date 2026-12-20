@@ -171,11 +171,18 @@ def _read_key(fd: int) -> str:
     return ch
 
 
+def _require_raw_mode(*, raw_ok: bool, required: bool) -> None:
+    if required and not raw_ok:
+        raise RuntimeError("Raw terminal mode is unavailable")
+
+
 def _arrow_select(
     console: Console,
     title: str,
     options: list[SelectOption],
     default_index: int = 0,
+    *,
+    require_raw: bool = False,
 ) -> str:
     """Inline arrow-key menu that redraws cleanly in place using ANSI cursor motion."""
     idx = max(0, min(default_index, len(options) - 1))
@@ -191,7 +198,8 @@ def _arrow_select(
         return lines
 
     fd = _stdin_fd()
-    with _menu_mode(fd):
+    with _menu_mode(fd) as raw_ok:
+        _require_raw_mode(raw_ok=raw_ok, required=require_raw)
         console.print(f"[bold]{title}[/bold]  [dim](↑/↓ to move, Enter to select)[/dim]")
         rendered = _render_lines(idx)
         sys.stdout.write("\n".join(rendered) + "\n")
@@ -252,7 +260,13 @@ def select_option(
     use_arrows = _supports_arrow_nav() if interactive_arrows is None else interactive_arrows
     if use_arrows:
         try:
-            return _arrow_select(console, title, options, default_index=default_idx)
+            return _arrow_select(
+                console,
+                title,
+                options,
+                default_index=default_idx,
+                require_raw=(interactive_arrows is None and sys.platform != "win32"),
+            )
         except KeyboardInterrupt:
             raise
         except Exception:

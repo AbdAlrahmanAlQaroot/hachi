@@ -2811,6 +2811,38 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+### BB-252: ToolRegistry executed tool calls without validating arguments against input_schema
+
+- Symptom: missing required arguments, wrong primitive types (including `bool` passed for `integer`), or out-of-range numbers reached tool handlers and failed with raw `TypeError` or silent misbehavior.
+- Root cause: `ToolRegistry.execute` in `src/hachi/core/agent/_loop.py` checked only `tool_call.parse_error` and never validated `tool_call.input` against the registered JSON Schema.
+- Fix: added `validate_registered_call` and `validate_tool_input` in `src/hachi/core/agent/_schema_validation.py` and invoked it from `ToolRegistry.execute`.
+- Avoid: never dispatch LLM tool arguments without checking required keys, primitive types, and numeric bounds declared in `input_schema`.
+- Locked by: `tests/test_dx_crossplatform_validation.py::TestToolInputSchemaValidation`.
+
+### BB-253: Keyless custom endpoints were blocked after quickstart and raw-mode failures bypassed menu fallback
+
+- Symptom: configuring a keyless local OpenAI-compatible server via `hachi quickstart --provider custom --base-url ...` passed setup but failed startup in `_pre_flight_check`, `_gateway_readiness_probe`, and `hachi doctor`; `_arrow_select` also entered ANSI redraw loops when `_menu_mode` yielded `False`.
+- Root cause: `OnboardingService.validate_provider`, `_pre_flight_check`, `_gateway_readiness_probe`, and `doctor` did not pass `base_url` to `provider_requires_api_key`, and `_arrow_select` in `src/hachi/cli/wizard/_menu.py` ignored the boolean yielded by `_menu_mode`.
+- Fix: added `base_url` support to `OnboardingService.validate_provider`, wired `provider_requires_api_key` across `first_run.py`, `gateway_server.py`, and `diagnostics.py`, and raised in `_arrow_select` when `_menu_mode` yields `False` so `select_option` falls back to numbered prompts.
+- Avoid: always check `provider_requires_api_key(kind, base_url=..., api_key_env=...)` instead of hardcoding `{"ollama"}`, and check the result of `_menu_mode` before emitting raw ANSI control sequences.
+- Locked by: `tests/test_dx_crossplatform_validation.py::TestKeylessCustomEndpointOnboarding`.
+
+### BB-254: Daemon installers produced broken Windows task scheduler XML and unescaped plist/systemd units
+
+- Symptom: Windows Task Scheduler installation failed because `_build_windows_task_xml` declared `UTF-16` while `_install_windows` wrote `UTF-8` and passed `>> ... 2>&1` directly as program arguments instead of wrapping `cmd.exe /c`; macOS plists did not escape XML characters and Linux systemd units did not quote paths with spaces.
+- Root cause: `src/hachi/daemon.py` mismatched XML encoding, omitted `cmd.exe /c`, interpolated raw paths into launchd XML, and joined systemd `ExecStart` with spaces.
+- Fix: wrapped Windows Task Scheduler commands with `cmd.exe /c`, wrote temporary XML with `encoding="utf-16"`, escaped launchd plist values with `xml.sax.saxutils.escape`, and quoted systemd `ExecStart` with `shlex.join`.
+- Avoid: match declared XML encodings to file write encodings, escape all XML strings, and quote shell/systemd command vectors safely.
+- Locked by: `tests/test_dx_crossplatform_validation.py::TestCrossPlatformDaemonGeneration`.
+
+### BB-255: Gateway status hardcoded version 1.0.0 and JSON logging skipped existing root handlers
+
+- Symptom: `GET /status` always reported `"version": "1.0.0"` instead of the installed package version, and `setup_logging(log_format="json")` left plain-text formatters on existing handlers attached before boot (such as Cockpit/daemon rotating log handlers).
+- Root cause: `_service_descriptor` in `src/hachi/gateway/routes/system.py` hardcoded `"1.0.0"`, and `setup_logging` in `src/hachi/core/obs/logging_setup.py` skipped formatter updates when `root.handlers` was non-empty.
+- Fix: resolved package version via `importlib.metadata.version("hachi-og")` in `_service_descriptor` and applied `HachiJsonFormatter` to existing root handlers when `log_format == "json"`.
+- Avoid: derive reported versions from package metadata and apply explicit formatter overrides to already-attached root handlers.
+- Locked by: `tests/test_dx_crossplatform_validation.py::TestDiagnosticsAndLogging`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
