@@ -6,11 +6,12 @@ import sqlite3
 import threading
 import uuid
 from collections.abc import Callable, Generator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from hachi.core.storage import file_lock
 from hachi.jobs.queue._job import Job, JobQueue, JobResult, JobStatus
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     session_id          TEXT,
     turn_id             TEXT,
     owner_id            TEXT NOT NULL DEFAULT '',
+    claim_slot          INTEGER,
     created_at          TEXT NOT NULL,
     started_at          TEXT,
     completed_at        TEXT,
@@ -55,7 +57,7 @@ class SQLiteJobQueue(JobQueue):
     """SQLite-backed durable job queue.
 
     Jobs with ``handler_name`` set survive process restarts: on boot,
-    ``_recover_running()`` resets any RUNNING jobs to PENDING so the resident
+    ``_recover_running()`` resets orphaned RUNNING jobs to PENDING so the resident
     worker picks them up again.
 
     Jobs with only ``func`` set are stored but cannot be re-executed after a
@@ -71,6 +73,10 @@ class SQLiteJobQueue(JobQueue):
     callable lives only in another instance's in-process side-table and then
     false-failing it with "no callable func and handler_name '' is not in registry".
 
+    Named jobs record a separate claim slot while running. A queue holds an
+    OS lock for its slot, so opening a sibling cannot reclaim its work. Pass
+    ``recover=False`` for administrative commands that do not run a worker.
+
     A single persistent ``sqlite3.Connection`` is opened in ``__init__`` and
     reused for all operations, which avoids 2+ open/close cycles per second from
     the resident worker's 0.5 s poll interval.  All access is serialized
@@ -79,7 +85,7 @@ class SQLiteJobQueue(JobQueue):
     the connection cleanly.
     """
 
-    def __init__(self, db_path: Path | None = None) -> None:
+    def __init__(self, db_path: Path | None = None, *, recover: bool = True) -> None:
         self._db_path = db_path or _default_db_path()
         # Per-instance identity used to scope func-based jobs to their enqueuing
         # instance (see class docstring). Handler-name jobs are left unowned.
@@ -110,8 +116,10 @@ class SQLiteJobQueue(JobQueue):
         # closes over live runtime state (vault/session) is meaningless after a restart
         # and is failed by ``_recover_running`` instead of silently re-run.
         self._func_table: dict[str, tuple[Callable[..., Any], tuple[Any, ...], dict[str, Any]]] = {}
+        self._claims = ExitStack()
+        self._claim_slot: int | None = None
         self._init_db()
-        recovered = self._recover_running()
+        recovered = self._recover_running() if recover else 0
         if recovered:
             logger.info("SQLiteJobQueue: reset %d stale RUNNING jobs to PENDING", recovered)
 
@@ -141,22 +149,63 @@ class SQLiteJobQueue(JobQueue):
             conn.executescript(_SCHEMA_SQL)
             # Migration: add owner_id to a pre-existing DB created before func-job
             # ownership was introduced. ALTER ADD COLUMN is a no-op-safe one-shot.
+            conn.execute("BEGIN IMMEDIATE")
             cols = {row[1] for row in conn.execute("PRAGMA table_info(jobs)").fetchall()}
             if "owner_id" not in cols:
                 conn.execute("ALTER TABLE jobs ADD COLUMN owner_id TEXT NOT NULL DEFAULT ''")
 
+            if "claim_slot" not in cols:
+                conn.execute("ALTER TABLE jobs ADD COLUMN claim_slot INTEGER")
+
+    def _slot_path(self, slot: int) -> Path:
+        return self._db_path.with_name(f"{self._db_path.name}.worker-{slot}")
+
+    def _reserve_slot(self, conn: sqlite3.Connection) -> int:
+        """Hold a reusable process lock until shutdown or process exit."""
+        if self._claim_slot is None:
+            # A dead worker's slot may still have claims awaiting recovery. Do
+            # not inherit those claims if the worker exited after our startup.
+            taken = {
+                row[0]
+                for row in conn.execute(
+                    "SELECT DISTINCT claim_slot FROM jobs WHERE status = 'running'"
+                )
+            }
+            slot = 0
+            while True:
+                if slot not in taken:
+                    try:
+                        self._claims.enter_context(file_lock(self._slot_path(slot), blocking=False))
+                    except BlockingIOError:
+                        pass
+                    else:
+                        self._claim_slot = slot
+                        return slot
+                slot += 1
+        return self._claim_slot
+
     def _recover_running(self) -> int:
         with self._conn() as conn:
-            # Reset jobs that were mid-execution when the process died so a worker
-            # re-runs them, but ONLY handler-name jobs, which any worker can
-            # dispatch via the shared JobRegistry. Func-only jobs cannot resume
-            # (their callable lived only in the dead process) so they are swept
-            # below instead of being reset into an unrunnable PENDING state.
-            cur = conn.execute(
-                "UPDATE jobs SET status = 'pending', started_at = NULL "
+            # Serialize the liveness check with claims. The OS releases a dead
+            # worker's lock even when its handler never returned.
+            conn.execute("BEGIN IMMEDIATE")
+            recovered = 0
+            slots = conn.execute(
+                "SELECT DISTINCT claim_slot FROM jobs "
                 "WHERE status = 'running' AND handler_name != ''"
-            )
-            recovered = int(cur.rowcount)
+            ).fetchall()
+            for (slot,) in slots:
+                with ExitStack() as probe:
+                    if slot is not None:
+                        try:
+                            probe.enter_context(file_lock(self._slot_path(slot), blocking=False))
+                        except BlockingIOError:
+                            continue
+                    recovered += conn.execute(
+                        "UPDATE jobs SET status = 'pending', started_at = NULL, claim_slot = NULL "
+                        "WHERE status = 'running' AND handler_name != '' AND claim_slot IS ?",
+                        (slot,),
+                    ).rowcount
 
             # Sweep crash-orphaned func-only rows. Live func jobs run in
             # milliseconds, so any func-only row still pending/running after an
@@ -305,12 +354,14 @@ class SQLiteJobQueue(JobQueue):
         with self._lock, self._conn() as conn:
             # Only transition PENDING → RUNNING to avoid double-claiming
             if status == JobStatus.RUNNING:
+                conn.execute("BEGIN IMMEDIATE")
+                slot = None if job_id in self._func_table else self._reserve_slot(conn)
                 cur = conn.execute(
                     """
-                    UPDATE jobs SET status = ?, started_at = ?
+                    UPDATE jobs SET status = ?, started_at = ?, claim_slot = ?
                     WHERE job_id = ? AND status = 'pending'
                     """,
-                    (status.value, now_str, job_id),
+                    (status.value, now_str, slot, job_id),
                 )
                 if cur.rowcount == 0:
                     return False
@@ -319,6 +370,7 @@ class SQLiteJobQueue(JobQueue):
                     """
                     UPDATE jobs SET
                         status = ?,
+                        claim_slot = NULL,
                         completed_at = ?,
                         result_status = ?,
                         result_output = ?,
@@ -338,7 +390,7 @@ class SQLiteJobQueue(JobQueue):
                 )
             else:
                 conn.execute(
-                    "UPDATE jobs SET status = ? WHERE job_id = ?",
+                    "UPDATE jobs SET status = ?, claim_slot = NULL WHERE job_id = ?",
                     (status.value, job_id),
                 )
             # A terminal or dead-lettered job no longer needs its callable retained.
@@ -355,8 +407,8 @@ class SQLiteJobQueue(JobQueue):
         """Persist a retry attempt and its backoff timestamp."""
         with self._conn() as conn:
             conn.execute(
-                "UPDATE jobs SET attempt = ?, scheduled_for = ?, status = 'pending'"
-                " WHERE job_id = ?",
+                "UPDATE jobs SET attempt = ?, scheduled_for = ?, status = 'pending', "
+                "claim_slot = NULL WHERE job_id = ?",
                 (attempt, scheduled_for, job_id),
             )
 
@@ -444,6 +496,7 @@ class SQLiteJobQueue(JobQueue):
                     )
             except sqlite3.Error:
                 logger.debug("SQLiteJobQueue: could not drop owned jobs on shutdown", exc_info=True)
+            self._claims.close()
             self._func_table.clear()
             try:
                 self._db_conn.close()
