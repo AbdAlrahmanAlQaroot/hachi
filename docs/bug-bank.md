@@ -2941,6 +2941,17 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   OpenAI's own address counts as unchanged when setup saved none.
 - Avoid: Compare the address as well as the kind before you reuse a saved key.
 - Locked by: `tests/test_provider_admin.py::TestAddOrUpdateProvider::test_a_new_address_does_not_get_the_old_key`, `tests/test_gateway_config_mutations.py::test_update_provider_keeps_a_key_only_for_its_own_server`.
+### BB-252: Today approvals never reached Hachi and the always-allow button did nothing
+
+- Symptom: Allowing or declining an approval on the Today screen removed the card, but Hachi never received the decision.
+  The always-allow button did nothing, and the card hid the command and the paths it touches.
+- Root cause: The Today card called the store actions directly, which only update local state, and passed an empty function for the always-allow button.
+  It also left out `action`, `touches`, and the countdown bar.
+- Fix: The `/` route passes `approve`, `allowAlways`, and `decline` from the approvals data module into `Home`, which hands them to each card.
+  The card now shows the command, the touched paths, and the countdown bar.
+- Avoid: Resolve an approval only through the approvals data functions, which update the store and post to the gateway.
+  Never wire a decision button to a store action or an empty function.
+- Locked by: `frontend/src/features/home/Home.test.tsx` (`allows and declines the card you act on`, `always allows the card you arm and confirm`) and `frontend/src/features/home/components/ApprovalCard.test.tsx` (`shows the exact command and the paths it touches`).
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

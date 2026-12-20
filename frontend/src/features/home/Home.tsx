@@ -8,7 +8,7 @@
 import { useStore } from '../../lib/store/store';
 import { DoingNow } from './components/DoingNow';
 import { FinishedRecently } from './components/FinishedRecently';
-import { NeedsYou } from './components/NeedsYou';
+import { NeedsYou, type NeedsYouProps } from './components/NeedsYou';
 import { OnWatch } from './components/OnWatch';
 import { StartCard } from './components/StartCard';
 import styles from './Home.module.css';
@@ -17,7 +17,7 @@ import styles from './Home.module.css';
 // Home component
 // ============================================================
 
-export function Home() {
+export function Home({ onAllowOnce, onAlwaysAllow, onDecline }: NeedsYouProps) {
   // store slices
   const runs = useStore((s) => s.runs);
   const streaming = useStore((s) => s.streaming);
@@ -41,7 +41,7 @@ export function Home() {
           <StartCard />
 
           {/* ---- What needs you ---- */}
-          <NeedsYou />
+          <NeedsYou onAllowOnce={onAllowOnce} onAlwaysAllow={onAlwaysAllow} onDecline={onDecline} />
 
           {/* ---- Doing now ---- */}
           <DoingNow />

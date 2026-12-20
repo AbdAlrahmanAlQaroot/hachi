@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useStore } from '../../lib/store/store';
 import type {
   Approval,
@@ -80,10 +80,14 @@ function google(status: Integration['status']): Integration {
 
 const actions = {
   startTask: vi.fn(),
-  allowApproval: vi.fn(),
-  declineApproval: vi.fn(),
   openRun: vi.fn(),
   openSetup: vi.fn(),
+};
+
+const decisions = {
+  onAllowOnce: vi.fn(),
+  onAlwaysAllow: vi.fn(),
+  onDecline: vi.fn(),
 };
 
 function show(state: Partial<ReturnType<typeof useStore.getState>> = {}) {
@@ -99,12 +103,13 @@ function show(state: Partial<ReturnType<typeof useStore.getState>> = {}) {
     ...actions,
     ...state,
   });
-  return render(<Home />);
+  return render(<Home {...decisions} />);
 }
 
 beforeEach(() => {
   navigate.mockClear();
   for (const fn of Object.values(actions)) fn.mockClear();
+  for (const fn of Object.values(decisions)) fn.mockClear();
 });
 
 afterEach(() => {
@@ -227,10 +232,29 @@ describe('Home approvals', () => {
     show({ approvals: [approval(1), approval(2)] });
     const second = within(screen.getByRole('group', { name: 'Hachi wants to do task 2' }));
     fireEvent.click(second.getByRole('button', { name: /Allow once/ }));
-    expect(actions.allowApproval).toHaveBeenCalledWith(2);
+    expect(decisions.onAllowOnce).toHaveBeenCalledWith(2);
     const first = within(screen.getByRole('group', { name: 'Hachi wants to do task 1' }));
     fireEvent.click(first.getByRole('button', { name: /Decline/ }));
-    expect(actions.declineApproval).toHaveBeenCalledWith(1);
+    expect(decisions.onDecline).toHaveBeenCalledWith(1);
+  });
+
+  it('always allows the card you arm and confirm', () => {
+    vi.useFakeTimers();
+    try {
+      show({ approvals: [approval(1), approval(2)] });
+      const second = within(screen.getByRole('group', { name: 'Hachi wants to do task 2' }));
+      const always = second.getByRole('button', { name: /^Always allow/ });
+      fireEvent.click(always);
+      expect(decisions.onAlwaysAllow).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+      fireEvent.click(always);
+      expect(decisions.onAlwaysAllow).toHaveBeenCalledTimes(1);
+      expect(decisions.onAlwaysAllow).toHaveBeenCalledWith(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

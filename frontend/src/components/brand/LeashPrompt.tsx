@@ -32,6 +32,8 @@ export interface LeashPromptProps {
   countdown?: string | null;
   /** Progress bar for timed approvals: 0–100 percent remaining + bar color. */
   countdownBar?: { pct: number; color: string };
+  /** Set false where the screen already explains the leash, or on every card but the first. Defaults to true. */
+  explain?: boolean;
   /** data-testid for the header region (for regression tests). */
   headerTestId?: string;
   /** data-testid for the action-buttons region (for regression tests). */
@@ -65,6 +67,7 @@ export function LeashPrompt({
   onDecline,
   countdown,
   countdownBar,
+  explain = true,
   headerTestId,
   actionsTestId,
   style,
@@ -192,7 +195,7 @@ export function LeashPrompt({
       </div>
 
       {/* Leash explanation: shown once on first encounter, suppressed after any interaction */}
-      {showExplain && (
+      {explain && showExplain && (
         <div
           style={{
             fontSize: 12,
@@ -224,7 +227,7 @@ export function LeashPrompt({
             wordBreak: 'break-word',
           }}
         >
-          <span style={{ color: 'var(--hachi-brand, #C94230)' }}>{'hachi ▸'}</span> {action}
+          <span style={{ color: 'var(--hachi-brand-fg, #A8351E)' }}>{'hachi ▸'}</span> {action}
         </div>
       )}
 
@@ -390,7 +393,7 @@ export function LeashPrompt({
         </button>
         <ConfirmButton
           label="Always allow"
-          confirmLabel="Confirm always allow"
+          confirmLabel="Confirm"
           onConfirm={() => {
             markSeen();
             onAlwaysAllow();
