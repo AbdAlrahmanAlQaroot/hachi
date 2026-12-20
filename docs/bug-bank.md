@@ -2802,6 +2802,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+### BB-251: `browser_screenshot` bypassed `PermissionGate` write, allowed-path, and blocked-path checks
+
+- Symptom: `browser_screenshot(path, full_page=False)` could write PNG files to arbitrary local or blocked paths in `guided` tier and even when `allow_write=false`.
+- Root cause: `_make_browser_screenshot` in `src/hachi/tools/browser_tools.py` checked only `_tier_blocked(gate)` (`tier == "sandbox"`) and never normalized `path` or called `gate.check_path(..., "write")`.
+- Fix: added `_check_screenshot_path` in `src/hachi/tools/browser_tools.py` to reject empty/UNC paths, normalize via `_normalize_user_path`, and enforce `gate.check_path(candidate, "write")` before passing the resolved path to `controller.screenshot`.
+- Avoid: every file-writing tool under `src/hachi/tools/` must normalize its target path, guard UNC paths, and enforce `gate.check_path(target, "write")` rather than checking only the permission tier.
+- Locked by: `tests/test_browser_tools.py::test_browser_screenshot_denies_outside_allowed_paths`, `tests/test_browser_tools.py::test_browser_screenshot_denies_blocked_path`, `tests/test_browser_tools.py::test_browser_screenshot_denies_when_allow_write_false`, and `tests/test_browser_tools.py::test_browser_screenshot_denies_unc_path`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
