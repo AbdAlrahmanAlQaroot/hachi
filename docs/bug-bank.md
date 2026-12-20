@@ -2802,6 +2802,13 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Open the SQLite connection only through `SessionStore._open_connection`, which retries `disk I/O error` and `database is locked` a bounded number of times and closes the connection when initialization fails.
   Don't add retry loops in tests to hide an error that production code can also hit.
 - Locked by: `tests/integration/test_session_store_durability.py` (`test_session_store_recovers_after_writer_process_is_killed_mid_batch`, `test_session_store_retries_transient_open_error`, `test_session_store_fails_fast_on_non_transient_open_error`, `test_session_store_gives_up_after_bounded_open_attempts`).
+### BB-250: Opening a queue could release a live job claim
+
+- Symptom: Two workers could run the same named handler at once.
+- Root cause: Every queue treated all running handlers as abandoned.
+- Fix: Workers hold an OS lock for their claim slot, and administrative commands skip recovery.
+- Avoid: Check that a claim has no live owner before recovering it.
+- Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

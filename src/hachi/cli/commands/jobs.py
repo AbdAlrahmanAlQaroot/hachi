@@ -3,17 +3,21 @@
 from __future__ import annotations
 
 import json
+from typing import TYPE_CHECKING
 
 import typer
 from rich.console import Console
 from rich.table import Table
+
+if TYPE_CHECKING:
+    from hachi.jobs.queue import SQLiteJobQueue
 
 console = Console()
 
 jobs_app = typer.Typer(help="Manage the durable background job queue.")
 
 
-def _open_queue():  # type: ignore[return]
+def _open_queue() -> SQLiteJobQueue:
     """Open the default SQLiteJobQueue using standard platform paths."""
     from pathlib import Path
 
@@ -24,7 +28,7 @@ def _open_queue():  # type: ignore[return]
     # The queue DB lives under the user state dir (not the config dir).
     dirs = PlatformDirs("hachi", "opengigantic")
     db_path = Path(dirs.user_state_dir) / "jobs.db"
-    return SQLiteJobQueue(db_path=db_path)
+    return SQLiteJobQueue(db_path=db_path, recover=False)
 
 
 @jobs_app.command("dead-letter")

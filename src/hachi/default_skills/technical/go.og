@@ -1,0 +1,33 @@
+::meta
+  title: Core Go Module Info
+  version: 1.0.0
+  domain: development|go|packages
+
+::index
+  # node-id | type  | scope | conf | keywords
+  core_go   | skill | all   | 1.0  | go module, golang package, proxy.golang.org, go.mod, module version
+
+::node[core_go]
+->[:role=skill]
+->[:keywords=go module, golang package, proxy.golang.org, go.mod, module version]
+
+::api[get_go_module_latest]
+method=GET
+endpoint=https://proxy.golang.org/{module}/@latest
+schema={"module": "string"}
+fields=Version, Time
+description=Fetches the latest published version metadata for a Go module from proxy.golang.org. No API key needed. Uppercase module path letters are not escaped automatically by this REST adapter and can return HTTP 400 (e.g., use lowercase/escaped paths such as github.com/!azure/azure-sdk-for-go).
+
+::dense
+Go module latest version via proxy.golang.org. No key needed; uppercase paths require !lowercase escaping.
+
+::steps
+1. Get the Go module path from the user (e.g., github.com/gin-gonic/gin).
+2. Note the proxy case-escaping limitation: `proxy.golang.org` requires uppercase letters in module paths to be escaped as `!lowercase` (for example, `github.com/Azure/azure-sdk-for-go` fails with HTTP 400 if sent unescaped; `github.com/!azure/azure-sdk-for-go` is the escaped form). If the user gives an uppercase path and a direct call returns HTTP 400, explain the escaping rule rather than guessing a silent rewrite.
+3. Call `get_go_module_latest`.
+4. Report `Version` and `Time` if present.
+5. If the call returns HTTP 404, tell the user the module was not found on the Go module proxy and suggest checking the path.
+6. Remind the user that this reflects the proxy's `@latest` metadata, not necessarily the version pinned in `go.mod` or `go.sum`.
+
+::assertions
+assert module != "" "A Go module path is required."
