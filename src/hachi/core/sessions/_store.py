@@ -22,24 +22,11 @@ from pathlib import Path
 from typing import Any
 
 from hachi.core.config import get_hachi_paths
-from hachi.core.sessions import _modality_spend
+from hachi.core.sessions import _modality_spend, _open
 
 logger = logging.getLogger(__name__)
 
 _BEFORE_CUTOFF = "FROM sessions WHERE started_at < ?"
-
-# SQLite messages that mean "try again shortly" when opening the database.
-# After a hard kill, Windows can release the -wal/-shm handles a moment after
-# the process exits, and SQLite reports that window as "disk I/O error".
-_TRANSIENT_OPEN_ERRORS = ("disk i/o error", "database is locked")
-
-
-def _is_transient_open_error(exc: BaseException) -> bool:
-    if not isinstance(exc, sqlite3.OperationalError):
-        return False
-    message = str(exc).lower()
-    return any(token in message for token in _TRANSIENT_OPEN_ERRORS)
-
 
 class SessionStore:
     """SQLite-backed session persistence for cross-session search and analytics.
@@ -57,9 +44,9 @@ class SessionStore:
 
     _BATCH_SIZE: int = 20
     _BATCH_INTERVAL_S: float = 2.0
-    # Bounded retry when opening the database (linear backoff, ~2.75s total).
-    _OPEN_ATTEMPTS: int = 10
-    _OPEN_RETRY_DELAY_S: float = 0.05
+    # Bounded retry when opening the database (nine waits, about 2.25s total).
+    _OPEN_ATTEMPTS: int = _open.DEFAULT_OPEN_ATTEMPTS
+    _OPEN_RETRY_DELAY_S: float = _open.DEFAULT_OPEN_RETRY_DELAY_S
 
     def __init__(self, db_path: str | None = None):
         """Initialize the session store.
@@ -83,42 +70,17 @@ class SessionStore:
         self._last_flush: float = time.monotonic()
         self._flush_timer: threading.Timer | None = None
 
-        self._open_connection()
+        self._conn = _open.open_connection(
+            self._db_path,
+            self._init_connection,
+            attempts=self._OPEN_ATTEMPTS,
+            retry_delay_s=self._OPEN_RETRY_DELAY_S,
+        )
 
-    def _open_connection(self) -> None:
-        """Open the database and initialize it, retrying transient failures.
-
-        Retries only ``disk I/O error`` / ``database is locked`` (bounded, linear
-        backoff); any other error is raised immediately. A connection whose
-        initialization fails is always closed, so no handle is leaked. Schema
-        setup is idempotent, so the whole sequence is safe to repeat.
-        """
-        for attempt in range(self._OPEN_ATTEMPTS):
-            conn = sqlite3.connect(self._db_path, check_same_thread=False)
-            self._conn = conn
-            try:
-                conn.row_factory = sqlite3.Row
-                conn.execute("PRAGMA foreign_keys=ON")
-                conn.execute("PRAGMA journal_mode=WAL")
-                conn.execute("PRAGMA synchronous=NORMAL")
-                # Wait up to 5s for a competing writer instead of immediately raising
-                # "database is locked": multiple sessions open separate connections to
-                # the same sessions.db.
-                conn.execute("PRAGMA busy_timeout=5000")
-                self._init_schema()
-                return
-            except BaseException as exc:
-                conn.close()
-                if not _is_transient_open_error(exc) or attempt == self._OPEN_ATTEMPTS - 1:
-                    raise
-                logger.warning(
-                    "Transient error opening %s (attempt %d/%d): %s",
-                    self._db_path,
-                    attempt + 1,
-                    self._OPEN_ATTEMPTS,
-                    exc,
-                )
-                time.sleep(self._OPEN_RETRY_DELAY_S * (attempt + 1))
+    def _init_connection(self, conn: sqlite3.Connection) -> None:
+        """Bind the opened connection and initialize the schema."""
+        self._conn = conn
+        self._init_schema()
 
     def _init_schema(self) -> None:
         """Create tables and indexes if they don't exist."""

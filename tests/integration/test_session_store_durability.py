@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from hachi.core.sessions import SessionStore, _store
+from hachi.core.sessions import SessionStore, _open
 
 
 def test_independent_store_connections_preserve_sqlite_integrity(tmp_path: Path) -> None:
@@ -184,7 +184,7 @@ def _fail_wal_pragma(
         opened.append(conn)
         return conn
 
-    monkeypatch.setattr(_store.sqlite3, "connect", fake_connect)
+    monkeypatch.setattr(_open.sqlite3, "connect", fake_connect)
     monkeypatch.setattr(SessionStore, "_OPEN_RETRY_DELAY_S", 0.0)
     return opened
 
@@ -200,6 +200,31 @@ def test_session_store_retries_transient_open_error(
         assert len(opened) == 4
         assert all(conn.closed for conn in opened[:3])
         assert not opened[3].closed
+        session_id = store.start_session(model="retry-test")
+        assert store.get_session_messages(session_id) == []
+    finally:
+        store.shutdown()
+
+
+def test_session_store_retries_transient_connect_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    attempts = 0
+    real_connect = sqlite3.connect
+
+    def flaky_connect(*args, **kwargs):
+        nonlocal attempts
+        attempts += 1
+        if attempts <= 2:
+            raise sqlite3.OperationalError("disk I/O error")
+        return real_connect(*args, **kwargs)
+
+    monkeypatch.setattr(_open.sqlite3, "connect", flaky_connect)
+    monkeypatch.setattr(SessionStore, "_OPEN_RETRY_DELAY_S", 0.0)
+
+    store = SessionStore(db_path=str(tmp_path / "sessions.db"))
+    try:
+        assert attempts == 3
         session_id = store.start_session(model="retry-test")
         assert store.get_session_messages(session_id) == []
     finally:
