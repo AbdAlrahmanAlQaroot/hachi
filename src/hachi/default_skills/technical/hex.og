@@ -4,7 +4,7 @@
   domain: development|elixir|packages
 
 ::index
-  # node-id | type  | scope | conf | keywords
+  # node-id  | type  | scope | conf | keywords
   core_hex  | skill | all   | 1.0  | hex, hex.pm, elixir package, erlang package, mix dependency, hex version
 
 ::node[core_hex]
@@ -15,16 +15,16 @@
 method=GET
 endpoint=https://hex.pm/api/packages/{package}
 schema={"package": "string"}
-fields=name, releases, meta, html_url, docs_html_url, downloads
-description=Fetches published metadata for a Hex package from hex.pm: releases, description, licenses, links, and download counts. No API key needed.
+fields=latest_stable_version, latest_version, meta.description, meta.licenses, meta.links, html_url, docs_html_url, downloads
+description=Fetches published metadata for a Hex package from hex.pm: latest stable/release versions, description, licenses, links, and download counts. No API key needed.
 
 ::dense
-Hex package metadata: latest release, description, licenses, links, downloads. No key needed.
+Hex package metadata: latest stable/release version, description, licenses, links, downloads. No key needed.
 
 ::steps
 1. Get the exact Hex package name from the user (e.g., phoenix, ecto, Jason).
 2. Call `get_hex_package`.
-3. Report the latest release version from `releases`, description and licenses from `meta`, and `html_url` or `docs_html_url` if present, plus `downloads` if helpful.
+3. Report `latest_stable_version` (or `latest_version`), `meta.description`, `meta.licenses`, `meta.links`, `html_url` or `docs_html_url` if present, plus `downloads` if helpful.
 4. If the call returns an HTTP 404 error, tell the user the package was not found on Hex and suggest checking the spelling.
 5. Remind the user that this reflects hex.pm metadata, not necessarily the locked version in `mix.lock`.
 
