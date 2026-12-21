@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from rich.console import Console
-from rich.panel import Panel
 from rich.prompt import Prompt
-from rich.table import Table
 
 from hachi.cli.frontend_build import find_frontend_dist
 from hachi.cli.wizard._connect import _connect, _Connection
-from hachi.cli.wizard._context import TOTAL_STEPS, _ProviderChoice, _SetupInputs, _step_header
+from hachi.cli.wizard._context import _ProviderChoice, _SetupInputs
 from hachi.cli.wizard._menu import SelectOption, _supports_arrow_nav, select_option
 from hachi.cli.wizard._providers import (
     CUSTOM_ENDPOINT_KIND,
@@ -24,13 +23,16 @@ from hachi.cli.wizard._providers import (
     _configured_provider_for_quickstart,
     _normalize_base_url,
     _prompt_custom_endpoint,
+    _provider_label,
 )
+from hachi.cli.wizard._screen import _SetupScreen
 from hachi.core.config import (
     HachiPaths,
     OnboardingService,
     ProviderProbeResult,
     default_api_key_env_for,
     get_hachi_paths,
+    load_effective_config,
     probe_provider_connection,
 )
 
@@ -38,18 +40,18 @@ SAFETY_OPTIONS: tuple[SelectOption, ...] = (
     SelectOption(
         value="sandbox",
         label="Sandbox",
-        description="Read-only Desktop, no shell commands (safest for trying out)",
+        description="Reads your Desktop, runs no commands",
     ),
     SelectOption(
         value="guided",
         label="Guided",
-        description="Chosen folders + safe commands, asks before risky actions",
+        description="Chosen folders, asks before risky actions",
         badge="recommended",
     ),
     SelectOption(
         value="unrestricted",
         label="Unrestricted",
-        description="Full filesystem & terminal access (developers / power users)",
+        description="All files and commands, without asking",
     ),
 )
 
@@ -79,7 +81,7 @@ def _parse_cost_cap(raw: str) -> float | None:
 
 @dataclass(frozen=True, slots=True)
 class _SafetyChoice:
-    """Step 3's answer: the safety tier, and the folders a guided tier may use."""
+    """The safety tier, and the folders a guided tier may use."""
 
     tier: str
     allowed_paths: list[str] | None
@@ -99,30 +101,17 @@ def run_guided_setup(
     probe_fn: Callable[..., ProviderProbeResult] = probe_provider_connection,
     interactive_arrows: bool | None = None,
 ) -> WizardResult:
-    """Run Hachi's inline step-by-step guided setup wizard.
+    """Ask what Hachi needs for a first message, and save it.
 
-    Supports both full interactive mode (arrow keys, masked API key input, live
-    connectivity probe with retry/switch loop, folder selection, optional budget
-    cap) and non-interactive/flag mode (``--yes`` / ``--provider`` / ``--tier``)
-    for CI and scripted installs.
+    With arrow keys, that is the provider and its key; access and the spending
+    limit start at safe values the user can change on the last screen. Without
+    them, such as in a simple terminal, each setting is a plain prompt. With
+    ``yes``, nothing is asked.
     """
     out = console or Console()
     resolved_paths = paths if paths is not None else get_hachi_paths()
     svc = service if service is not None else OnboardingService(paths=resolved_paths)
     detected = svc.detect_environment()
-
-    out.print(
-        Panel(
-            "[bold]Welcome to Hachi[/bold], the autonomous agent engine (.og)\n"
-            "[dim]This guided setup connects an AI model, verifies it live, and configures "
-            "safety guardrails.\n"
-            "Nothing is saved until the last step, so pressing Ctrl+C exits without "
-            "changing your config. Run [bold]hachi quickstart[/bold] to start over.[/dim]",
-            title="[bold cyan]Hachi guided setup[/bold cyan]",
-            border_style="cyan",
-            padding=(1, 2),
-        )
-    )
 
     inputs = _SetupInputs(
         console=out,
@@ -135,13 +124,73 @@ def run_guided_setup(
         interactive_arrows=interactive_arrows,
         probe_fn=probe_fn,
     )
-    choice = _choose_provider(inputs, provider, base_url)
-    connection = _connect(inputs, choice)
-    safety = _choose_safety(inputs, tier)
-    session_cap = _ask_budget(inputs, connection.kind)
+    return _run_setup(inputs, provider, base_url, tier)
+
+
+def run_setup_before_start(console: Console, service: OnboardingService) -> WizardResult:
+    """Run the guided setup on the way into a session, which starts when it ends."""
+    inputs = _SetupInputs(
+        console=console,
+        service=service,
+        paths=service.paths,
+        detected=service.detect_environment(),
+        model=None,
+        yes=False,
+        skip_verify=False,
+        interactive_arrows=None,
+        probe_fn=probe_provider_connection,
+        starting_hachi=True,
+    )
+    return _run_setup(inputs, provider=None, base_url=None, tier=None)
+
+
+def _run_setup(
+    inputs: _SetupInputs, provider: str | None, base_url: str | None, tier: str | None
+) -> WizardResult:
+    """Ask each question, save the answers, and show what was set up."""
+    use_menus = not inputs.yes and (
+        _supports_arrow_nav() if inputs.interactive_arrows is None else inputs.interactive_arrows
+    )
+    inputs = replace(inputs, full_screen=use_menus and inputs.console.is_terminal)
+    with _SetupScreen(inputs.console, full_screen=inputs.full_screen) as screen:
+        choice = _choose_provider(inputs, provider, base_url, screen)
+        connection = _connect(inputs, choice, screen)
+        screen.answer("Model", *_describe_model(connection))
+        if key_status := _describe_key(choice, connection):
+            screen.answer("API key", *key_status)
+
+        safety, session_cap = _starting_limits(inputs, tier)
+        next_action = "run" if inputs.starting_hachi else "exit"
+        if use_menus:
+            while True:
+                screen.answer("Access", *_describe_access(safety.tier))
+                screen.answer("Spending", *_describe_cap(session_cap))
+                screen.review()
+                inputs.console.print()
+                try:
+                    next_action = _ask_next_action(inputs, can_customize=True)
+                except KeyboardInterrupt:
+                    if connection.entered_key:
+                        inputs.console.print("  The key you entered stays saved.")
+                    raise
+                if next_action != "customize":
+                    break
+                safety = _choose_safety(inputs, None, safety.tier, screen)
+                session_cap = _ask_budget(inputs, screen)
+        elif not inputs.yes:
+            safety = _choose_safety(inputs, tier, safety.tier, screen)
+            if connection.kind != "ollama":
+                session_cap = _ask_budget(inputs, screen)
+
     _save_setup(inputs, choice, connection, safety, session_cap)
-    _print_summary(inputs, connection, safety.tier, session_cap)
-    next_action = _ask_next_action(inputs)
+    screen.answer("Access", *_describe_access(safety.tier))
+    screen.answer("Spending", *_describe_cap(session_cap))
+    screen.print_summary("[green]✓[/green] Hachi is ready!")
+    if next_action == "exit":
+        inputs.console.print(
+            "\n  [dim]Type[/dim] hachi [dim]to start, or[/dim] hachi quickstart "
+            "[dim]to change these.[/dim]\n"
+        )
 
     return WizardResult(
         provider_kind=connection.kind,
@@ -154,17 +203,75 @@ def run_guided_setup(
     )
 
 
+def _starting_limits(inputs: _SetupInputs, tier: str | None) -> tuple[_SafetyChoice, float | None]:
+    """Return the access and session spending limit to start from.
+
+    A flag comes first, then what settings.toml already holds, then guided access
+    with no limit.
+    """
+    chosen_tier = _parse_tier(tier)
+    if not inputs.paths.global_config_toml.exists():
+        return _SafetyChoice(chosen_tier or "guided", None), None
+    config = load_effective_config(paths=inputs.paths)
+    return (
+        _SafetyChoice(chosen_tier or str(config.permissions.tier), None),
+        config.limits.max_session_cost_usd,
+    )
+
+
+def _parse_tier(tier: str | None) -> str:
+    """Return the tier named by a flag, or "" when there is none."""
+    chosen = (tier or "").strip().lower()
+    if chosen and chosen not in {option.value for option in SAFETY_OPTIONS}:
+        raise ValueError(f"Invalid safety tier '{tier}'. Must be sandbox, guided, or unrestricted.")
+    return chosen
+
+
+def _describe_model(connection: _Connection) -> tuple[str, str]:
+    label = _provider_label(connection.kind)
+    if connection.kind == "openai-compatible" and connection.base_url:
+        label = connection.base_url
+    return label, connection.model
+
+
+def _describe_key(choice: _ProviderChoice, connection: _Connection) -> tuple[str, str] | None:
+    """Say whether there is a key and where it is, or None when the provider needs none."""
+    if choice.kept is not None:
+        # Nothing was checked this time, so say only what the settings hold.
+        has_key = choice.kept.api_key_env or choice.kept.api_key_ref
+        return ("Unchanged", "From your saved settings") if has_key else None
+    env_name = default_api_key_env_for(connection.kind)
+    no_key = connection.key_storage == "none"
+    if not env_name or (no_key and connection.is_custom):
+        return None
+    if no_key:
+        return "[yellow]Not set[/yellow]", f"Add it with hachi secrets --set {env_name}=<key>"
+    status = "[green]✓[/green] Working" if connection.verified else "Not checked"
+    if connection.key_storage == "existing":
+        return status, "Found on this computer"
+    if connection.key_storage == "keyring":
+        store = {"win32": "Windows Credential Manager", "darwin": "macOS Keychain"}
+        return status, f"Saved in {store.get(sys.platform, 'the system keyring')}"
+    return status, "Saved in Hachi's private .env file"
+
+
+def _describe_access(tier: str) -> tuple[str, str]:
+    option = next(option for option in SAFETY_OPTIONS if option.value == tier)
+    return option.label, option.description
+
+
+def _describe_cap(session_cap: float | None) -> tuple[str, str]:
+    return ("No limit", "") if session_cap is None else (f"${session_cap:.2f}", "Per session")
+
+
 def _choose_provider(
-    inputs: _SetupInputs, provider: str | None, base_url: str | None
+    inputs: _SetupInputs, provider: str | None, base_url: str | None, screen: _SetupScreen
 ) -> _ProviderChoice:
-    """Run step 1: take the provider from the flags, the environment, or a menu."""
+    """Take the provider from the flags, the environment, or a menu."""
     console = inputs.console
-    _step_header(
-        console,
-        1,
-        TOTAL_STEPS,
-        "Choose your AI provider",
-        "Tip: No API key yet? Pick Google Gemini (free tier) or Ollama (local, free).",
+    screen.step(
+        "Choose the model provider Hachi will use",
+        "No API key yet? Google Gemini has a free tier, and Ollama runs on this computer.",
     )
 
     valid_kinds = {spec.kind for spec in PROVIDER_CATALOG}
@@ -193,7 +300,7 @@ def _choose_provider(
             )
             chosen_kind = select_option(
                 console,
-                "Select provider",
+                "Choose a provider",
                 provider_options,
                 default_index=default_idx,
                 interactive_arrows=inputs.interactive_arrows,
@@ -236,42 +343,31 @@ def _resolve_custom_endpoint(inputs: _SetupInputs, base_url: str | None) -> tupl
     return _prompt_custom_endpoint(inputs.console)
 
 
-def _choose_safety(inputs: _SetupInputs, tier: str | None) -> _SafetyChoice:
-    """Run step 3: pick the safety tier, and the allowed folders for the guided tier."""
+def _choose_safety(
+    inputs: _SetupInputs, tier: str | None, default_tier: str, screen: _SetupScreen
+) -> _SafetyChoice:
+    """Pick the safety tier, and the allowed folders for the guided tier."""
     console = inputs.console
-    _step_header(
-        console,
-        3,
-        TOTAL_STEPS,
-        "Safety & device permissions",
-        "Enforced in code via device-permissions.og (not a system prompt).",
-    )
+    screen.step("Access", "Hachi checks this before every action. The model can't change it.")
 
-    chosen_tier = (tier or "").strip().lower()
-    if chosen_tier and chosen_tier not in {"sandbox", "guided", "unrestricted"}:
-        raise ValueError(f"Invalid safety tier '{tier}'. Must be sandbox, guided, or unrestricted.")
-
+    chosen_tier = _parse_tier(tier)
     if not chosen_tier:
-        if inputs.yes:
-            chosen_tier = "guided"
-            console.print("  [green]✓[/green] Safety tier: [bold]guided[/bold]")
-        else:
-            chosen_tier = select_option(
-                console,
-                "How much access should Hachi have?",
-                list(SAFETY_OPTIONS),
-                default_index=1,
-                interactive_arrows=inputs.interactive_arrows,
-            )
+        chosen_tier = select_option(
+            console,
+            "What may Hachi do on this computer?",
+            list(SAFETY_OPTIONS),
+            default_index=[option.value for option in SAFETY_OPTIONS].index(default_tier),
+            interactive_arrows=inputs.interactive_arrows,
+        )
 
     allowed_paths: list[str] | None = None
-    if chosen_tier == "guided" and not inputs.yes:
+    if chosen_tier == "guided":
         home = Path.home()
-        defaults_display = f"{home / 'Desktop'}, {home / 'Downloads'}, {home / 'Documents'}"
-        console.print(f"  Default folders: [cyan]{defaults_display}[/cyan]")
+        console.print(f"  [dim]Default: Desktop, Downloads, and Documents in {home}[/dim]")
         folder_input = Prompt.ask(
-            "  Allowed folders [dim](comma-separated, or Enter for defaults)[/dim]",
+            "  Folders [dim](comma-separated, Enter for the default)[/dim]",
             default="",
+            show_default=False,
             console=console,
         ).strip()
         if folder_input:
@@ -279,21 +375,14 @@ def _choose_safety(inputs: _SetupInputs, tier: str | None) -> _SafetyChoice:
     return _SafetyChoice(tier=chosen_tier, allowed_paths=allowed_paths)
 
 
-def _ask_budget(inputs: _SetupInputs, kind: str) -> float | None:
-    """Start step 4: ask for a per-session spend cap, except with --yes or local Ollama."""
-    _step_header(
-        inputs.console,
-        4,
-        TOTAL_STEPS,
-        "Budget guardrail & save",
-        "Caps API spend. Hachi checks it before every LLM call.",
-    )
-    if inputs.yes or kind == "ollama":
-        return None
+def _ask_budget(inputs: _SetupInputs, screen: _SetupScreen) -> float | None:
+    """Ask for a spending limit per session; None means no limit."""
+    screen.step("Spending limit", "Hachi checks it before every model call.")
     while True:
         cap_raw = Prompt.ask(
-            "  Per-session spend cap in USD [dim](e.g. 2.00, or Enter for unlimited)[/dim]",
+            "  US dollars per session [dim](such as 2.00, Enter for no limit)[/dim]",
             default="",
+            show_default=False,
             console=inputs.console,
         ).strip()
         if not cap_raw:
@@ -302,7 +391,7 @@ def _ask_budget(inputs: _SetupInputs, kind: str) -> float | None:
             return _parse_cost_cap(cap_raw)
         except ValueError:
             inputs.console.print(
-                "  [yellow]Please enter a positive number (e.g. 1.50) or press Enter.[/yellow]"
+                "  [yellow]Enter a positive number, such as 1.50, or press Enter.[/yellow]"
             )
 
 
@@ -313,15 +402,14 @@ def _save_setup(
     safety: _SafetyChoice,
     session_cap: float | None,
 ) -> None:
-    """Finish step 4: write the provider, safety tier, folders, and cap in one plan."""
+    """Write the provider, safety tier, folders, and spending limit in one plan."""
     answers: dict[str, Any] = {
         "provider": _build_provider_payload(choice, connection),
         "permission_tier": safety.tier,
+        "limits": {"max_session_cost_usd": session_cap},
     }
     if safety.allowed_paths is not None:
         answers["allowed_paths"] = safety.allowed_paths
-    if session_cap is not None:
-        answers["limits"] = {"max_session_cost_usd": session_cap}
 
     plan_payload = inputs.service.build_tier_plan("recommended", answers)
     inputs.service.apply_setup(plan_payload)
@@ -350,57 +438,14 @@ def _build_provider_payload(choice: _ProviderChoice, connection: _Connection) ->
             "kind": connection.kind,
             "model": connection.model,
             "api_key_env": conventional_env,
+            # A key for any address but the provider's own is found only by reference.
+            "api_key_ref": conventional_env if connection.entered_key else None,
         }
-    if connection.base_url:
-        provider_payload["base_url"] = connection.base_url
+    provider_payload["base_url"] = connection.base_url
     return provider_payload
 
 
-def _print_summary(
-    inputs: _SetupInputs, connection: _Connection, tier: str, session_cap: float | None
-) -> None:
-    """Show what was configured and the commands to try next."""
-    summary = Table(show_header=False, box=None, padding=(0, 2))
-    summary.add_column("Check", style="bold")
-    summary.add_column("Value")
-    summary.add_row(
-        "[green]✓[/green] Provider",
-        f"[cyan]{connection.kind}[/cyan] ({connection.model})"
-        + (" [green]verified[/green]" if connection.verified else " [dim](unverified)[/dim]"),
-    )
-    if connection.base_url:
-        summary.add_row("[green]✓[/green] Endpoint", f"[dim]{connection.base_url}[/dim]")
-    summary.add_row(
-        "[green]✓[/green] Safety tier",
-        f"[cyan]{tier}[/cyan] → [dim]{inputs.paths.permissions_file}[/dim]",
-    )
-    summary.add_row(
-        "[green]✓[/green] Config",
-        f"[dim]{inputs.paths.global_config_toml}[/dim]",
-    )
-    if session_cap is not None:
-        summary.add_row("[green]✓[/green] Session cap", f"[cyan]${session_cap:.2f}[/cyan]")
-
-    inputs.console.print()
-    inputs.console.print(
-        Panel(
-            summary,
-            title="[bold green]Hachi is ready![/bold green]",
-            border_style="green",
-            padding=(1, 2),
-        )
-    )
-
-    inputs.console.print(
-        "  [bold]Next commands:[/bold]\n"
-        "    [cyan]hachi[/cyan]                 Start the terminal chat TUI\n"
-        "    [cyan]hachi serve[/cyan]           Launch gateway + web UI (http://127.0.0.1:8787)\n"
-        '    [cyan]hachi run --once "..."[/cyan] Run a single non-interactive task\n'
-        "    [cyan]hachi doctor[/cyan]          Inspect health & diagnostics anytime\n"
-    )
-
-
-def _ask_next_action(inputs: _SetupInputs) -> str:
+def _ask_next_action(inputs: _SetupInputs, *, can_customize: bool = False) -> str:
     """Offer to open the web UI, start the TUI, or exit, on an interactive terminal."""
     if inputs.yes or not _supports_arrow_nav():
         return "exit"
@@ -408,17 +453,25 @@ def _ask_next_action(inputs: _SetupInputs) -> str:
     # With no build, opening the web UI would point the browser at a URL that serves
     # nothing, so the TUI is the way in and it takes the first slot and the default.
     options = [
-        SelectOption("run", "Start Hachi TUI now", "Open interactive chat right away"),
-        SelectOption("exit", "Exit to terminal", "Run `hachi` whenever you're ready"),
+        SelectOption("run", "Start Hachi TUI now", "Chat in this terminal", group="Start"),
+        SelectOption("exit", "Finish", "Save and go back to the shell", group="Or"),
     ]
-    if find_frontend_dist() is not None:
+    if inputs.starting_hachi:
+        options = [SelectOption("run", "Start Hachi", "Save and chat", group="Start")]
+    elif find_frontend_dist() is not None:
         options.insert(
             0,
-            SelectOption("serve", "Open web UI", "http://127.0.0.1:8787 in your browser"),
+            SelectOption("serve", "Open web UI", "Chat in your browser", group="Start"),
+        )
+    if can_customize:
+        before_exit = len(options) if inputs.starting_hachi else -1
+        options.insert(
+            before_exit,
+            SelectOption("customize", "Change settings", "Access and spending limit", group="Or"),
         )
     return select_option(
         inputs.console,
-        "What would you like to do now?",
+        "What next?",
         options,
         default_index=0,
         interactive_arrows=inputs.interactive_arrows,

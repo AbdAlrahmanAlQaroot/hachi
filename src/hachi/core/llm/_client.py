@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from hachi.core.config import read_env
 from hachi.core.llm import _tool_call_metadata as _tc_meta
+from hachi.core.llm._saved_key import read_saved_key
 from hachi.core.security import SecretStore
 
 logger = logging.getLogger(__name__)
@@ -941,13 +942,17 @@ def create_llm_client(
     if api_key_ref and secret_store is not None:
         api_key = secret_store.get(str(api_key_ref))
     if not api_key:
-        api_key = _resolve_api_key(api_key_env)
+        own_url = _OPENAI_COMPAT_PRESETS.get(kind, "https://api.openai.com/v1")
+        api_key = _resolve_api_key(api_key_env) or read_saved_key(
+            kind, api_key_env, secret_store, base_url=base_url, default_base_url=own_url
+        )
 
     if kind == "anthropic":
         # Always prefer ANTHROPIC_API_KEY for this kind so a misconfigured
         # api_key_ref (e.g. the legacy default "OPENAI_API_KEY") doesn't shadow it.
-        kind_key = _resolve_api_key("ANTHROPIC_API_KEY") or api_key
-        return AnthropicClient(api_key=kind_key, model=model, max_tokens=max_tokens)
+        env_name = "ANTHROPIC_API_KEY"
+        kind_key = _resolve_api_key(env_name) or read_saved_key(kind, env_name, secret_store)
+        return AnthropicClient(api_key=kind_key or api_key, model=model, max_tokens=max_tokens)
 
     if kind == "ollama":
         resolved_base = str(base_url or read_env("OLLAMA_HOST") or "http://127.0.0.1:11434/v1")

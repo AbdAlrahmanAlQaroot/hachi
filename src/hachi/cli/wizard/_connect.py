@@ -1,19 +1,23 @@
-"""Step 2 of the guided setup: collect credentials and verify the provider live."""
+"""The connection step of the guided setup: collect credentials and verify the provider live."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from rich.padding import Padding
 from rich.prompt import Confirm, Prompt
 
-from hachi.cli.wizard._context import TOTAL_STEPS, _ProviderChoice, _SetupInputs, _step_header
+from hachi.cli.wizard._context import _ProviderChoice, _SetupInputs
 from hachi.cli.wizard._menu import SelectOption, select_option
 from hachi.cli.wizard._providers import (
     CUSTOM_ENDPOINT_KIND,
     _build_provider_options,
     _prompt_custom_endpoint,
+    _provider_label,
 )
+from hachi.cli.wizard._screen import _SetupScreen
+from hachi.cli.wizard._secret import read_secret
 from hachi.core.config import (
     PROVIDER_KEY_URLS,
     default_api_key_env_for,
@@ -37,16 +41,9 @@ class _Connection:
     """Whether the user typed a key in step 2's last attempt."""
 
 
-def _connect(inputs: _SetupInputs, choice: _ProviderChoice) -> _Connection:
-    """Run step 2: use the kept provider, or find a key and probe until settled."""
-    _step_header(
-        inputs.console,
-        2,
-        TOTAL_STEPS,
-        "Connect & verify credentials",
-        "We verify your key/connection now so your very first message works.",
-    )
-    attempt = _ConnectionAttempt(inputs, choice)
+def _connect(inputs: _SetupInputs, choice: _ProviderChoice, screen: _SetupScreen) -> _Connection:
+    """Use the kept provider, or find a key and probe until settled."""
+    attempt = _ConnectionAttempt(inputs, choice, screen)
     if choice.kept is not None:
         attempt.use_saved_credentials()
     else:
@@ -62,15 +59,16 @@ class _ConnectionAttempt:
     result carries only whether one was entered.
     """
 
-    def __init__(self, inputs: _SetupInputs, choice: _ProviderChoice) -> None:
+    def __init__(self, inputs: _SetupInputs, choice: _ProviderChoice, screen: _SetupScreen) -> None:
         self._inputs = inputs
+        self._screen = screen
         self._kind = choice.kind
         self._is_custom = choice.custom_base_url is not None
         self._base_url = choice.custom_base_url
         self._key_storage = "none"
         self._verified = False
         self._raw_key: str | None = None
-        # BB-121: set when the user chose "Retry connection / re-enter key", so the next
+        # BB-121: set when the user chose "Try again or enter another key", so the next
         # iteration always prompts for a key instead of trusting a saved one.
         self._force_key_prompt = False
         if choice.kept is not None:
@@ -106,6 +104,8 @@ class _ConnectionAttempt:
         """Collect credentials and probe until the probe passes or the user moves on."""
         inputs = self._inputs
         while True:
+            label = _provider_label(self._kind, is_custom=self._is_custom)
+            self._screen.step(f"Connect to {label}")
             env_name = default_api_key_env_for(self._kind)
             self._raw_key = None
             self._collect_credentials(env_name)
@@ -135,7 +135,7 @@ class _ConnectionAttempt:
                 self._persist_key(env_name)
                 return
 
-            with inputs.console.status(f"[cyan]Testing connection to {self._kind}...[/cyan]"):
+            with inputs.console.status(f"Checking {label}..."):
                 probe = inputs.probe_fn(
                     kind=self._kind,
                     api_key=self._raw_key,
@@ -150,7 +150,9 @@ class _ConnectionAttempt:
                 self._choose_server_model(probe.models)
                 return
 
-            inputs.console.print(f"  [red]✗[/red] {probe.message}")
+            reason = probe.message.replace(f" {self._kind} ", f" {label} ")
+            message = f"[red]✗[/red] {reason}"
+            inputs.console.print(Padding(message, (0, 2, 1, 2)), highlight=False)
             if not self._recover(env_name):
                 return
 
@@ -163,6 +165,7 @@ class _ConnectionAttempt:
         self._model = Prompt.ask(
             "  Model id [dim](the server did not advertise one)[/dim]",
             default="",
+            show_default=False,
             console=self._inputs.console,
         ).strip()
         if not self._model:
@@ -185,12 +188,8 @@ class _ConnectionAttempt:
             # be sent to somebody's local server.
             console.print(f"  Endpoint: [cyan]{self._base_url}[/cyan]")
             if not self._inputs.yes:
-                entered = Prompt.ask(
-                    "  API key [dim](optional; press Enter for a local server with no auth)[/dim]",
-                    password=True,
-                    default="",
-                    console=console,
-                ).strip()
+                console.print("  [dim]Press Enter alone for a local server with no key.[/dim]")
+                entered = self._ask_hidden("API key [dim](optional)[/dim]")
                 if entered:
                     self._take_key(env_name, entered)
         else:
@@ -215,34 +214,20 @@ class _ConnectionAttempt:
 
         portal = PROVIDER_KEY_URLS.get(self._kind, "")
         if portal:
-            console.print(f"  Get a key here: [link={portal}][cyan]{portal}[/cyan][/link]")
+            console.print(f"  [dim]Get a key[/dim]  [link={portal}][cyan]{portal}[/cyan][/link]")
         # BB-121: a retry is about the key, not the endpoint, so do not make the
         # user re-answer the base URL they just supplied.
         if self._kind == "openai-compatible" and not self._force_key_prompt:
             custom_url = Prompt.ask(
                 "  Custom base URL [dim](Enter for OpenAI default)[/dim]",
                 default="",
+                show_default=False,
                 console=console,
             ).strip()
             if custom_url:
                 self._base_url = custom_url
 
-        entered = Prompt.ask(
-            f"  Paste [bold]{env_name}[/bold] [dim](hidden; Enter to skip)[/dim]",
-            password=True,
-            default="",
-            console=console,
-        ).strip()
-        if not entered:
-            # A hidden prompt shows nothing, so a paste the terminal dropped looks
-            # exactly like an empty Enter. Offer one retry with the key visible
-            # before treating the key as skipped.
-            entered = Prompt.ask(
-                f"  No key seen. Paste [bold]{env_name}[/bold] "
-                "[dim](shown as you type; Enter to skip)[/dim]",
-                default="",
-                console=console,
-            ).strip()
+        entered = self._ask_for_key(env_name)
         if entered:
             self._take_key(env_name, entered)
         else:
@@ -251,12 +236,46 @@ class _ConnectionAttempt:
                 f"[bold]hachi secrets --set {env_name}=<key>[/bold]"
             )
 
+    def _ask_for_key(self, env_name: str) -> str:
+        """Ask for the provider's key, and return "" when the user skips it."""
+        if self._inputs.full_screen:
+            self._inputs.console.print(
+                "  [dim]Checked before it is saved. Press Enter alone to skip.[/dim]\n"
+            )
+            return self._ask_hidden("[bold]API key[/bold]")
+        entered = self._ask_hidden(
+            f"Paste [bold]{env_name}[/bold] [dim](hidden; Enter to skip)[/dim]"
+        )
+        if entered:
+            return entered
+        # This prompt shows nothing, so a paste the terminal dropped looks exactly
+        # like an empty Enter. Offer one retry with the key visible before treating
+        # the key as skipped.
+        return Prompt.ask(
+            f"  No key seen. Paste [bold]{env_name}[/bold] "
+            "[dim](shown as you type; Enter to skip)[/dim]",
+            default="",
+            show_default=False,
+            console=self._inputs.console,
+        ).strip()
+
+    def _ask_hidden(self, label: str) -> str:
+        """Read a secret, with a dot per character when the terminal allows it."""
+        if self._inputs.full_screen:
+            return read_secret(self._inputs.console, label)
+        return Prompt.ask(
+            f"  {label}",
+            password=True,
+            default="",
+            show_default=False,
+            console=self._inputs.console,
+        ).strip()
+
     def _take_key(self, env_name: str, key: str) -> None:
         """Keep the key on this attempt, and say it arrived without echoing it."""
         self._raw_key = key
         self._inputs.console.print(
-            f"  [green]✓[/green] Received [bold]{env_name}[/bold] "
-            f"[dim]({len(key)} characters, hidden)[/dim]. Checking it before saving."
+            f"  [green]✓[/green] Received [bold]{env_name}[/bold]. Checking it before saving."
         )
 
     def _persist_key(self, env_name: str) -> None:
@@ -318,11 +337,11 @@ class _ConnectionAttempt:
         """Ask what to do after a failed probe; return True to try again."""
         recovery = select_option(
             self._inputs.console,
-            "Connection check failed. What next?",
+            "What next?",
             [
-                SelectOption("retry", "Retry connection / re-enter key"),
-                SelectOption("switch", "Switch to a different provider"),
-                SelectOption("skip", "Continue anyway (verify later with `hachi doctor`)"),
+                SelectOption("retry", "Try again or enter another key"),
+                SelectOption("switch", "Choose another provider"),
+                SelectOption("skip", "Continue without checking"),
             ],
             default_index=0,
             interactive_arrows=self._inputs.interactive_arrows,
@@ -365,7 +384,7 @@ class _ConnectionAttempt:
         provider_options, default_idx = _build_provider_options(self._inputs.detected)
         kind = select_option(
             self._inputs.console,
-            "Select provider",
+            "Choose a provider",
             provider_options,
             default_index=default_idx,
             interactive_arrows=self._inputs.interactive_arrows,

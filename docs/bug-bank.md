@@ -2811,6 +2811,63 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+### BB-252: The last spending limit could not be cleared
+
+- Symptom: Running `hachi quickstart` again and pressing Enter for no spending limit left the previous limit in `settings.toml`.
+- Root cause: `write_global_config` skipped an empty `limits` table but left the saved one in the file.
+  The wizard also left an empty answer out of its plan, and `apply_setup` keeps every field the plan leaves out.
+- Fix: The writer removes the saved table when no limit is set, and the plan always carries the limit that the last screen shows.
+- Avoid: When a writer merges into an existing file, delete what the new settings no longer have.
+  Send a cleared setting as an explicit `None`; a missing key means "keep what is saved".
+- Locked by: `tests/test_cli_wizard.py::test_choosing_no_limit_removes_a_saved_spending_limit`.
+
+### BB-253: The bundled skills were loaded over the user's copies of them
+
+- Symptom: Starting a session logged an error for every bundled skill node (`Node ID collision: ...`), which filled the terminal under `hachi serve`.
+  Skills that Hachi learned were written to `default_skills/learned` in the installed package, so an upgrade removed them.
+- Root cause: Setup copies the bundled skills to the user's folder, and `ProcessSharedServices` then loaded both folders with `load_directory`.
+  That method reports each repeated node, and makes the last folder it loads the one for new skills.
+- Fix: `SkillEngine.load_defaults` adds the bundled skills, keeps the user's copies without an error, and leaves the folder for new skills alone.
+- Avoid: Load the user's folder with `load_directory` and the bundled one with `load_defaults`.
+- Locked by: `tests/test_p1_06_qualified_ids.py` (`test_the_users_copies_of_bundled_skills_are_not_reported_as_collisions`, `test_new_skills_go_to_the_users_folder_not_the_installed_package`).
+
+### BB-254: A key saved in the keyring worked only in the process that ran setup
+
+- Symptom: After `hachi quickstart` saved a key, every later `hachi` process answered "No LLM provider is configured", while the readiness check said the key was there.
+- Root cause: Setup records only `api_key_env`, and exports the key for its own process.
+  `create_llm_client` asked the secret store only for an `api_key_ref`, so a new process never looked up the saved key.
+- Fix: `create_llm_client` reads the secret store last, under the provider's own variable name, and a sub-agent uses its session's key.
+- Avoid: Test a saved credential from a process that did not save it.
+- Locked by: `tests/test_llm_env_resolution.py::test_a_key_that_setup_saved_is_found_in_a_new_process`.
+
+### BB-255: Ctrl+C took up to a minute to stop the server on Windows
+
+- Symptom: `hachi serve` and `hachi gateway` ignored Ctrl+C for up to 60 seconds.
+- Root cause: `_wait_until_interrupted` waited on a `threading.Event`, and on Windows Python handles Ctrl+C during such a wait only after its timeout ends.
+- Fix: The main thread waits in `time.sleep`, which Ctrl+C interrupts on every platform.
+- Avoid: Never block the main thread of a foreground command on a lock, event, or `Thread.join` with a long timeout.
+- Locked by: `tests/test_cli_gateway_command.py::test_ctrl_c_stops_the_wait_at_once`.
+
+### BB-256: Running the test suite replaced the developer's real API key
+
+- Symptom: After a full `pytest` run, Hachi answered `invalid x-api-key`, because the OS keyring held a test's placeholder key.
+- Root cause: `tests/conftest.py` redirects the home folders, but the OS keyring is not in a folder.
+  `test_interactive_setup_accepts_typed_key` saved its key through the real one.
+- Fix: The suite uses a keyring in memory, and processes that tests start get none.
+- Avoid: Give the suite its own copy of every per-user store, not only of the files under the home folder.
+- Locked by: `tests/test_secret_store.py::test_the_suite_never_reaches_the_developers_keyring`.
+
+### BB-257: Switching provider could send the old provider's key to the new server
+
+- Symptom: After a switch from OpenAI or Anthropic to a local server without a key, or to Ollama, Hachi sent the old provider's key to that server.
+  After a switch away from a custom endpoint, the new provider's key went to the old address.
+- Root cause: The wizard sent `api_key_env: None` to clear the name, but `apply_setup` read `None` as "keep the saved value", and it never cleared `base_url` or `api_key_ref`.
+- Fix: `apply_connection_answers` treats `None` as cleared, and drops all three when the provider changes.
+  `read_saved_key` also uses a saved key by name only for its own provider at its own address, which covers settings saved earlier.
+- Avoid: A key name and a server address belong together.
+  Change or clear both when either one changes.
+- Locked by: `tests/test_setup_engine.py::test_switching_provider_forgets_the_old_key_name_and_address`, `tests/test_llm_env_resolution.py::test_a_saved_key_goes_only_to_its_own_provider`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
