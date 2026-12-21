@@ -2811,6 +2811,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+### BB-252: Interrupted file uploads left stale metadata rows and temp blobs
+
+- Symptom: Scanner exceptions left metadata stuck at `received`, storage write errors left metadata stuck at `validated` without a blob, failed re-uploads downgraded healthy records, failed `LocalStorageProvider.put` calls leaked `.tmp_*.part` files, and `GET /files/{id}/content` could serve `failed` records.
+- Root cause: `FilePipeline.ingest` persisted `received` and `validated` rows before scan and storage succeeded, and `LocalStorageProvider.put` only unlinked temp files on size errors.
+- Fix: Added `commit_ingested_file` in `src/hachi/core/storage/_file_lifecycle.py` to scan and store blobs before committing `stored` metadata, mark failed new uploads as `failed` without corrupting already-committed records, roll back orphaned blobs on metadata save errors, clean up temp `.part` files on any `LocalStorageProvider.put` error, and restrict `GET /files/{id}/content` to committed statuses.
+- Avoid: Never mark file metadata `validated` or `stored` before the blob write succeeds, and always unlink temporary `.part` files after closing them on error.
+- Locked by: `tests/test_file_lifecycle_consistency.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
