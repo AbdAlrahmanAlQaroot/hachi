@@ -28,6 +28,7 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INSTALL_SH = REPO_ROOT / "install.sh"
 INSTALL_PS1 = REPO_ROOT / "install.ps1"
+PS1_PATH_STEP = "# 4. Ensure the directory that holds `hachi`"
 SHIM = REPO_ROOT / "hachi"
 
 
@@ -101,13 +102,19 @@ def test_shell_installer_redirects_git_stdin() -> None:
     text = INSTALL_SH.read_text(encoding="utf-8")
     # Match only real invocations, not error/comment text that mentions them.
     git_lines = [
-        ln
+        ln.strip()
         for ln in text.splitlines()
-        if ln.strip().startswith(("git clone", "git -C", "if ! git clone", "if ! git -C"))
+        if (" git clone " in ln or " git -C " in ln) and not ln.strip().startswith(("#", "err "))
     ]
-    assert git_lines, "expected git invocations in install.sh"
+    assert len(git_lines) == 2, f"expected one clone and one pull, found {git_lines}"
     for line in git_lines:
-        assert "</dev/null" in line, f"git invocation must redirect stdin: {line.strip()}"
+        assert "run_step " in line, f"git must go through run_step: {line}"
+
+    run_step = text[text.index("run_step() {") : text.index('INSTALLED_VERSION=""')]
+    commands = [ln.strip() for ln in run_step.splitlines() if ln.strip().startswith('"$@"')]
+    assert len(commands) == 2, "run_step runs the command once live and once plain"
+    for line in commands:
+        assert line.startswith('"$@" </dev/null'), f"stdin must be /dev/null: {line}"
 
 
 def test_shell_installer_checks_git_before_installing_uv() -> None:
@@ -305,14 +312,9 @@ def test_powershell_installer_checks_uv_sync_exit_code() -> None:
     the installer printed the success banner anyway.
     """
     text = INSTALL_PS1.read_text(encoding="utf-8")
-    # Find the actual command line, not a mention in a comment.
-    lines = [ln.strip() for ln in text.splitlines()]
-    try:
-        sync_idx = lines.index("uv sync")
-    except ValueError:  # pragma: no cover - would mean the command was renamed
-        raise AssertionError("expected a bare `uv sync` command line in install.ps1") from None
-    tail = "\n".join(lines[sync_idx : sync_idx + 6])
-    assert "$LASTEXITCODE" in tail, "uv sync exit code must be checked in install.ps1"
+    sync = text.index('$syncCode = Invoke-Native "uv" @("sync")')
+    tail = "\n".join(text[sync:].splitlines()[:4])
+    assert "if ($syncCode -ne 0)" in tail, "uv sync exit code must be checked in install.ps1"
     assert "dependency install failed" in tail.lower()
 
 
@@ -338,7 +340,7 @@ def test_powershell_installer_finds_the_pypi_launcher_without_a_path_lookup() ->
     and cloned the whole repository as a fallback.
     """
     text = INSTALL_PS1.read_text(encoding="utf-8")
-    assert text.index('Ok "uv ready"') < text.index("uv tool dir --bin"), (
+    assert text.index("astral.sh/uv/install.ps1") < text.index("uv tool dir --bin"), (
         "uv must exist before asking it for its tool bin directory"
     )
     pypi = text[text.index("if ($pypiCode -eq 0)") : text.index('if ($InstalledVia -ne "pypi")')]
@@ -349,8 +351,8 @@ def test_powershell_installer_finds_the_pypi_launcher_without_a_path_lookup() ->
 def test_powershell_installer_writes_the_source_shim_into_the_wired_bin_dir() -> None:
     """Both install paths must put `hachi` in the directory step 4 persists."""
     text = INSTALL_PS1.read_text(encoding="utf-8")
-    clone = text.index('Info "Cloning Hachi into')
-    step4 = text.index('Step 4 "Configuring User PATH"')
+    clone = text.index('"Getting the source"')
+    step4 = text.index(PS1_PATH_STEP)
     source = text[clone:step4]
     assert 'Join-Path $BinDir "hachi.cmd"' in source
     assert "uv run --project" in source, "the shim must run the source checkout"
@@ -359,10 +361,10 @@ def test_powershell_installer_writes_the_source_shim_into_the_wired_bin_dir() ->
 def test_powershell_installer_wires_the_launcher_directory_into_user_path() -> None:
     """`hachi` must work in new shells, not only the installer's session."""
     text = INSTALL_PS1.read_text(encoding="utf-8")
-    step4 = text[text.index('Step 4 "Configuring User PATH"') :]
+    step4 = text[text.index(PS1_PATH_STEP) :]
     assert 'SetEnvironmentVariable("Path", $newUserPath, "User")' in step4
     assert "$BinDir" in step4
-    assert "reopen terminal" in step4
+    assert "Open a new terminal" in step4
 
 
 def test_powershell_installer_keeps_expanded_path_and_does_not_throw_on_null_registry_path() -> (
@@ -378,10 +380,10 @@ def test_powershell_installer_keeps_expanded_path_and_does_not_throw_on_null_reg
     text = INSTALL_PS1.read_text(encoding="utf-8")
     assert "ExpandEnvironmentVariables($machinePath)" not in text
     assert "ExpandEnvironmentVariables($userPath)" not in text
-    norm_block = text[text.index("function Normalize-PathEntry") : text.index('Step 1 "Checking')]
+    norm_block = text[text.index("function Normalize-PathEntry") : text.index("# 1. Preconditions")]
     assert "ExpandEnvironmentVariables" in norm_block
     assert "GetFullPath" in norm_block
-    step4 = text[text.index('Step 4 "Configuring User PATH"') :]
+    step4 = text[text.index(PS1_PATH_STEP) :]
     assert "Normalize-PathEntry" in step4
     assert "$ProcessPathAtStart" in step4
 
@@ -389,10 +391,10 @@ def test_powershell_installer_keeps_expanded_path_and_does_not_throw_on_null_reg
 def test_powershell_installer_does_not_abort_when_native_commands_write_to_stderr() -> None:
     """PowerShell 5.1 turns native stderr into a terminating error under Stop.
 
-    ``git clone``, ``git pull``, ``uv sync``, and ``& $HachiExe quickstart``
-    all write progress or notices to stderr even when they succeed. They must
-    run under ``$ErrorActionPreference = "Continue"`` and check
-    ``$LASTEXITCODE`` explicitly instead of aborting the script.
+    git, uv, and ``& $HachiExe quickstart`` all write progress or notices to
+    stderr even when they succeed. git and uv go through ``Invoke-Native``, which
+    must run them under ``$ErrorActionPreference = "Continue"`` or in a separate
+    process, and every caller must check the exit code it returns.
     """
     text = INSTALL_PS1.read_text(encoding="utf-8")
     lines = [ln.strip() for ln in text.splitlines()]
@@ -407,16 +409,16 @@ def test_powershell_installer_does_not_abort_when_native_commands_write_to_stder
                 return pref
         raise AssertionError(f"did not find {target!r} in install.ps1")
 
-    for cmd in (
-        "git -C $InstallDir pull --ff-only",
-        "git clone --depth 1 --branch",
-        "git clone --depth 1 $RepoUrl",
-        "uv sync",
-        "& $HachiExe quickstart",
-    ):
+    for cmd in ("& $exe @arguments", "uv tool dir --bin", "& $HachiExe quickstart"):
         assert _pref_at(cmd) == "Continue", (
             f"{cmd!r} runs with $ErrorActionPreference=Stop; PS 5.1 aborts on native stderr"
         )
+
+    direct = [ln for ln in lines if ln.startswith(("git ", "uv "))]
+    assert direct == [], f"run these through Invoke-Native: {direct}"
+    for code in ("$pypiCode", "$gitCode", "$syncCode"):
+        assert f"{code} = Invoke-Native" in text
+        assert f"if ({code} -" in text, f"{code} is never checked"
 
 
 def test_powershell_installer_preserves_caller_working_directory_and_session() -> None:
@@ -455,10 +457,10 @@ def test_powershell_installer_reports_when_reopen_is_needed_for_hachi() -> None:
     reopen PowerShell, and must use ``uv tool update-shell`` or persist PATH.
     """
     text = INSTALL_PS1.read_text(encoding="utf-8")
-    step4 = text[text.index('Step 4 "Configuring User PATH"') :]
+    step4 = text[text.index(PS1_PATH_STEP) :]
     # Broadcast or explicit guidance plus PATH update in current session.
     assert "$env:Path =" in step4
-    assert "uv tool install --upgrade --force" in text, (
+    assert '"tool", "install", "--upgrade", "--force"' in text, (
         "pass --force so a stale source-install hachi.cmd shim in $BinDir does not "
         "make `uv tool install` fail and fall back to cloning the repository"
     )
@@ -474,7 +476,7 @@ def test_powershell_installer_warns_when_quickstart_exits_early() -> None:
 
 def test_powershell_installer_installs_global_shim_and_supports_pypi() -> None:
     text = INSTALL_PS1.read_text(encoding="utf-8")
-    assert "uv tool install" in text
+    assert '"tool", "install"' in text
     assert "hachi-og" in text
     assert "hachi.cmd" in text
     assert 'SetEnvironmentVariable("Path"' in text
@@ -505,3 +507,134 @@ def test_posix_launcher_actually_runs() -> None:
     )
     assert result.returncode == 0, f"shim failed: {result.stdout} {result.stderr}"
     assert "hachi" in (result.stdout + result.stderr).lower()
+
+
+# ── download progress ────────────────────────────────────────────────────────
+
+_PYTHON = "Downloading cpython-3.14.5-windows-x86_64-none (download) (20.0MiB)\n"
+_PYTHON_DONE = " Downloaded cpython-3.14.5-windows-x86_64-none (download)\n"
+_PACKAGES = (
+    "Resolved 54 packages in 127ms\n"
+    "Downloading pillow (6.0MiB)\nDownloading anthropic (3.0MiB)\nDownloading rich (1024.0KiB)\n"
+)
+
+PROGRESS_CASES = [
+    pytest.param("", ("step", -1, "0.0", "0.0"), id="nothing-yet"),
+    pytest.param(_PYTHON, ("python", -1, "0.0", "20.0"), id="python-shows-its-size"),
+    pytest.param(
+        _PYTHON + _PYTHON_DONE + _PACKAGES,
+        ("packages", 0, "0.0", "10.0"),
+        id="python-does-not-count-toward-packages",
+    ),
+    pytest.param(
+        _PACKAGES + " Downloaded pillow\n", ("packages", 60, "6.0", "10.0"), id="weighted-by-size"
+    ),
+    pytest.param(
+        _PACKAGES + " Downloaded pillow\n Downloaded anthropic\n Downloaded rich\n",
+        ("packages", 99, "10.0", "10.0"),
+        id="not-100-while-small-packages-remain",
+    ),
+    pytest.param(
+        _PACKAGES + "Prepared 54 packages in 4.13s\n", ("step", -1, "0.0", "0.0"), id="installing"
+    ),
+    pytest.param(
+        "Receiving objects:   7% (1/14)\rReceiving objects:  42% (6/14)\r",
+        ("step", 42, "0.0", "0.0"),
+        id="git-latest-percent",
+    ),
+]
+
+
+@needs_bash
+@pytest.mark.parametrize(("log", "expected"), PROGRESS_CASES)
+def test_shell_installer_reports_real_download_progress(
+    log: str, expected: tuple[str, int, str, str]
+) -> None:
+    text = INSTALL_SH.read_text(encoding="utf-8")
+    start = text.index("install_progress() {")
+    function = text[start : text.index("\n}\n", start) + 3]
+
+    result = subprocess.run(
+        [BASH, "-c", f"{function}\ninstall_progress"],
+        input=log.encode(),
+        capture_output=True,
+        timeout=30,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    phase, percent, finished, total = result.stdout.decode().split()
+    want_phase, want_percent, want_finished, want_total = expected
+    assert (phase, int(percent)) == (want_phase, want_percent)
+    assert (float(finished), float(total)) == (float(want_finished), float(want_total))
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="needs Windows PowerShell")
+def test_powershell_installer_reports_real_download_progress(tmp_path: Path) -> None:
+    """Both installers must read the same output the same way."""
+    text = INSTALL_PS1.read_text(encoding="utf-8")
+    start = text.index("function Get-InstallProgress")
+    script = [text[start : text.index("\n}\n", start) + 3]]
+    for i, case in enumerate(PROGRESS_CASES):
+        log = tmp_path / f"{i}.log"
+        log.write_bytes(str(case.values[0]).encode())
+        script.append(
+            f"$s = Get-InstallProgress ([System.IO.File]::ReadAllText('{log}')) 'step'\n"
+            'Write-Output "$($s.Label)|$($s.Percent)|$($s.Detail)"'
+        )
+    path = tmp_path / "progress.ps1"
+    path.write_text("\n".join(script), encoding="ascii")
+
+    result = subprocess.run(
+        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(path)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+    labels = {"step": "step", "python": "Downloading Python", "packages": "Downloading Hachi"}
+    expected = []
+    for case in PROGRESS_CASES:
+        phase, percent, finished, total = case.values[1]
+        details = {"python": f"{total} MB", "packages": f"{finished} / {total} MB"}
+        detail = details.get(phase, "")
+        expected.append(f"{labels[phase]}|{percent}|{detail}")
+    assert result.stdout.splitlines() == expected, result.stderr
+
+
+@needs_bash
+def test_shell_installer_shows_the_output_and_fails_when_a_step_fails(tmp_path: Path) -> None:
+    """A quiet install must still say why it failed, and must not claim success."""
+    stub_dir = tmp_path / "stub"
+    stub_dir.mkdir()
+    for name, body in {
+        "uv": 'echo "error: no space left on device" >&2; exit 2',
+        "git": 'echo "fatal: unable to access" >&2; exit 128',
+    }.items():
+        stub = stub_dir / name
+        stub.write_bytes(f"#!/usr/bin/env bash\n{body}\n".encode())
+        stub.chmod(0o755)
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {"HOME": home.as_posix(), "PATH": _installer_path(stub_dir), "TERM": "dumb"}
+    if sys.platform == "win32":
+        env.update({k: os.environ[k] for k in ("SYSTEMROOT", "TEMP", "TMP") if k in os.environ})
+
+    result = subprocess.run(
+        [BASH, INSTALL_SH.as_posix()],
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=60,
+        check=False,
+    )
+
+    output = result.stdout + result.stderr
+    assert result.returncode != 0
+    assert "no space left on device" in output
+    assert "unable to access" in output
+    assert "Installed Hachi" not in output

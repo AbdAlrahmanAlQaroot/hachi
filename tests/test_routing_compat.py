@@ -107,6 +107,19 @@ class TestSubAgentD2Regression:
         client = SubAgentRuntime._create_client("claude-haiku-4-5", session_client=mock_anthropic)
         assert isinstance(client, AnthropicClient)
 
+    def test_an_anthropic_sub_agent_uses_the_sessions_key(self, monkeypatch, tmp_path) -> None:
+        """BB-331: the session's key may come from the keyring, not the environment."""
+        from hachi.core.agent import SubAgentRuntime
+
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        monkeypatch.chdir(tmp_path)
+        session = AnthropicClient(api_key="saved-key", model="claude-haiku-4-5")
+
+        client = SubAgentRuntime._create_client("claude-haiku-4-5", session_client=session)
+
+        assert isinstance(client, AnthropicClient)
+        assert client.api_key == "saved-key"
+
     def test_openai_session_builds_openai_compat_client(self) -> None:
         """OpenAI-compatible session → OpenAICompatibleClient."""
         from hachi.core.agent import SubAgentRuntime

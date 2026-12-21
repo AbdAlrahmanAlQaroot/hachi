@@ -6,6 +6,30 @@ Until 1.0, a minor version can include breaking changes.
 
 ## Unreleased
 
+### Added
+
+- The installers show one progress line with the download percentage and size, and print the full output only when a step fails.
+- The first `hachi` on a terminal runs the guided setup when no provider is set up.
+
+### Changed
+
+- `hachi quickstart` shows one step at a time on its own screen and asks only for a provider and a key.
+  Guided access and no spending limit are the starting values, and you can change both on the last screen before your settings are saved.
+- The key prompt in `hachi quickstart` shows a dot for each character and a count, so you can tell that a paste arrived.
+- `hachi serve` prints one short line for each message, tool, and error, and writes the full log to `gateway.log`.
+  It also says where the access token is saved instead of printing the token.
+- An installed Ollama no longer replaces the recommended provider as the preselected choice.
+
+### Fixed
+
+- Choosing no spending limit in `hachi quickstart` removes a limit saved earlier.
+- Hachi no longer reports every bundled skill as a node ID collision when a session starts.
+- Skills that Hachi learns are saved in your skills folder instead of the installed package, where an upgrade removed them.
+- A key that setup saved in the system keyring works after you close the terminal you ran setup in.
+- Ctrl+C stops `hachi serve` and `hachi gateway` at once on Windows, instead of after up to a minute.
+- Switching provider in setup no longer keeps the old provider's key name and server address, which could send its key to the new server.
+- Setup prompts no longer end with an empty `()`.
+
 ## 0.2.3 - 2026-12-17
 
 ### Fixed

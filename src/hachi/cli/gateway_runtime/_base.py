@@ -77,7 +77,8 @@ class _RuntimeBase:
     _MEMORY_GROUPS: frozenset[str] = frozenset({"core_memory", "user_profile", "agent_profile"})
     _CRED_PREFIX = "cred:"
 
-    def __init__(self) -> None:
+    def __init__(self, on_event: Callable[[str, dict[str, Any]], None] | None = None) -> None:
+        self._on_event = on_event
         self._agents: dict[str, AgentSession] = {}
         self._agents_lock = threading.Lock()
         # Per-session chat serialization.
@@ -172,7 +173,7 @@ class _RuntimeBase:
         Returns:
             A booted :class:`AgentSession` ready to receive user input.
         """
-        agent = boot_agent(resume_session_id=resume_session_id)
+        agent = boot_agent(on_event=self._on_event, resume_session_id=resume_session_id)
         # Expose the resident worker to the module-level readiness probe so it
         # can check worker liveness without coupling probe ↔ runtime instance.
         global _GATEWAY_RESIDENT_WORKER  # noqa: PLW0603

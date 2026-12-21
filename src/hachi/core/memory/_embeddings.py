@@ -84,7 +84,12 @@ def download_minilm(model_dir: Path) -> None:
         if _file_matches(target, sha256):
             continue
         url = _MINILM_URL.format(revision=_MINILM_REVISION, path=relative)
-        logger.info("Downloading the %s embedding model file %s", MINILM_NAME, relative)
+        logger.info(
+            "Downloading the %s embedding model file %s",
+            MINILM_NAME,
+            relative,
+            extra={"activity": "Downloading memory search (first time only)"},
+        )
         try:
             with httpx.stream(
                 "GET", url, follow_redirects=True, timeout=_DOWNLOAD_TIMEOUT
