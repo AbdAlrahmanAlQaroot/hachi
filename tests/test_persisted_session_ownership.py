@@ -1,4 +1,4 @@
-"""Regression tests for BB-251: persist and enforce session ownership across restarts."""
+"""Regression tests for BB-256: persist and enforce session ownership across restarts."""
 
 from __future__ import annotations
 

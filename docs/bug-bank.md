@@ -2802,7 +2802,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
-### BB-251: Persisted session ownership was never written to or read from SQLite
+### BB-256: Persisted session ownership was never written to or read from SQLite
 
 - Symptom: gateway restarts and live queries keyed by `AgentSession._session_id` returned `None` from `GatewayControlPlane.get_session_owner`, letting another authenticated caller access persisted sessions, runs, and interactions.
 - Root cause: `GatewayControlPlane.set_session_owner` and `get_session_owner` only used in-memory `_connections` without persisting to `SessionStore` or bridging gateway UUIDs to `AgentSession._session_id`, and a naive fallback would open SQLite per row on the async event loop.
