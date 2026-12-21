@@ -2822,6 +2822,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 
 
 
+
+
 ### BB-253: Interrupted file uploads left stale metadata rows and temp blobs
 
 - Symptom: Scanner exceptions left metadata stuck at `received`, storage write errors left metadata stuck at `validated` without a blob, failed re-uploads downgraded healthy records, failed `LocalStorageProvider.put` calls leaked `.tmp_*.part` files, and `GET /files/{id}/content` could serve `failed` records.
@@ -2830,6 +2832,9 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Never mark file metadata `validated` or `stored` before the blob write succeeds, and always unlink temporary `.part` files after closing them on error.
 - Locked by: `tests/test_file_lifecycle_consistency.py`.
 
+
+
+
 ### BB-254: File uploads duplicated full payloads in memory during ingest
 
 - Symptom: Concurrent file uploads multiplied RAM consumption because `POST /files` read up to `max_size_bytes + 1` into memory and `FilePipeline._sha256_stream` copied the stream again into a `BytesIO` and `.getvalue()` buffer.
@@ -2837,6 +2842,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: Added `spool_and_hash` and `FileTooLargeError` in `src/hachi/core/storage/_file_spool.py`, updated `FilePipeline.ingest` to hash, scan, and store via streaming chunks, and updated `POST /files` to pass `file.file` directly without calling `file.read(max_bytes + 1)`.
 - Avoid: Never buffer an entire uploaded file into `bytes` or `BytesIO` in gateway routes or `FilePipeline`; stream in fixed chunks with `spool_and_hash`.
 - Locked by: `tests/test_file_upload_streaming_memory.py`.
+
+
 
 ### BB-255: `browser_screenshot` bypassed `PermissionGate` write, allowed-path, and blocked-path checks
 
@@ -2853,6 +2860,22 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: Validate `pack_id` as a single safe slug (`_validate_pack_id`), enforce parent containment in `_pack_install_path` and `install_ogpack_from_dir`, verify `[sha256s]` entries resolve inside the pack directory in `_resolve_pack_member`, and handle `ValueError` in `ogpack_remove`.
 - Avoid: Validate every `.ogpack` identifier and manifest file path inside `_og_pack.py` before joining or removing directories.
 - Locked by: `tests/test_ogpack_security.py::test_install_ogpack_from_archive_blocks_pack_id_traversal`.
+
+
+### BB-256: Persisted session ownership was never written to or read from SQLite
+
+- Symptom: gateway restarts and live queries keyed by `AgentSession._session_id` returned `None` from `GatewayControlPlane.get_session_owner`, letting another authenticated caller access persisted sessions, runs, and interactions.
+- Root cause: `GatewayControlPlane.set_session_owner` and `get_session_owner` only used in-memory `_connections` without persisting to `SessionStore` or bridging gateway UUIDs to `AgentSession._session_id`, and a naive fallback would open SQLite per row on the async event loop.
+- Fix: added an in-memory owner cache in `OwnerAccess` hydrated in a single bulk `SessionStore.get_all_session_owners()` query, offloaded hydration and ownership checks onto worker threads in `sessions`, `runs`, and `interactions` routes, added `AgentSession.set_session_owner` / `query_session_owner`, and wired a shared runtime store helper in `_RuntimeBase._with_session_store` and `_OwnershipMixin`.
+- Avoid: persist every stamped `owner_token_hash` to `SessionStore`, keep per-row filtering in memory from a batch-hydrated cache, offload SQLite ownership work off the event loop, and fall back to the shared runtime store when a live agent has no store attached.
+- Locked by: `tests/test_persisted_session_ownership.py::TestSessionStoreControlPlaneRestart::test_ownership_persisted_and_enforced_after_restart` and `tests/test_persisted_session_ownership.py::TestListEndpointsBatchHydration::test_cold_list_endpoints_batch_load_without_per_row_store_opens`.
+
+### BB-257: Gateway model ids went to the vendor's own provider
+
+- Symptom: With OpenRouter configured, its default model `openai/gpt-4o-mini` got a client for `api.openai.com` without a key.
+- Root cause: `_infer_provider` looked for vendor names inside the model id before it considered the configured provider.
+- Avoid: On a gateway provider, treat the vendor in a `vendor/model` id as part of the model's name.
+- Locked by: `tests/test_routing_router.py::TestSyntheticDescriptorProviderInference::test_vendor_prefixed_id_stays_on_the_configured_gateway`.
 
 
 <!--

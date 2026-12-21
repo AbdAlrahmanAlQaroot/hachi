@@ -283,6 +283,14 @@ class SessionStore:
         owner: str | None = row["owner_token_hash"]
         return owner
 
+    def get_all_session_owners(self) -> dict[str, str]:
+        """Return a mapping of session ID to owner token hash for all owned sessions."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT id, owner_token_hash FROM sessions WHERE owner_token_hash IS NOT NULL"
+            ).fetchall()
+        return {str(row["id"]): str(row["owner_token_hash"]) for row in rows}
+
     def end_session(self, session_id: str) -> None:
         """Mark a session as ended and record the final turn count.
 
