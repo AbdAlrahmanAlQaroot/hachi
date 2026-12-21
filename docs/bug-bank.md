@@ -2811,6 +2811,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+
 ### BB-252: `add_mcp_server` allowed `guided`-tier interpreter execution and trusted boot without approval
 
 - Symptom: an agent in `guided` tier could register `python`, `python3`, `node`, wrapper-nested interpreters, or newline-injected `.og` blocks via `add_mcp_server`, and `_configure_mcp_servers` booted `skills_dir / mcp-*.og` with `trusted=True`.
@@ -2818,6 +2819,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: added `src/hachi/tools/_mcp_config_guard.py` to enforce control-character and env-key validation, non-`unrestricted` interpreter/nested-interpreter blocks, and `require_action` gating in `add_mcp_server`; stamped `authored_by: agent` in `_MCP_OG_TEMPLATE`; and treated `authored_by == "agent"` nodes as `trusted=False` in `_configure_mcp_servers`.
 - Avoid: validate control chars/newlines before writing `.og` templates, enforce `PermissionGate` interpreter and action checks when registering MCP servers, and mark agent-authored MCP nodes untrusted so `_configure_mcp_servers` requires explicit allowlisting or `unrestricted` tier.
 - Locked by: `tests/test_mcp_trust_security.py::TestAddMcpServerSecurityBoundaries` and `tests/test_mcp_trust_security.py::TestAgentAuthoredMcpBootTrust`.
+
+
 
 ### BB-253: Interrupted file uploads left stale metadata rows and temp blobs
 
@@ -2834,6 +2837,23 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: Validate `pack_id` as a single safe slug (`_validate_pack_id`), enforce parent containment in `_pack_install_path` and `install_ogpack_from_dir`, verify `[sha256s]` entries resolve inside the pack directory in `_resolve_pack_member`, and handle `ValueError` in `ogpack_remove`.
 - Avoid: Validate every `.ogpack` identifier and manifest file path inside `_og_pack.py` before joining or removing directories.
 - Locked by: `tests/test_ogpack_security.py::test_install_ogpack_from_archive_blocks_pack_id_traversal`.
+
+### BB-254: File uploads duplicated full payloads in memory during ingest
+
+- Symptom: Concurrent file uploads multiplied RAM consumption because `POST /files` read up to `max_size_bytes + 1` into memory and `FilePipeline._sha256_stream` copied the stream again into a `BytesIO` and `.getvalue()` buffer.
+- Root cause: Upload ingestion materialized full `bytes` buffers twice instead of streaming chunks through a seekable or bounded spooled file.
+- Fix: Added `spool_and_hash` and `FileTooLargeError` in `src/hachi/core/storage/_file_spool.py`, updated `FilePipeline.ingest` to hash, scan, and store via streaming chunks, and updated `POST /files` to pass `file.file` directly without calling `file.read(max_bytes + 1)`.
+- Avoid: Never buffer an entire uploaded file into `bytes` or `BytesIO` in gateway routes or `FilePipeline`; stream in fixed chunks with `spool_and_hash`.
+- Locked by: `tests/test_file_upload_streaming_memory.py`.
+
+### BB-255: `browser_screenshot` bypassed `PermissionGate` write, allowed-path, and blocked-path checks
+
+- Symptom: `browser_screenshot(path, full_page=False)` could write PNG files to arbitrary local or blocked paths in `guided` tier and even when `allow_write=false`.
+- Root cause: `_make_browser_screenshot` in `src/hachi/tools/browser_tools.py` checked only `_tier_blocked(gate)` (`tier == "sandbox"`) and never normalized `path` or called `gate.check_path(..., "write")`.
+- Fix: added `_check_screenshot_path` in `src/hachi/tools/browser_tools.py` to reject empty/UNC paths, normalize via `_normalize_user_path`, and enforce `gate.check_path(candidate, "write")` before passing the resolved path to `controller.screenshot`.
+- Avoid: every file-writing tool under `src/hachi/tools/` must normalize its target path, guard UNC paths, and enforce `gate.check_path(target, "write")` rather than checking only the permission tier.
+- Locked by: `tests/test_browser_tools.py::test_browser_screenshot_denies_outside_allowed_paths`, `tests/test_browser_tools.py::test_browser_screenshot_denies_blocked_path`, `tests/test_browser_tools.py::test_browser_screenshot_denies_when_allow_write_false`, and `tests/test_browser_tools.py::test_browser_screenshot_denies_unc_path`.
+
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

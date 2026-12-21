@@ -9,10 +9,9 @@ records on failed re-uploads.
 from __future__ import annotations
 
 import contextlib
-import io
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from hachi.core.storage._files import (
@@ -29,13 +28,13 @@ COMMITTED_FILE_STATUSES: frozenset[str] = frozenset({"stored", "extracted", "ind
 
 @dataclass(frozen=True)
 class IngestCandidate:
-    """Validated file bytes and identity ready for scan, storage, and commit."""
+    """Validated file stream and identity ready for scan, storage, and commit."""
 
     file_id: str
     name: str
     base_type: str
     size: int
-    raw: bytes
+    stream: IO[bytes]
 
 
 def _record_failure(
@@ -75,7 +74,8 @@ def commit_ingested_file(
 
     # 1. Virus / malware scan before writing any blob or committed metadata.
     try:
-        result = scanner.scan(candidate.file_id, io.BytesIO(candidate.raw))
+        candidate.stream.seek(0)
+        result = scanner.scan(candidate.file_id, candidate.stream)
     except Exception:
         _record_failure(meta_store, candidate, had_committed_blob=had_committed_blob)
         raise
@@ -99,7 +99,8 @@ def commit_ingested_file(
 
     # 2. Store blob atomically BEFORE committing 'stored' metadata.
     try:
-        storage.put(candidate.file_id, io.BytesIO(candidate.raw))
+        candidate.stream.seek(0)
+        storage.put(candidate.file_id, candidate.stream)
     except Exception:
         _record_failure(meta_store, candidate, had_committed_blob=had_committed_blob)
         raise

@@ -16,8 +16,6 @@ Implements:
 from __future__ import annotations
 
 import contextlib
-import hashlib
-import io
 import logging
 import os
 import sqlite3
@@ -30,6 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from hachi.core.events import FILE_UPLOADED, RuntimeEvent, now_iso
 from hachi.core.storage._file_lifecycle import IngestCandidate, commit_ingested_file
+from hachi.core.storage._file_spool import spool_and_hash
 from hachi.core.storage._migrations import apply_migrations
 
 logger = logging.getLogger(__name__)
@@ -521,31 +520,6 @@ class FilePipeline:
         self._max_size = max_size_bytes
 
     # ------------------------------------------------------------------
-    # Helpers
-    # ------------------------------------------------------------------
-
-    def _sha256_stream(self, data: IO[bytes]) -> tuple[str, int, bytes]:
-        """Hash *data* in streaming chunks.
-
-        Returns (hex_digest, byte_count, raw_bytes).  This is the only place
-        where bytes accumulate in memory, but we enforce the size cap here so
-        unbounded files are rejected before growing large.
-        """
-        h = hashlib.sha256()
-        size = 0
-        buf = io.BytesIO()
-        while True:
-            chunk = data.read(_CHUNK)
-            if not chunk:
-                break
-            size += len(chunk)
-            if size > self._max_size:
-                raise ValueError(f"File exceeds maximum allowed size ({self._max_size} bytes)")
-            h.update(chunk)
-            buf.write(chunk)
-        return h.hexdigest(), size, buf.getvalue()
-
-    # ------------------------------------------------------------------
     # Public
     # ------------------------------------------------------------------
 
@@ -576,20 +550,19 @@ class FilePipeline:
                 f"Media type not allowed: {base_type!r}. Allowed: {sorted(self._allowed_types)}"
             )
 
-        # 2. Hash + size check (streams once; size cap enforced in _sha256_stream).
-        file_id, size, raw = self._sha256_stream(data)
-
-        # 3-5. Scan, store atomically, and commit metadata with rollback on failure.
-        candidate = IngestCandidate(
-            file_id=file_id,
-            name=name,
-            base_type=base_type,
-            size=size,
-            raw=raw,
-        )
-        meta = commit_ingested_file(self._meta, self._storage, self._scanner, candidate)
-        if meta.status == "quarantined":
-            return meta
+        # 2. Bounded streaming hash + size check (never copies full payload into RAM).
+        with spool_and_hash(data, max_size_bytes=self._max_size) as (file_id, size, stream):
+            # 3-5. Scan, store atomically, and commit metadata with rollback on failure.
+            candidate = IngestCandidate(
+                file_id=file_id,
+                name=name,
+                base_type=base_type,
+                size=size,
+                stream=stream,
+            )
+            meta = commit_ingested_file(self._meta, self._storage, self._scanner, candidate)
+            if meta.status == "quarantined":
+                return meta
 
         # 6. Emit file.uploaded (triggers reactive extraction via JobRegistry).
         if self._bus is not None:
