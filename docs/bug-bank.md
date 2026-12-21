@@ -2811,6 +2811,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+### BB-251: Terminal path guard skipped `cwd` and non-file command path arguments
+
+- Symptom: `run_terminal_command` could run commands with `cwd` inside a blocked directory or outside `allowed_paths`, invoke `git` with `-C`, `--git-dir`, or `--work-tree` targeting restricted paths, or copy/move from multiple restricted sources.
+- Root cause: `PermissionGate.check_command` ignores `cwd` and only enforces `blocked_paths` against `Path.cwd()`, while `check_terminal_paths` inspected only a small set of file command stems and only the first source of `cp`/`mv`.
+- Fix: Validate `cwd` (and resolve relative command arguments against it), inspect all copy/move sources, check `git` path options and operands with mutating vs read vs delete distinctions, and check non-inline path arguments for other allowed commands against `PermissionGate`.
+- Avoid: Enforce both `cwd` and command path arguments in `_terminal_path_guard.py` before running terminal commands, resolving relative paths against the effective `cwd`.
+- Locked by: `tests/test_terminal_cwd_security.py::test_run_terminal_command_blocks_cwd_in_blocked_paths`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
