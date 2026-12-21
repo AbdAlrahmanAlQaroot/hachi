@@ -47,7 +47,7 @@ Until 1.0, a minor version can include breaking changes.
 - Recovering the job queue no longer releases jobs that are still running.
 - File uploads are no longer held in memory twice, and an interrupted upload leaves nothing behind.
 - The session store opens again right after a crash on Windows.
-- The preview of `hachi sessions clean` counts every session it would remove.
+- The preview of `hachi session clean` counts every session it would remove.
 
 ### Security
 
