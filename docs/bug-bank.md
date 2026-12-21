@@ -2847,6 +2847,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: every file-writing tool under `src/hachi/tools/` must normalize its target path, guard UNC paths, and enforce `gate.check_path(target, "write")` rather than checking only the permission tier.
 - Locked by: `tests/test_browser_tools.py::test_browser_screenshot_denies_outside_allowed_paths`, `tests/test_browser_tools.py::test_browser_screenshot_denies_blocked_path`, `tests/test_browser_tools.py::test_browser_screenshot_denies_when_allow_write_false`, and `tests/test_browser_tools.py::test_browser_screenshot_denies_unc_path`.
 
+### BB-256: `probe_provider` leaked saved API keys to arbitrary `base_url`s and outbound callers skipped DNS pinning
+
+- Symptom: Calling `POST /config/providers/probe` (`probe_provider`) with a saved provider's `name` and blank `api_key` sent the saved provider's bearer token to any caller-supplied `base_url`; gateway provider probes and scheduler webhook delivery also re-resolved hostnames inside `httpx` after DNS validation, leaving a DNS-rebinding TOCTOU window.
+- Root cause: `probe_provider` called `_resolve_saved_key(name)` without checking whether `base_url` matched the saved provider's configured URL, `is_safe_outbound_url` discarded resolved IPs, and `deliver_result` ignored `ValidationResult.resolved_ips`.
+- Fix: Added `pin_url_to_resolved_ip` in `src/hachi/core/security/_net_guard.py`, added `validate_gateway_outbound_url` in `src/hachi/gateway/_net_guard.py` (with `is_safe_outbound_url` delegating to it), pinned requests in `provider_admin._get_capped` and `jobs/scheduler/_delivery.py` (`follow_redirects=False`), and restricted saved-key fallback in `probe_provider` via `saved_provider_if_base_url_matches` in `src/hachi/gateway/_provider_probe_guard.py`.
+- Avoid: Never reuse a saved provider secret when probing a different `base_url`, and always pin outbound requests to the IPs returned by DNS validation with `Host` and `sni_hostname` preserved.
+- Locked by: `tests/test_probe_and_pinning_security.py`.
+
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

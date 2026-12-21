@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Mapping
 
 _ALLOWED_SCHEMES = {"http", "https"}
 
@@ -169,3 +169,29 @@ def validate_outbound_url(url: str, *, allow_private: bool = False) -> Validatio
             )
 
     return ValidationResult(ok=True, reason="ok", resolved_ips=frozenset(addresses))
+
+
+def pin_url_to_resolved_ip(
+    url: str,
+    net_result: ValidationResult | None,
+    headers: Mapping[str, str] | None = None,
+) -> tuple[str, dict[str, str], dict[str, str]]:
+    """Return ``(url, headers, extensions)`` pinned to a validated resolved IP.
+
+    Connects directly to an IP returned by DNS validation so the HTTP client
+    cannot perform a second DNS lookup (closing the DNS-rebinding window). Sets
+    ``Host`` for virtual hosting and ``sni_hostname`` for TLS certificate checks
+    against the original hostname (BB-190, BB-256).
+    """
+    out_headers = dict(headers) if headers else {}
+    if net_result is None or not net_result.resolved_ips:
+        return url, out_headers, {}
+    parsed = urlparse(url)
+    pinned_ip = next(iter(net_result.resolved_ips))
+    ip_host = f"[{pinned_ip}]" if ":" in pinned_ip else pinned_ip
+    if "host" not in {k.lower() for k in out_headers} and parsed.hostname:
+        out_headers["Host"] = parsed.hostname
+    port = parsed.port
+    netloc = f"{ip_host}:{port}" if port else ip_host
+    extensions = {"sni_hostname": parsed.hostname} if parsed.hostname else {}
+    return parsed._replace(netloc=netloc).geturl(), out_headers, extensions

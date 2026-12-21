@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from hachi.core.security import redact_outbound, validate_outbound_url
+from hachi.core.security import pin_url_to_resolved_ip, redact_outbound, validate_outbound_url
 
 if TYPE_CHECKING:
     from hachi.jobs.scheduler._schedule import Schedule
@@ -94,8 +94,15 @@ def deliver_result(schedule: Schedule, result: str) -> None:
             "task": schedule.task,
             "result": safe_result,
         }
+        pinned_url, pinned_headers, pinned_extensions = pin_url_to_resolved_ip(url, validation)
         try:
-            resp = httpx.post(url, json=payload, timeout=10.0)
+            with httpx.Client(timeout=10.0, follow_redirects=False) as client:
+                resp = client.post(
+                    pinned_url,
+                    json=payload,
+                    headers=pinned_headers,
+                    extensions=pinned_extensions,
+                )
             resp.raise_for_status()
             logger.info(
                 "deliver_result: webhook POST to %s succeeded (status %d) for schedule %s",
