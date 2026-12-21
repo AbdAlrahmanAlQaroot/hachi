@@ -286,7 +286,7 @@ def packs_dir(skills_dir: Path) -> Path:
 
 def _pack_install_path(skills_dir: Path, pack_id: str) -> Path:
     """Resolve the pack directory strictly as a direct child of ``packs/``."""
-    # BB-251: validate before joining so .. or /abs cannot escape skills_dir/packs.
+    # BB-254: validate before joining so .. or /abs cannot escape skills_dir/packs.
     safe_id = _validate_pack_id(pack_id)
     root = packs_dir(skills_dir)
     root_resolved = root.resolve()

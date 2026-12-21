@@ -2811,13 +2811,6 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
-### BB-251: Unvalidated ogpack pack_id and checksum filenames allowed path traversal
-
-- Symptom: Installing or removing an `.ogpack` package with a traversal or absolute `id` could write `.og` and manifest files outside `skills_dir/packs` or delete external directories, and `[sha256s]` entries could hash files outside the pack directory.
-- Root cause: `parse_pack_toml`, `_pack_install_path`, and `verify_pack_checksums` in `src/hachi/core/skills/_og_pack.py` joined `pack_id` and `filename` directly onto parent paths without slug validation or `.resolve().is_relative_to()` containment checks.
-- Fix: Validate `pack_id` as a single safe slug (`_validate_pack_id`), enforce parent containment in `_pack_install_path` and `install_ogpack_from_dir`, verify `[sha256s]` entries resolve inside the pack directory in `_resolve_pack_member`, and handle `ValueError` in `ogpack_remove`.
-- Avoid: Validate every `.ogpack` identifier and manifest file path inside `_og_pack.py` before joining or removing directories.
-- Locked by: `tests/test_ogpack_security.py::test_install_ogpack_from_archive_blocks_pack_id_traversal`.
 ### BB-252: `add_mcp_server` allowed `guided`-tier interpreter execution and trusted boot without approval
 
 - Symptom: an agent in `guided` tier could register `python`, `python3`, `node`, wrapper-nested interpreters, or newline-injected `.og` blocks via `add_mcp_server`, and `_configure_mcp_servers` booted `skills_dir / mcp-*.og` with `trusted=True`.
@@ -2833,6 +2826,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: Added `commit_ingested_file` in `src/hachi/core/storage/_file_lifecycle.py` to scan and store blobs before committing `stored` metadata, mark failed new uploads as `failed` without corrupting already-committed records, roll back orphaned blobs on metadata save errors, clean up temp `.part` files on any `LocalStorageProvider.put` error, and restrict `GET /files/{id}/content` to committed statuses.
 - Avoid: Never mark file metadata `validated` or `stored` before the blob write succeeds, and always unlink temporary `.part` files after closing them on error.
 - Locked by: `tests/test_file_lifecycle_consistency.py`.
+
+### BB-254: Unvalidated ogpack pack_id and checksum filenames allowed path traversal
+
+- Symptom: Installing or removing an `.ogpack` package with a traversal or absolute `id` could write `.og` and manifest files outside `skills_dir/packs` or delete external directories, and `[sha256s]` entries could hash files outside the pack directory.
+- Root cause: `parse_pack_toml`, `_pack_install_path`, and `verify_pack_checksums` in `src/hachi/core/skills/_og_pack.py` joined `pack_id` and `filename` directly onto parent paths without slug validation or `.resolve().is_relative_to()` containment checks.
+- Fix: Validate `pack_id` as a single safe slug (`_validate_pack_id`), enforce parent containment in `_pack_install_path` and `install_ogpack_from_dir`, verify `[sha256s]` entries resolve inside the pack directory in `_resolve_pack_member`, and handle `ValueError` in `ogpack_remove`.
+- Avoid: Validate every `.ogpack` identifier and manifest file path inside `_og_pack.py` before joining or removing directories.
+- Locked by: `tests/test_ogpack_security.py::test_install_ogpack_from_archive_blocks_pack_id_traversal`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
