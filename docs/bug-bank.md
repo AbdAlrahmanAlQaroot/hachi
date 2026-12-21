@@ -2830,14 +2830,6 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Never mark file metadata `validated` or `stored` before the blob write succeeds, and always unlink temporary `.part` files after closing them on error.
 - Locked by: `tests/test_file_lifecycle_consistency.py`.
 
-### BB-254: Unvalidated ogpack pack_id and checksum filenames allowed path traversal
-
-- Symptom: Installing or removing an `.ogpack` package with a traversal or absolute `id` could write `.og` and manifest files outside `skills_dir/packs` or delete external directories, and `[sha256s]` entries could hash files outside the pack directory.
-- Root cause: `parse_pack_toml`, `_pack_install_path`, and `verify_pack_checksums` in `src/hachi/core/skills/_og_pack.py` joined `pack_id` and `filename` directly onto parent paths without slug validation or `.resolve().is_relative_to()` containment checks.
-- Fix: Validate `pack_id` as a single safe slug (`_validate_pack_id`), enforce parent containment in `_pack_install_path` and `install_ogpack_from_dir`, verify `[sha256s]` entries resolve inside the pack directory in `_resolve_pack_member`, and handle `ValueError` in `ogpack_remove`.
-- Avoid: Validate every `.ogpack` identifier and manifest file path inside `_og_pack.py` before joining or removing directories.
-- Locked by: `tests/test_ogpack_security.py::test_install_ogpack_from_archive_blocks_pack_id_traversal`.
-
 ### BB-254: File uploads duplicated full payloads in memory during ingest
 
 - Symptom: Concurrent file uploads multiplied RAM consumption because `POST /files` read up to `max_size_bytes + 1` into memory and `FilePipeline._sha256_stream` copied the stream again into a `BytesIO` and `.getvalue()` buffer.
@@ -2853,6 +2845,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: added `_check_screenshot_path` in `src/hachi/tools/browser_tools.py` to reject empty/UNC paths, normalize via `_normalize_user_path`, and enforce `gate.check_path(candidate, "write")` before passing the resolved path to `controller.screenshot`.
 - Avoid: every file-writing tool under `src/hachi/tools/` must normalize its target path, guard UNC paths, and enforce `gate.check_path(target, "write")` rather than checking only the permission tier.
 - Locked by: `tests/test_browser_tools.py::test_browser_screenshot_denies_outside_allowed_paths`, `tests/test_browser_tools.py::test_browser_screenshot_denies_blocked_path`, `tests/test_browser_tools.py::test_browser_screenshot_denies_when_allow_write_false`, and `tests/test_browser_tools.py::test_browser_screenshot_denies_unc_path`.
+
+### BB-256: Unvalidated ogpack pack_id and checksum filenames allowed path traversal
+
+- Symptom: Installing or removing an `.ogpack` package with a traversal or absolute `id` could write `.og` and manifest files outside `skills_dir/packs` or delete external directories, and `[sha256s]` entries could hash files outside the pack directory.
+- Root cause: `parse_pack_toml`, `_pack_install_path`, and `verify_pack_checksums` in `src/hachi/core/skills/_og_pack.py` joined `pack_id` and `filename` directly onto parent paths without slug validation or `.resolve().is_relative_to()` containment checks.
+- Fix: Validate `pack_id` as a single safe slug (`_validate_pack_id`), enforce parent containment in `_pack_install_path` and `install_ogpack_from_dir`, verify `[sha256s]` entries resolve inside the pack directory in `_resolve_pack_member`, and handle `ValueError` in `ogpack_remove`.
+- Avoid: Validate every `.ogpack` identifier and manifest file path inside `_og_pack.py` before joining or removing directories.
+- Locked by: `tests/test_ogpack_security.py::test_install_ogpack_from_archive_blocks_pack_id_traversal`.
 
 
 <!--
