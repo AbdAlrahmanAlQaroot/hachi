@@ -1,4 +1,4 @@
-"""Regression tests for BB-256: .ogpack pack_id and checksum path containment."""
+"""Regression tests for BB-258: .ogpack pack_id and checksum path containment."""
 
 from __future__ import annotations
 
