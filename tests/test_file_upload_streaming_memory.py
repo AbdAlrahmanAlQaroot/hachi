@@ -1,4 +1,4 @@
-"""Regression tests for bounded streaming file uploads without RAM duplication (BB-252)."""
+"""Regression tests for bounded streaming file uploads without RAM duplication (BB-254)."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Bounded streaming hash and spool helpers for file uploads (BB-252).
+"""Bounded streaming hash and spool helpers for file uploads (BB-254).
 
 Keeps upload memory bounded regardless of file size or concurrency:
 - Seekable streams starting at offset 0 are hashed in 64 KiB chunks in place
