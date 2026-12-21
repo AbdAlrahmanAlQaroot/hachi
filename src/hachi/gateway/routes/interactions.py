@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import secrets
 from collections.abc import Callable, Sequence
+from typing import Any
 
+import anyio
 from fastapi import APIRouter, HTTPException, Query, Request, params
 
 from hachi.gateway.control_plane import GatewayControlPlane
@@ -67,17 +69,36 @@ def _add_list_routes(
             raise HTTPException(status_code=503, detail="session store unavailable")
 
         if session_id is not None:
-            # Ownership-check before querying to avoid leaking row existence.
-            _check_session_ownership(session_id, caller_hash)
-            rows = store.get_interactions(session_id=session_id, limit=limit)
+
+            def _load_scoped() -> list[dict[str, Any]]:
+                # Ownership-check before querying to avoid leaking row existence.
+                _check_session_ownership(session_id, caller_hash)
+                rows: list[dict[str, Any]] = store.get_interactions(
+                    session_id=session_id, limit=limit
+                )
+                return rows
+
+            rows = await anyio.to_thread.run_sync(_load_scoped)
         else:
-            # Pull all rows then filter to owned sessions.
-            rows = store.get_interactions(session_id=None, limit=limit)
+
+            def _load_unscoped() -> list[dict[str, Any]]:
+                rows: list[dict[str, Any]] = store.get_interactions(session_id=None, limit=limit)
+                if caller_hash is not None:
+                    control_plane.refresh_session_owners()
+                return rows
+
+            rows = await anyio.to_thread.run_sync(_load_unscoped)
             if caller_hash is not None:
+                allowed_by_sid: dict[str, bool] = {}
 
                 def _owned_session(sid: str) -> bool:
+                    cached = allowed_by_sid.get(sid)
+                    if cached is not None:
+                        return cached
                     owner = control_plane.get_session_owner(sid)
-                    return owner is None or secrets.compare_digest(owner, caller_hash)
+                    allowed = owner is None or secrets.compare_digest(owner, caller_hash)
+                    allowed_by_sid[sid] = allowed
+                    return allowed
 
                 rows = [r for r in rows if _owned_session(r.get("session_id") or "")]
 
@@ -110,20 +131,27 @@ def _add_rating_routes(
         if store is None:
             raise HTTPException(status_code=503, detail="session store unavailable")
 
-        # Look up the row to discover its session_id for the ownership check.
-        existing = store.get_interactions(session_id=None, limit=10_000)
-        row = next((r for r in existing if r.get("id") == interaction_id), None)
-        if row is None:
-            raise HTTPException(status_code=404, detail=f"Interaction {interaction_id!r} not found")
+        def _rate() -> None:
+            # Look up the row to discover its session_id for the ownership check.
+            existing = store.get_interactions(session_id=None, limit=10_000)
+            row = next((r for r in existing if r.get("id") == interaction_id), None)
+            if row is None:
+                raise HTTPException(
+                    status_code=404, detail=f"Interaction {interaction_id!r} not found"
+                )
 
-        # Ownership-check the owning session before mutating.
-        row_session_id: str = row.get("session_id") or ""
-        if row_session_id:
-            _check_session_ownership(row_session_id, caller_hash)
+            # Ownership-check the owning session before mutating.
+            row_session_id: str = row.get("session_id") or ""
+            if row_session_id:
+                _check_session_ownership(row_session_id, caller_hash)
 
-        updated = store.set_interaction_rating(
-            interaction_id, rating=payload.rating, notes=payload.notes
-        )
-        if not updated:
-            raise HTTPException(status_code=404, detail=f"Interaction {interaction_id!r} not found")
+            updated = store.set_interaction_rating(
+                interaction_id, rating=payload.rating, notes=payload.notes
+            )
+            if not updated:
+                raise HTTPException(
+                    status_code=404, detail=f"Interaction {interaction_id!r} not found"
+                )
+
+        await anyio.to_thread.run_sync(_rate)
         return RatingResponse(ok=True)
