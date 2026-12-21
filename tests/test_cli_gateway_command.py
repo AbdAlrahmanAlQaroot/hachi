@@ -1019,7 +1019,7 @@ def test_serve_reports_session_activity_and_keeps_log_records_off_the_terminal(
 
 
 def test_ctrl_c_stops_the_wait_at_once() -> None:
-    """BB-255: a wait on a lock ignores Ctrl+C on Windows until its timeout ends."""
+    """BB-332: a wait on a lock ignores Ctrl+C on Windows until its timeout ends."""
     import signal
     import threading
     import time

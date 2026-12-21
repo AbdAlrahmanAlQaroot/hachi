@@ -6,17 +6,17 @@ import logging
 import threading
 from collections.abc import Callable
 from dataclasses import asdict
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar
 
-from hachi.core.config import (
-    get_hachi_paths,
-)
+from hachi.cli.gateway_runtime._ownership import run_with_session_store
+from hachi.core.config import get_hachi_paths
 from hachi.core.sessions import SessionStore
 from hachi.gateway.control_plane import ConnectRequest, GatewayEvent, GatewayProtocolError
 from hachi.gateway.orchestrator import AgentSession, boot_agent
 from hachi.jobs import ScheduleStore
 
 _logger = logging.getLogger(__name__)
+_T = TypeVar("_T")
 
 
 def _shutdown_agent(
@@ -465,37 +465,39 @@ class _RuntimeBase:
     def session_state(self, session_id: str) -> dict[str, Any]:
         return asdict(self._get_agent(session_id).snapshot_session_state())
 
+    def _with_session_store(
+        self, fn: Callable[[SessionStore], _T], *, create_if_missing: bool = True
+    ) -> _T | None:
+        return run_with_session_store(
+            self._agents_lock,
+            self._agents,
+            get_hachi_paths,
+            fn,
+            create_if_missing=create_if_missing,
+        )
+
     def recent_sessions(self, limit: int) -> list[dict[str, Any]]:
         with self._agents_lock:
-            agent = next(iter(self._agents.values()), None)
-        if agent is not None:
-            return [dict(item) for item in agent.query_recent_sessions(limit=limit)]
-        # BB-13: no agent has booted yet (e.g. a fresh server start, before the
-        # first message). Read persisted sessions straight from the SessionStore
-        # so the conversation dropdown isn't empty on boot. The agent path and
-        # this path both delegate to SessionStore.get_recent_sessions, so the
-        # returned shape is identical. Returning [] here would hide every prior
-        # conversation until a turn ran.
-        store = SessionStore(db_path=str(get_hachi_paths().sessions_db))
-        try:
-            return [dict(item) for item in store.get_recent_sessions(limit=limit)]
-        finally:
-            store.shutdown()
+            agents = list(self._agents.values())
+        for agent in agents:
+            if callable(getattr(agent, "query_recent_sessions", None)):
+                return [dict(item) for item in agent.query_recent_sessions(limit=limit)]
+        # BB-13: fall back to SQLite when no agent is booted yet.
+        rows = self._with_session_store(lambda s: [dict(i) for i in s.get_recent_sessions(limit)])
+        return rows if rows is not None else []
 
     def session_messages(self, session_id: str, limit: int = 500) -> list[dict[str, Any]]:
         """Return the stored transcript for a session, live or past. Used by resume."""
         with self._agents_lock:
-            agent = next(iter(self._agents.values()), None)
-        if agent is not None:
-            return [dict(item) for item in agent.query_session_messages(session_id, limit=limit)]
-        # BB-34: no agent booted yet (cold gateway start before the first turn).
-        # Mirror the BB-13 fallback used by recent_sessions(): read directly from
-        # the durable SessionStore so past-session histories load on the picker.
-        store = SessionStore(db_path=str(get_hachi_paths().sessions_db))
-        try:
-            return [dict(item) for item in store.get_session_messages(session_id, limit=limit)]
-        finally:
-            store.shutdown()
+            agents = list(self._agents.values())
+        for agent in agents:
+            if callable(getattr(agent, "query_session_messages", None)):
+                return [dict(i) for i in agent.query_session_messages(session_id, limit=limit)]
+        # BB-34: fall back to SQLite on cold start before the first turn.
+        rows = self._with_session_store(
+            lambda s: [dict(i) for i in s.get_session_messages(session_id, limit=limit)]
+        )
+        return rows if rows is not None else []
 
     def delete_session_record(self, session_id: str) -> bool:
         """Permanently delete a persisted session from the store. True if it existed."""

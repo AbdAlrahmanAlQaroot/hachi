@@ -535,7 +535,7 @@ class TestSecretStoreGatewayAPI:
 
 
 def test_the_suite_never_reaches_the_developers_keyring() -> None:
-    """BB-256: a test saved a placeholder over the developer's real API key."""
+    """BB-333: a test saved a placeholder over the developer's real API key."""
     import subprocess
     import sys
 

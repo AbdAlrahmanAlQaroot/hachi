@@ -108,7 +108,7 @@ class TestSubAgentD2Regression:
         assert isinstance(client, AnthropicClient)
 
     def test_an_anthropic_sub_agent_uses_the_sessions_key(self, monkeypatch, tmp_path) -> None:
-        """BB-254: the session's key may come from the keyring, not the environment."""
+        """BB-331: the session's key may come from the keyring, not the environment."""
         from hachi.core.agent import SubAgentRuntime
 
         monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)

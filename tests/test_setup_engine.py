@@ -501,7 +501,7 @@ def test_forget_provider_api_key_reports_nothing_when_absent(
 def test_switching_provider_forgets_the_old_key_name_and_address(
     tmp_path: Path, before: dict[str, str], after: dict[str, str | None]
 ) -> None:
-    """BB-257: one provider's key must not be sent to the next one's server."""
+    """BB-334: one provider's key must not be sent to the next one's server."""
     service = OnboardingService(paths=_paths(tmp_path))
     for provider in (before, after):
         service.apply_setup(service.build_tier_plan("recommended", {"provider": provider}))

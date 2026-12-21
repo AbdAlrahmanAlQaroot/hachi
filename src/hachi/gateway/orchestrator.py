@@ -699,6 +699,19 @@ class AgentSession:
             return False
         return self._session_store.delete_session(session_id)
 
+    def set_session_owner(self, owner_token_hash: str) -> str | None:
+        """Persist the bearer token hash owning this session and return its store ID."""
+        if self._session_store and self._session_id:
+            self._session_store.set_session_owner(self._session_id, owner_token_hash)
+            return self._session_id
+        return None
+
+    def query_session_owner(self, session_id: str) -> str | None:
+        """Return the persisted owner token hash for a session, or None."""
+        if not self._session_store:
+            return None
+        return self._session_store.get_session_owner(session_id)
+
     @property
     def memory_provider(self) -> MemoryProvider | None:
         """The session's memory backend, which the gateway uses too."""
@@ -1764,9 +1777,12 @@ def _configure_mcp_servers(
                 node.config["args"] = f"-y @modelcontextprotocol/server-filesystem {path_args}"
         else:
             # A non-filesystem MCP server runs an arbitrary command at boot.
-            # Community-pack-sourced servers must be tier-gated / explicitly approved
-            # so a web-installed pack cannot silently execute code on next launch.
-            trusted = not _node_is_community_pack(node.source_file, packs_root)
+            # Community-pack-sourced and agent-authored servers must be tier-gated /
+            # explicitly approved so unapproved code cannot execute on next launch.
+            agent_authored = (node.config or {}).get("authored_by") == "agent"
+            trusted = (
+                not _node_is_community_pack(node.source_file, packs_root) and not agent_authored
+            )
             decision = gate.is_mcp_server_allowed(node.name, trusted=trusted)
             if not decision.allowed:
                 emit(

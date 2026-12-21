@@ -238,7 +238,7 @@ def test_brain_og_node_accessible_via_get_node_for_orchestrator(tmp_path: Path) 
 
 
 # ---------------------------------------------------------------------------
-# 6. The user's copies of the bundled skills replace the bundled ones (BB-253)
+# 6. The user's copies of the bundled skills replace the bundled ones (BB-330)
 # ---------------------------------------------------------------------------
 
 

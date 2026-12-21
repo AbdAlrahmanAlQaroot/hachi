@@ -1157,7 +1157,7 @@ def test_rerunning_setup_starts_from_the_saved_access_and_spending(
 def test_choosing_no_limit_removes_a_saved_spending_limit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """BB-252: Enter means no limit, even when settings.toml already has one."""
+    """BB-329: Enter means no limit, even when settings.toml already has one."""
     paths = _paths(tmp_path)
     console, _buf = _console()
     paths.config_dir.mkdir(parents=True)

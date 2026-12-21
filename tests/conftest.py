@@ -48,7 +48,7 @@ class _MemoryKeyring(KeyringBackend):
     """A keyring that lives in this process, in place of the developer's own.
 
     Redirecting HOME does not move the OS keyring, so a test that saved a key
-    replaced the real one (BB-256).
+    replaced the real one (BB-333).
     """
 
     priority = 1.0  # type: ignore[assignment]  # keyring types it as a class property

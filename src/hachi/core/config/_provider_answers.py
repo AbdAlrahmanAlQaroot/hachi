@@ -16,7 +16,7 @@ def apply_connection_answers(
     """Set the address and key names that *answers* holds, where None clears one.
 
     An answer that is left out keeps the saved value, unless the provider changed:
-    the old provider's address and key must not carry over to the new one (BB-257).
+    the old provider's address and key must not carry over to the new one (BB-334).
     """
     if "base_url" in answers or kind_changed:
         saved.base_url = _text_or_none(answers.get("base_url"))

@@ -42,7 +42,7 @@ class _SavedKeys:
 def test_a_key_that_setup_saved_is_found_in_a_new_process(
     monkeypatch, tmp_path: Path, api_key_env: str | None
 ) -> None:
-    """BB-254: setup records only the variable name, and the key is in the keyring."""
+    """BB-331: setup records only the variable name, and the key is in the keyring."""
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.chdir(tmp_path)
 
@@ -84,7 +84,7 @@ def test_an_exported_key_wins_over_a_saved_one(monkeypatch, tmp_path: Path) -> N
 def test_a_saved_key_goes_only_to_its_own_provider(
     monkeypatch, tmp_path: Path, provider: dict[str, str]
 ) -> None:
-    """BB-257: older settings can still name the key of the provider used before."""
+    """BB-334: older settings can still name the key of the provider used before."""
     for name in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY", "OPENAI_BASE_URL"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.chdir(tmp_path)
@@ -116,7 +116,7 @@ def test_a_saved_key_named_for_a_custom_endpoint_is_used(monkeypatch, tmp_path: 
 
 
 def test_the_saved_anthropic_key_wins_over_an_old_reference(monkeypatch, tmp_path: Path) -> None:
-    """BB-254: a reference left from another provider must not replace the right key."""
+    """BB-331: a reference left from another provider must not replace the right key."""
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.chdir(tmp_path)
 

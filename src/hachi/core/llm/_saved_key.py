@@ -20,7 +20,7 @@ def read_saved_key(
 ) -> str | None:
     """Read a provider's key from the secret store, for that provider's own server only.
 
-    Settings can name the key of a provider used before (BB-257), so a name alone
+    Settings can name the key of a provider used before (BB-334), so a name alone
     doesn't show that a key belongs to this server. A key for any other address
     needs an explicit ``api_key_ref``.
 

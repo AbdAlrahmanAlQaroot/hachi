@@ -139,7 +139,7 @@ def _gateway_readiness_probe() -> tuple[bool, list[str], dict[str, str]]:
 def _wait_until_interrupted() -> None:
     """Keep the process alive until Ctrl+C.
 
-    On Windows, Ctrl+C interrupts ``time.sleep`` but not a wait on a lock or an event (BB-255).
+    On Windows, Ctrl+C interrupts ``time.sleep`` but not a wait on a lock or an event (BB-332).
     """
     while True:
         time.sleep(60.0)
@@ -539,5 +539,14 @@ def _build_gateway_control_plane(
         max_prompt_chars=max_prompt_chars,
     )
     if runtime is not None:
+        from hachi.gateway._session_ownership import OwnerAccess
+
+        cp.set_owner_access(
+            OwnerAccess(
+                writer=runtime.set_session_owner,
+                reader=runtime.get_session_owner,
+                bulk_reader=runtime.get_all_session_owners,
+            )
+        )
         _bind_runtime_wake_queue(cp)
     return cp
