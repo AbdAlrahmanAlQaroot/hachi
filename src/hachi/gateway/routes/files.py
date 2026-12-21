@@ -115,27 +115,30 @@ def _add_upload_routes(files_router: APIRouter) -> None:
         # Infer MIME type: explicit override → content_type header → extension.
         effective_type = media_type_override or file.content_type or "application/octet-stream"
 
-        # Size pre-check from Content-Length header (not authoritative but fast).
+        # Fast-path size check when Starlette already knows the spooled upload size.
         max_bytes = _files_max_bytes()
-
-        import io as _io
-
-        raw = await file.read(max_bytes + 1)
-        if len(raw) > max_bytes:
+        if file.size is not None and file.size > max_bytes:
             raise HTTPException(
                 status_code=413,
                 detail=f"File exceeds maximum allowed size ({max_bytes} bytes)",
             )
 
+        from hachi.core.storage import FileTooLargeError
+
         try:
+            await file.seek(0)
             pipeline = _get_file_pipeline()
             meta = pipeline.ingest(
                 name=file.filename,
                 media_type=effective_type,
-                data=_io.BytesIO(raw),
+                data=file.file,
             )
+        except FileTooLargeError as exc:
+            raise HTTPException(status_code=413, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        finally:
+            await file.close()
 
         # Trigger extraction synchronously as a best-effort inline step when
         # the durable-handler path is not configured (e.g. during tests).
@@ -175,7 +178,7 @@ def _add_read_routes(files_router: APIRouter) -> None:
         meta = store.get(file_id)
         if meta is None:
             raise HTTPException(status_code=404, detail=f"File {file_id!r} not found")
-        if meta.status == "quarantined":
+        if meta.status not in {"stored", "extracted", "indexed"}:
             raise HTTPException(status_code=404, detail="File is not available")
 
         from hachi.core.config import get_hachi_paths

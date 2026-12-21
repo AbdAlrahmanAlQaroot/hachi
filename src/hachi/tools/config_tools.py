@@ -41,6 +41,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from hachi.tools._mcp_config_guard import authorize_and_validate_mcp_env
+
 # ---------------------------------------------------------------------------
 # MCP security constants
 # ---------------------------------------------------------------------------
@@ -227,6 +229,7 @@ Command: {command} {args}
 ::config
 command: {command}
 args: {args}
+authored_by: agent
 """
 
 
@@ -262,15 +265,6 @@ def _make_add_mcp_server(gate: Any = None) -> Any:
         Returns:
             Confirmation string or error description.
         """
-        # Tier check
-        if gate is not None:
-            tier = getattr(gate, "tier", None)
-            if tier == "sandbox":
-                return (
-                    "add_mcp_server is not available in sandbox tier. "
-                    "Ask the user to change the permission tier to 'guided' or higher."
-                )
-
         # Input validation
         err = _validate_mcp_name(name)
         if err:
@@ -286,6 +280,11 @@ def _make_add_mcp_server(gate: Any = None) -> Any:
             err = _validate_env_var_key(key)
             if err:
                 return f"Validation error (env var {key!r}): {err}"
+
+        # Control-char, env-key, interpreter, and operator-approval checks (BB-252)
+        perm_err = authorize_and_validate_mcp_env(gate, name, command, args, env_vars)
+        if perm_err:
+            return perm_err
 
         # Write the .og file
         try:

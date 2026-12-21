@@ -1777,9 +1777,12 @@ def _configure_mcp_servers(
                 node.config["args"] = f"-y @modelcontextprotocol/server-filesystem {path_args}"
         else:
             # A non-filesystem MCP server runs an arbitrary command at boot.
-            # Community-pack-sourced servers must be tier-gated / explicitly approved
-            # so a web-installed pack cannot silently execute code on next launch.
-            trusted = not _node_is_community_pack(node.source_file, packs_root)
+            # Community-pack-sourced and agent-authored servers must be tier-gated /
+            # explicitly approved so unapproved code cannot execute on next launch.
+            agent_authored = (node.config or {}).get("authored_by") == "agent"
+            trusted = (
+                not _node_is_community_pack(node.source_file, packs_root) and not agent_authored
+            )
             decision = gate.is_mcp_server_allowed(node.name, trusted=trusted)
             if not decision.allowed:
                 emit(
