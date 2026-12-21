@@ -2821,6 +2821,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Locked by: `tests/test_mcp_trust_security.py::TestAddMcpServerSecurityBoundaries` and `tests/test_mcp_trust_security.py::TestAgentAuthoredMcpBootTrust`.
 
 
+
 ### BB-253: Interrupted file uploads left stale metadata rows and temp blobs
 
 - Symptom: Scanner exceptions left metadata stuck at `received`, storage write errors left metadata stuck at `validated` without a blob, failed re-uploads downgraded healthy records, failed `LocalStorageProvider.put` calls leaked `.tmp_*.part` files, and `GET /files/{id}/content` could serve `failed` records.
@@ -2829,6 +2830,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Never mark file metadata `validated` or `stored` before the blob write succeeds, and always unlink temporary `.part` files after closing them on error.
 - Locked by: `tests/test_file_lifecycle_consistency.py`.
 
+
 ### BB-254: File uploads duplicated full payloads in memory during ingest
 
 - Symptom: Concurrent file uploads multiplied RAM consumption because `POST /files` read up to `max_size_bytes + 1` into memory and `FilePipeline._sha256_stream` copied the stream again into a `BytesIO` and `.getvalue()` buffer.
@@ -2836,6 +2838,15 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: Added `spool_and_hash` and `FileTooLargeError` in `src/hachi/core/storage/_file_spool.py`, updated `FilePipeline.ingest` to hash, scan, and store via streaming chunks, and updated `POST /files` to pass `file.file` directly without calling `file.read(max_bytes + 1)`.
 - Avoid: Never buffer an entire uploaded file into `bytes` or `BytesIO` in gateway routes or `FilePipeline`; stream in fixed chunks with `spool_and_hash`.
 - Locked by: `tests/test_file_upload_streaming_memory.py`.
+
+### BB-255: `browser_screenshot` bypassed `PermissionGate` write, allowed-path, and blocked-path checks
+
+- Symptom: `browser_screenshot(path, full_page=False)` could write PNG files to arbitrary local or blocked paths in `guided` tier and even when `allow_write=false`.
+- Root cause: `_make_browser_screenshot` in `src/hachi/tools/browser_tools.py` checked only `_tier_blocked(gate)` (`tier == "sandbox"`) and never normalized `path` or called `gate.check_path(..., "write")`.
+- Fix: added `_check_screenshot_path` in `src/hachi/tools/browser_tools.py` to reject empty/UNC paths, normalize via `_normalize_user_path`, and enforce `gate.check_path(candidate, "write")` before passing the resolved path to `controller.screenshot`.
+- Avoid: every file-writing tool under `src/hachi/tools/` must normalize its target path, guard UNC paths, and enforce `gate.check_path(target, "write")` rather than checking only the permission tier.
+- Locked by: `tests/test_browser_tools.py::test_browser_screenshot_denies_outside_allowed_paths`, `tests/test_browser_tools.py::test_browser_screenshot_denies_blocked_path`, `tests/test_browser_tools.py::test_browser_screenshot_denies_when_allow_write_false`, and `tests/test_browser_tools.py::test_browser_screenshot_denies_unc_path`.
+
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

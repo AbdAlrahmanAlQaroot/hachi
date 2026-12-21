@@ -10,15 +10,18 @@ from __future__ import annotations
 
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from hachi.core.agent import ToolRegistry
 from hachi.core.devices import BrowserController, BrowserUnavailable
+from hachi.core.security import PermissionGate, generate_permissions_og
 from hachi.tools.browser_tools import (
     _make_browse_web,
     _make_browser_act,
+    _make_browser_screenshot,
     register_browser_tools,
 )
 
@@ -224,3 +227,110 @@ def test_register_browser_tools_registers_three_tools():
     register_browser_tools(registry, gate=_gate("guided"), controller=ctrl)
     names = {schema["name"] for schema in registry.get_schemas()}
     assert {"browse_web", "browser_act", "browser_screenshot"} <= names
+
+
+def _build_guided_gate(
+    tmp_path: Path,
+    allowed: Path,
+    blocked: Path,
+    *,
+    allow_write: bool = True,
+) -> PermissionGate:
+    content = generate_permissions_og("guided", custom_paths=[str(allowed)])
+    content = content.replace(
+        "allow_write=true", f"allow_write={'true' if allow_write else 'false'}"
+    )
+    if blocked:
+        lines = content.splitlines()
+        updated = [
+            f"blocked_paths={blocked}" if line.startswith("blocked_paths=") else line
+            for line in lines
+        ]
+        content = "\n".join(updated)
+    perms_file = tmp_path / "device-permissions.og"
+    perms_file.write_text(content, encoding="utf-8")
+    return PermissionGate(perms_file)
+
+
+def test_browser_screenshot_denies_outside_allowed_paths(tmp_path: Path) -> None:
+    allowed = tmp_path / "allowed"
+    allowed.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+
+    gate = _build_guided_gate(tmp_path, allowed, blocked)
+    ctrl = FakeController()
+    screenshot = _make_browser_screenshot(ctrl, gate)
+
+    out = screenshot(str(outside / "leak.png"), False)
+    assert out.startswith("Permission Denied:")
+    assert ctrl.calls == []
+
+
+def test_browser_screenshot_denies_blocked_path(tmp_path: Path) -> None:
+    allowed = tmp_path / "workspace"
+    allowed.mkdir()
+    blocked = allowed / "secret"
+    blocked.mkdir()
+
+    gate = _build_guided_gate(tmp_path, allowed, blocked)
+    ctrl = FakeController()
+    screenshot = _make_browser_screenshot(ctrl, gate)
+
+    out = screenshot(str(blocked / "authorized_keys.png"), False)
+    assert out.startswith("Permission Denied:")
+    assert ctrl.calls == []
+
+
+def test_browser_screenshot_denies_when_allow_write_false(tmp_path: Path) -> None:
+    allowed = tmp_path / "allowed"
+    allowed.mkdir()
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+
+    gate = _build_guided_gate(tmp_path, allowed, blocked, allow_write=False)
+    ctrl = FakeController()
+    screenshot = _make_browser_screenshot(ctrl, gate)
+
+    out = screenshot(str(allowed / "shot.png"), False)
+    assert out.startswith("Permission Denied:")
+    assert ctrl.calls == []
+
+
+def test_browser_screenshot_denies_unc_path(tmp_path: Path) -> None:
+    allowed = tmp_path / "allowed"
+    allowed.mkdir()
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+
+    gate = _build_guided_gate(tmp_path, allowed, blocked)
+    ctrl = FakeController()
+    screenshot = _make_browser_screenshot(ctrl, gate)
+
+    for unc in (r"\\evil-server\share\shot.png", "//evil-server/share/shot.png"):
+        out = screenshot(unc, False)
+        assert out.startswith("Permission Denied:")
+    assert ctrl.calls == []
+
+
+def test_browser_screenshot_normalizes_and_allows_permitted_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_home = tmp_path / "home"
+    desktop = fake_home / "Desktop"
+    desktop.mkdir(parents=True)
+    blocked = tmp_path / "blocked"
+    blocked.mkdir()
+    monkeypatch.setenv("HOME", str(fake_home))
+    monkeypatch.setattr(Path, "home", classmethod(lambda _cls: fake_home))
+
+    gate = _build_guided_gate(tmp_path, desktop, blocked)
+    ctrl = FakeController()
+    screenshot = _make_browser_screenshot(ctrl, gate)
+
+    out = screenshot("Desktop/shot.png", True)
+    expected = str(desktop.resolve() / "shot.png")
+    assert out == f"Saved screenshot to {expected}"
+    assert ctrl.calls == [("screenshot", expected)]
