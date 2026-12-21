@@ -175,7 +175,7 @@ def _add_read_routes(files_router: APIRouter) -> None:
         meta = store.get(file_id)
         if meta is None:
             raise HTTPException(status_code=404, detail=f"File {file_id!r} not found")
-        if meta.status == "quarantined":
+        if meta.status not in {"stored", "extracted", "indexed"}:
             raise HTTPException(status_code=404, detail="File is not available")
 
         from hachi.core.config import get_hachi_paths
