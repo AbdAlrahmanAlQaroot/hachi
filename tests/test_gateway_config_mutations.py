@@ -177,6 +177,36 @@ def test_update_provider_preserves_env_name_api_key_ref(monkeypatch) -> None:
     assert store.saved == {}
 
 
+@pytest.mark.parametrize(
+    ("change", "key_name", "address"),
+    [
+        ({"kind": "ollama", "model": "llama3.1"}, None, None),
+        ({"kind": "groq", "model": "m"}, "GROQ_API_KEY", None),
+        ({"base_url": "http://127.0.0.1:1/v1"}, None, "http://127.0.0.1:1/v1"),
+        ({"model": "gpt-4o", "base_url": None, "api_key_ref": None}, "OPENAI_API_KEY", None),
+    ],
+)
+def test_update_provider_keeps_a_key_only_for_its_own_server(
+    monkeypatch, change: dict[str, str | None], key_name: str | None, address: str | None
+) -> None:
+    """BB-335: the old provider's key must not go to the new one's server."""
+    cfg = _FakeConfig()
+    cfg.provider.kind = "openai-compatible"
+    cfg.provider.model = "gpt-4.1-mini"
+    cfg.provider.api_key_env = "OPENAI_API_KEY"
+    cfg.provider.api_key_ref = "OPENAI_API_KEY"
+    monkeypatch.setattr("hachi.cli.gateway_runtime._config.load_effective_config", lambda: cfg)
+    monkeypatch.setattr(
+        "hachi.cli.gateway_runtime._config.write_global_config", lambda _config: None
+    )
+
+    saved = _InProcessGatewayRuntime().update_provider({"provider": change})["provider"]
+
+    assert (saved["api_key_env"], saved["base_url"]) == (key_name, address)
+    kept = "kind" not in change and address is None
+    assert saved["api_key_ref"] == ("OPENAI_API_KEY" if kept else None)
+
+
 def test_looks_like_env_var_name() -> None:
     assert looks_like_env_var_name("ANTHROPIC_API_KEY")
     assert looks_like_env_var_name("OPENAI_API_KEY")
