@@ -28,6 +28,7 @@ Until 1.0, a minor version can include breaking changes.
 - A key that setup saved in the system keyring works after you close the terminal you ran setup in.
 - Ctrl+C stops `hachi serve` and `hachi gateway` at once on Windows, instead of after up to a minute.
 - Switching provider in setup no longer keeps the old provider's key name and server address, which could send its key to the new server.
+- Changing a provider's address in the web settings asks for its key again instead of sending the saved key to the new server.
 - Setup prompts no longer end with an empty `()`.
 
 ## 0.2.3 - 2026-12-17
