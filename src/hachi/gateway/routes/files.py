@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile, params
+from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile, params
 from fastapi.responses import FileResponse
 
 
@@ -80,26 +80,33 @@ def _trigger_extraction_inline(file_id: str, name: str, media_type: str) -> None
         pass  # Non-fatal; file stays at 'stored' until a job worker picks it up.
 
 
-def build_files_router(protected_dependencies: Sequence[params.Depends]) -> APIRouter:
+def build_files_router(
+    _require_auth: Callable[[Request], str | None],
+    protected_dependencies: Sequence[params.Depends],
+) -> APIRouter:
     """Build the files router from what create_gateway_app passes in."""
     # ------------------------------------------------------------------
     # File and attachment routes
     # POST   /files              multipart upload; returns FileMeta JSON
-    # GET    /files              list all file metadata records
+    # GET    /files              list caller-accessible file metadata records
     # GET    /files/{id}         get FileMeta for a single file
     # GET    /files/{id}/content stream raw bytes (FileResponse)
     # ------------------------------------------------------------------
     files_router = APIRouter(prefix="/files", tags=["files"], dependencies=protected_dependencies)
-    _add_upload_routes(files_router)
-    _add_read_routes(files_router)
+    _add_upload_routes(files_router, _require_auth)
+    _add_read_routes(files_router, _require_auth)
     return files_router
 
 
-def _add_upload_routes(files_router: APIRouter) -> None:
+def _add_upload_routes(
+    files_router: APIRouter,
+    _require_auth: Callable[[Request], str | None],
+) -> None:
     """Add the route that uploads a file."""
 
     @files_router.post("", summary="Upload a file attachment")
     async def upload_file(
+        request: Request,
         file: UploadFile = File(...),  # noqa: B008
         media_type_override: str | None = Query(default=None, alias="media_type"),
     ) -> Any:
@@ -112,6 +119,7 @@ def _add_upload_routes(files_router: APIRouter) -> None:
         if file.filename is None:
             raise HTTPException(status_code=400, detail="Filename is required")
 
+        caller_hash = _require_auth(request)
         # Infer MIME type: explicit override → content_type header → extension.
         effective_type = media_type_override or file.content_type or "application/octet-stream"
 
@@ -133,6 +141,7 @@ def _add_upload_routes(files_router: APIRouter) -> None:
                 name=file.filename,
                 media_type=effective_type,
                 data=_io.BytesIO(raw),
+                owner_token_hash=caller_hash,
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -145,36 +154,52 @@ def _add_upload_routes(files_router: APIRouter) -> None:
         return meta.model_dump()
 
 
-def _add_read_routes(files_router: APIRouter) -> None:
+def _add_read_routes(
+    files_router: APIRouter,
+    _require_auth: Callable[[Request], str | None],
+) -> None:
     """Add the routes that list files and read one's metadata or content."""
 
     @files_router.get("", summary="List all file attachments")
-    async def list_files() -> Any:
-        """Return all stored file metadata records, newest first."""
+    async def list_files(request: Request) -> Any:
+        """Return stored file metadata records accessible to the caller, newest first."""
+        caller_hash = _require_auth(request)
         store = _get_file_meta_store()
-        return [m.model_dump() for m in store.list_all()]
+        return [m.model_dump() for m in store.list_all(owner_token_hash=caller_hash)]
 
     @files_router.get("/{file_id}", summary="Get file metadata")
-    async def get_file_meta(file_id: str) -> Any:
+    async def get_file_meta(file_id: str, request: Request) -> Any:
         """Return the :class:`FileMeta` record for a single *file_id*."""
         _reject_path_traversal(file_id)
+        caller_hash = _require_auth(request)
         store = _get_file_meta_store()
         meta = store.get(file_id)
         if meta is None:
             raise HTTPException(status_code=404, detail=f"File {file_id!r} not found")
+        if not store.is_accessible(file_id, caller_hash):
+            raise HTTPException(
+                status_code=403,
+                detail="access denied: file is owned by another caller",
+            )
         return meta.model_dump()
 
     @files_router.get("/{file_id}/content", summary="Stream raw file content")
-    async def get_file_content(file_id: str) -> Any:
+    async def get_file_content(file_id: str, request: Request) -> Any:
         """Stream the raw bytes of the stored blob for *file_id*.
 
         Quarantined files are NOT served (404).
         """
         _reject_path_traversal(file_id)
+        caller_hash = _require_auth(request)
         store = _get_file_meta_store()
         meta = store.get(file_id)
         if meta is None:
             raise HTTPException(status_code=404, detail=f"File {file_id!r} not found")
+        if not store.is_accessible(file_id, caller_hash):
+            raise HTTPException(
+                status_code=403,
+                detail="access denied: file is owned by another caller",
+            )
         if meta.status == "quarantined":
             raise HTTPException(status_code=404, detail="File is not available")
 

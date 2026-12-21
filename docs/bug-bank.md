@@ -2811,6 +2811,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+### BB-252: Uploaded files lacked per-caller ownership isolation
+
+- Symptom: Any authenticated caller could list, inspect, download, or attach files uploaded by another caller through `/files` or `POST /sessions/{id}/messages`.
+- Root cause: `FileMetaStore` did not record caller ownership and `build_files_router` did not receive `_require_auth` or filter by caller hash.
+- Fix: Added a `file_owners` ownership table in `src/hachi/core/storage/_file_ownership.py`, wired atomic ownership recording and filtering through `FileMetaStore` and `FilePipeline`, enforced caller checks on `/files` routes, and gated `attachment_ids` lookup in `_build_augmented_prompt`.
+- Avoid: Every attachment storage and retrieval path must enforce C1 caller ownership while preserving multi-uploader access for content-addressed SHA-256 duplicates.
+- Locked by: `tests/test_file_ownership_isolation.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

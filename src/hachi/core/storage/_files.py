@@ -29,6 +29,7 @@ from typing import IO, Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from hachi.core.events import FILE_UPLOADED, RuntimeEvent, now_iso
+from hachi.core.storage import _file_ownership
 from hachi.core.storage._migrations import apply_migrations
 
 logger = logging.getLogger(__name__)
@@ -404,6 +405,7 @@ class FileMetaStore:
         conn = self._connect()
         try:
             conn.execute(_FILES_SCHEMA)
+            _file_ownership.ensure_owner_table(conn)
             conn.commit()
             # Run additive migrations (idempotent at every boot).
             apply_migrations(conn, "files", _FILES_MIGRATIONS)
@@ -418,8 +420,8 @@ class FileMetaStore:
         conn.execute("PRAGMA busy_timeout=5000")
         return conn
 
-    def save(self, meta: FileMeta) -> None:
-        """Insert or replace *meta* in the ``files`` table."""
+    def save(self, meta: FileMeta, *, owner_token_hash: str | None = None) -> None:
+        """Insert or replace *meta* in the ``files`` table and optionally record its owner."""
         with contextlib.closing(self._connect()) as conn, conn:
             conn.execute(
                 """
@@ -437,20 +439,24 @@ class FileMetaStore:
                     meta.extracted_text_ref,
                 ),
             )
+            _file_ownership.record_file_owner(conn, meta.file_id, owner_token_hash)
+
+    def is_accessible(self, file_id: str, caller_hash: str | None) -> bool:
+        """Return True when *caller_hash* may access *file_id*."""
+        return _file_ownership.is_file_accessible(self._connect(), file_id, caller_hash)
 
     def get(self, file_id: str) -> FileMeta | None:
         """Return the :class:`FileMeta` for *file_id*, or ``None``."""
         with contextlib.closing(self._connect()) as conn, conn:
             row = conn.execute("SELECT * FROM files WHERE file_id = ?", (file_id,)).fetchone()
-        if row is None:
-            return None
-        return FileMeta(**dict(row))
+        return None if row is None else FileMeta(**dict(row))
 
-    def list_all(self) -> list[FileMeta]:
-        """Return all file records, newest first."""
+    def list_all(self, *, owner_token_hash: str | None = None) -> list[FileMeta]:
+        """Return stored file records visible to *owner_token_hash*, newest first."""
         with contextlib.closing(self._connect()) as conn, conn:
             rows = conn.execute("SELECT * FROM files ORDER BY created_at DESC").fetchall()
-        return [FileMeta(**dict(r)) for r in rows]
+            visible = _file_ownership.filter_accessible_rows(conn, rows, owner_token_hash)
+        return [FileMeta(**dict(r)) for r in visible]
 
     def update_status(
         self,
@@ -541,7 +547,14 @@ class FilePipeline:
     # Public
     # ------------------------------------------------------------------
 
-    def ingest(self, name: str, media_type: str, data: IO[bytes]) -> FileMeta:
+    def ingest(
+        self,
+        name: str,
+        media_type: str,
+        data: IO[bytes],
+        *,
+        owner_token_hash: str | None = None,
+    ) -> FileMeta:
         """Ingest a file through the pipeline and return its :class:`FileMeta`.
 
         Status transitions: received → validated → stored (inline).
@@ -552,6 +565,8 @@ class FilePipeline:
             name:       Original filename.
             media_type: MIME type string (e.g. ``'text/plain'``).
             data:       Binary stream.  Need not be seekable; consumed once.
+            owner_token_hash: Optional sha256 digest of the uploading caller's
+                        bearer token for per-caller access isolation (BB-252).
 
         Returns:
             The persisted :class:`FileMeta` at ``stored`` status.
@@ -571,7 +586,7 @@ class FilePipeline:
         # 2. Hash + size check (streams once; size cap enforced in _sha256_stream).
         file_id, size, raw = self._sha256_stream(data)
 
-        # 3. Build preliminary metadata at 'received'.
+        # 3. Build preliminary metadata at 'received' and record ownership atomically.
         meta = FileMeta(
             file_id=file_id,
             name=name,
@@ -579,14 +594,13 @@ class FilePipeline:
             size=size,
             status="received",
         )
-        self._meta.save(meta)
+        self._meta.save(meta, owner_token_hash=owner_token_hash)
 
         # 4. Virus / malware scan.
-        scan_stream = io.BytesIO(raw)
-        result = self._scanner.scan(file_id, scan_stream)
+        result = self._scanner.scan(file_id, io.BytesIO(raw))
         if not result.safe:
             meta = meta.model_copy(update={"status": "quarantined"})
-            self._meta.save(meta)
+            self._meta.save(meta, owner_token_hash=owner_token_hash)
             logger.warning(
                 "FilePipeline: quarantined %r: threat=%r scanner=%r",
                 file_id,
@@ -597,8 +611,7 @@ class FilePipeline:
 
         # 5. Store bytes atomically.
         self._meta.update_status(file_id, "validated")
-        store_stream = io.BytesIO(raw)
-        self._storage.put(file_id, store_stream)
+        self._storage.put(file_id, io.BytesIO(raw))
         meta = meta.model_copy(update={"status": "stored"})
         self._meta.update_status(file_id, "stored")
 

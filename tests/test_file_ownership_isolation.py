@@ -1,0 +1,220 @@
+"""Regression tests for per-caller file ownership isolation (BB-252)."""
+
+from __future__ import annotations
+
+import hashlib
+import io
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from hachi.core.storage import FileMeta, FileMetaStore, FilePipeline, LocalStorageProvider
+from hachi.gateway.control_plane import GatewayControlPlane
+from hachi.gateway.fastapi_app import create_gateway_app
+
+_TOKEN_A = "token-file-owner-alpha"
+_HASH_A = hashlib.sha256(_TOKEN_A.encode()).hexdigest()
+_TOKEN_B = "token-file-owner-beta"
+_HASH_B = hashlib.sha256(_TOKEN_B.encode()).hexdigest()
+_HASH_C = hashlib.sha256(b"token-file-owner-gamma").hexdigest()
+
+
+def _fake_paths(tmp_path: Path) -> SimpleNamespace:
+    blobs_dir = tmp_path / "blobs"
+    blobs_dir.mkdir(parents=True, exist_ok=True)
+    return SimpleNamespace(files_db=tmp_path / "files.db", blobs_dir=blobs_dir)
+
+
+def _make_pipeline(tmp_path: Path) -> tuple[FileMetaStore, FilePipeline]:
+    paths = _fake_paths(tmp_path)
+    store = FileMetaStore(paths.files_db)
+    storage = LocalStorageProvider(paths.blobs_dir)
+    pipeline = FilePipeline(meta_store=store, storage=storage)
+    return store, pipeline
+
+
+class TestFileOwnershipStore:
+    """FileMetaStore and FilePipeline enforce per-caller ownership with dedup safety."""
+
+    def test_owned_file_is_isolated_from_other_callers(self, tmp_path: Path) -> None:
+        store, pipeline = _make_pipeline(tmp_path)
+        meta = pipeline.ingest(
+            name="secret.txt",
+            media_type="text/plain",
+            data=io.BytesIO(b"top secret"),
+            owner_token_hash=_HASH_A,
+        )
+
+        assert store.is_accessible(meta.file_id, _HASH_A) is True
+        assert store.is_accessible(meta.file_id, _HASH_B) is False
+        assert store.is_accessible(meta.file_id, None) is True
+
+        assert [m.file_id for m in store.list_all(owner_token_hash=_HASH_A)] == [meta.file_id]
+        assert store.list_all(owner_token_hash=_HASH_B) == []
+
+    def test_duplicate_content_upload_grants_both_uploaders_without_evicting_first(
+        self, tmp_path: Path
+    ) -> None:
+        store, pipeline = _make_pipeline(tmp_path)
+        payload = b"shared identical bytes"
+
+        meta_a = pipeline.ingest(
+            name="a.txt",
+            media_type="text/plain",
+            data=io.BytesIO(payload),
+            owner_token_hash=_HASH_A,
+        )
+        meta_b = pipeline.ingest(
+            name="b.txt",
+            media_type="text/plain",
+            data=io.BytesIO(payload),
+            owner_token_hash=_HASH_B,
+        )
+
+        assert meta_a.file_id == meta_b.file_id
+        assert store.is_accessible(meta_a.file_id, _HASH_A) is True
+        assert store.is_accessible(meta_a.file_id, _HASH_B) is True
+        assert store.is_accessible(meta_a.file_id, _HASH_C) is False
+
+    def test_legacy_ownerless_file_remains_accessible_for_backward_compat(
+        self, tmp_path: Path
+    ) -> None:
+        store, _ = _make_pipeline(tmp_path)
+        legacy = FileMeta(
+            file_id="f" * 64,
+            name="legacy.txt",
+            media_type="text/plain",
+            size=5,
+            status="stored",
+        )
+        store.save(legacy)
+
+        assert store.is_accessible(legacy.file_id, _HASH_A) is True
+        assert store.is_accessible(legacy.file_id, _HASH_B) is True
+        assert [m.file_id for m in store.list_all(owner_token_hash=_HASH_A)] == [legacy.file_id]
+
+
+class TestFilesRoutesOwnership:
+    """/files routes stamp ownership on upload and gate list, metadata, and content."""
+
+    def test_upload_stamps_owner_and_blocks_other_caller_from_list_meta_and_content(
+        self, tmp_path: Path
+    ) -> None:
+        paths = _fake_paths(tmp_path)
+        cp = GatewayControlPlane()
+        app_a = create_gateway_app(cp, auth_token=_TOKEN_A)
+        app_b = create_gateway_app(cp, auth_token=_TOKEN_B)
+
+        with patch("hachi.core.config._paths.get_hachi_paths", return_value=paths):
+            with TestClient(app_a) as client_a:
+                upload = client_a.post(
+                    "/files",
+                    files={"file": ("private.txt", b"caller-a-secret", "text/plain")},
+                    headers={"Authorization": f"Bearer {_TOKEN_A}"},
+                )
+                assert upload.status_code == 200
+                body = upload.json()
+                file_id = body["file_id"]
+                assert "owner_token_hash" not in body
+
+                assert [
+                    f["file_id"]
+                    for f in client_a.get(
+                        "/files", headers={"Authorization": f"Bearer {_TOKEN_A}"}
+                    ).json()
+                ] == [file_id]
+                assert (
+                    client_a.get(
+                        f"/files/{file_id}", headers={"Authorization": f"Bearer {_TOKEN_A}"}
+                    ).status_code
+                    == 200
+                )
+                content_a = client_a.get(
+                    f"/files/{file_id}/content",
+                    headers={"Authorization": f"Bearer {_TOKEN_A}"},
+                )
+                assert content_a.status_code == 200
+                assert content_a.content == b"caller-a-secret"
+
+            with TestClient(app_b) as client_b:
+                list_b = client_b.get("/files", headers={"Authorization": f"Bearer {_TOKEN_B}"})
+                assert list_b.status_code == 200
+                assert list_b.json() == []
+
+                meta_b = client_b.get(
+                    f"/files/{file_id}",
+                    headers={"Authorization": f"Bearer {_TOKEN_B}"},
+                )
+                assert meta_b.status_code == 403
+
+                content_b = client_b.get(
+                    f"/files/{file_id}/content",
+                    headers={"Authorization": f"Bearer {_TOKEN_B}"},
+                )
+                assert content_b.status_code == 403
+
+    def test_session_message_attachment_ids_skip_files_owned_by_another_caller(
+        self, tmp_path: Path
+    ) -> None:
+        paths = _fake_paths(tmp_path)
+        store = FileMetaStore(paths.files_db)
+        storage = LocalStorageProvider(paths.blobs_dir)
+        pipeline = FilePipeline(meta_store=store, storage=storage)
+        meta = pipeline.ingest(
+            name="confidential.txt",
+            media_type="text/plain",
+            data=io.BytesIO(b"secret body"),
+            owner_token_hash=_HASH_A,
+        )
+        sidecar = f"{meta.file_id}.txt"
+        storage.put(sidecar, io.BytesIO(b"secret extracted text"))
+        store.update_status(meta.file_id, "extracted", extracted_text_ref=sidecar)
+
+        seen_prompts: list[str] = []
+        cp = GatewayControlPlane(
+            on_chat=lambda _sid, prompt: (seen_prompts.append(prompt), f"echo:{prompt}")[1],
+        )
+        app_b = create_gateway_app(cp, auth_token=_TOKEN_B)
+
+        with patch("hachi.core.config._paths.get_hachi_paths", return_value=paths):
+            with TestClient(app_b) as client_b:
+                created = client_b.post(
+                    "/sessions",
+                    json={"client_id": "client-b", "surface": "test", "protocol_version": "1.0"},
+                    headers={"Authorization": f"Bearer {_TOKEN_B}"},
+                )
+                assert created.status_code == 200
+                sid = created.json()["session_id"]
+
+                msg = client_b.post(
+                    f"/sessions/{sid}/messages",
+                    json={"prompt": "summarize attachment", "attachment_ids": [meta.file_id]},
+                    headers={"Authorization": f"Bearer {_TOKEN_B}"},
+                )
+                assert msg.status_code == 200
+
+        assert seen_prompts == ["summarize attachment"]
+
+    def test_no_auth_mode_allows_reading_all_files(self, tmp_path: Path) -> None:
+        paths = _fake_paths(tmp_path)
+        store = FileMetaStore(paths.files_db)
+        storage = LocalStorageProvider(paths.blobs_dir)
+        pipeline = FilePipeline(meta_store=store, storage=storage)
+        meta = pipeline.ingest(
+            name="owned.txt",
+            media_type="text/plain",
+            data=io.BytesIO(b"owned bytes"),
+            owner_token_hash=_HASH_A,
+        )
+
+        cp = GatewayControlPlane()
+        app = create_gateway_app(cp, allow_unauthenticated=True)
+        with (
+            patch("hachi.core.config._paths.get_hachi_paths", return_value=paths),
+            TestClient(app) as client,
+        ):
+            assert [f["file_id"] for f in client.get("/files").json()] == [meta.file_id]
+            assert client.get(f"/files/{meta.file_id}").status_code == 200
+            assert client.get(f"/files/{meta.file_id}/content").content == b"owned bytes"

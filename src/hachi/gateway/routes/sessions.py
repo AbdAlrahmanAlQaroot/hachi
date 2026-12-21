@@ -29,8 +29,13 @@ from hachi.gateway.slash_commands import handle_slash_command
 _log = logging.getLogger(__name__)
 
 
-def _build_augmented_prompt(prompt: str, attachment_ids: list[str]) -> str:
-    """Append file-attachment context blocks to *prompt* (graceful: errors skipped)."""
+def _build_augmented_prompt(
+    prompt: str,
+    attachment_ids: list[str],
+    *,
+    caller_hash: str | None = None,
+) -> str:
+    """Append caller-accessible file-attachment context blocks to *prompt*."""
     if not attachment_ids:
         return prompt
     try:
@@ -45,7 +50,7 @@ def _build_augmented_prompt(prompt: str, attachment_ids: list[str]) -> str:
         for file_id in attachment_ids[:5]:  # cap at 5 attachments per turn
             try:
                 meta = meta_store.get(file_id)
-                if meta is None:
+                if meta is None or not meta_store.is_accessible(file_id, caller_hash):
                     continue
                 # Attachment blocks below are injected into the model's context.
                 # prose: off
@@ -162,7 +167,8 @@ def _add_message_routes(
         response_model_exclude_none=True,
     )
     def post_message(session_id: str, payload: SessionMessageRequest, request: Request) -> Any:
-        _check_session_ownership(session_id, _require_auth(request))
+        caller_hash = _require_auth(request)
+        _check_session_ownership(session_id, caller_hash)
         # Ingress idempotency: a duplicate POST (client retry, reconnect, or
         # double-click) carrying the same key replays the prior turn's
         # response instead of re-running the whole turn (no double spend, no duplicate
@@ -177,7 +183,11 @@ def _add_message_routes(
         slash_result = handle_slash_command(control_plane, payload.prompt)
         if slash_result is not None:
             return slash_result
-        augmented = _build_augmented_prompt(payload.prompt, payload.attachment_ids)
+        augmented = _build_augmented_prompt(
+            payload.prompt,
+            payload.attachment_ids,
+            caller_hash=caller_hash,
+        )
         result = control_plane.send_message(session_id=session_id, prompt=augmented)
         # Persist only on success (send_message raises on failure → left retryable).
         if store is not None:
