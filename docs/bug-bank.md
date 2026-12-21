@@ -2847,6 +2847,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: every file-writing tool under `src/hachi/tools/` must normalize its target path, guard UNC paths, and enforce `gate.check_path(target, "write")` rather than checking only the permission tier.
 - Locked by: `tests/test_browser_tools.py::test_browser_screenshot_denies_outside_allowed_paths`, `tests/test_browser_tools.py::test_browser_screenshot_denies_blocked_path`, `tests/test_browser_tools.py::test_browser_screenshot_denies_when_allow_write_false`, and `tests/test_browser_tools.py::test_browser_screenshot_denies_unc_path`.
 
+### BB-256: `WhatsAppWebhookServer` accepted unsigned POST webhooks and failed open on empty allowlists or verify tokens
+
+- Symptom: Any unauthenticated caller could forge a Meta JSON or Twilio form `POST` with an allowlisted phone number and dispatch agent turns without `X-Hub-Signature-256` or `X-Twilio-Signature`, `do_GET` approved any `hub.verify_token` when `verify_token` was empty, empty `allowed_senders` admitted all callers, and unbounded `Content-Length` values crashed on non-integer headers or risked memory exhaustion.
+- Root cause: `WhatsAppWebhookServer` had no webhook signature verification or body ceiling, `do_GET` treated an empty `verify_token` as wildcard acceptance, and `do_POST` only enforced `allowed_senders` when non-empty.
+- Fix: Added `verify_meta_signature` (`X-Hub-Signature-256`) and `verify_twilio_signature` (`X-Twilio-Signature`) to `src/hachi/channels/whatsapp.py` with fail-closed defaults (`allow_unsigned=False`, `allow_all_when_no_allowlist=False`), constant-time `verify_token` comparison that rejects empty tokens, bounded/validated `Content-Length` reading, and CLI wiring in `src/hachi/cli/commands/channel.py`.
+- Avoid: Always verify webhook signatures and non-empty verification tokens before parsing payloads, and fail closed when `allowed_senders` is empty unless explicitly opted in.
+- Locked by: `tests/test_whatsapp_webhook_security.py::test_unsigned_meta_post_rejected_with_and_without_secret`, `tests/test_whatsapp_webhook_security.py::test_twilio_signature_enforced_when_form_encoded`, and `tests/test_whatsapp_webhook_security.py::test_get_challenge_rejects_empty_verify_token`.
+
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
