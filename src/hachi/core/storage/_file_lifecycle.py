@@ -1,4 +1,4 @@
-"""Recoverable metadata and blob lifecycle transitions for ``FilePipeline`` (BB-252).
+"""Recoverable metadata and blob lifecycle transitions for ``FilePipeline`` (BB-253).
 
 Ensures that scan, storage, or metadata commit failures never leave stale
 ``received`` or ``validated`` rows without blobs, never leak orphaned blobs on
@@ -67,7 +67,7 @@ def commit_ingested_file(
     scanner: VirusScanHook,
     candidate: IngestCandidate,
 ) -> FileMeta:
-    """Scan, store, and commit file metadata with failure rollback (BB-252)."""
+    """Scan, store, and commit file metadata with failure rollback (BB-253)."""
     from hachi.core.storage._files import FileMeta
 
     prior = meta_store.get(candidate.file_id)

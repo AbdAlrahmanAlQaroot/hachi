@@ -1,4 +1,4 @@
-"""Regression tests for recoverable file metadata and blob lifecycle consistency (BB-252)."""
+"""Regression tests for recoverable file metadata and blob lifecycle consistency (BB-253)."""
 
 from __future__ import annotations
 

@@ -2811,7 +2811,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
-### BB-252: Interrupted file uploads left stale metadata rows and temp blobs
+### BB-253: Interrupted file uploads left stale metadata rows and temp blobs
 
 - Symptom: Scanner exceptions left metadata stuck at `received`, storage write errors left metadata stuck at `validated` without a blob, failed re-uploads downgraded healthy records, failed `LocalStorageProvider.put` calls leaked `.tmp_*.part` files, and `GET /files/{id}/content` could serve `failed` records.
 - Root cause: `FilePipeline.ingest` persisted `received` and `validated` rows before scan and storage succeeded, and `LocalStorageProvider.put` only unlinked temp files on size errors.
