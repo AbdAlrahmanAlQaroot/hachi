@@ -2853,7 +2853,6 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: every file-writing tool under `src/hachi/tools/` must normalize its target path, guard UNC paths, and enforce `gate.check_path(target, "write")` rather than checking only the permission tier.
 - Locked by: `tests/test_browser_tools.py::test_browser_screenshot_denies_outside_allowed_paths`, `tests/test_browser_tools.py::test_browser_screenshot_denies_blocked_path`, `tests/test_browser_tools.py::test_browser_screenshot_denies_when_allow_write_false`, and `tests/test_browser_tools.py::test_browser_screenshot_denies_unc_path`.
 
-
 ### BB-256: Persisted session ownership was never written to or read from SQLite
 
 - Symptom: gateway restarts and live queries keyed by `AgentSession._session_id` returned `None` from `GatewayControlPlane.get_session_owner`, letting another authenticated caller access persisted sessions, runs, and interactions.
@@ -2868,6 +2867,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: `_infer_provider` looked for vendor names inside the model id before it considered the configured provider.
 - Avoid: On a gateway provider, treat the vendor in a `vendor/model` id as part of the model's name.
 - Locked by: `tests/test_routing_router.py::TestSyntheticDescriptorProviderInference::test_vendor_prefixed_id_stays_on_the_configured_gateway`.
+
+### BB-258: Unvalidated ogpack pack_id and checksum filenames allowed path traversal
+
+- Symptom: Installing or removing an `.ogpack` package with a traversal or absolute `id` could write `.og` and manifest files outside `skills_dir/packs` or delete external directories, and `[sha256s]` entries could hash files outside the pack directory.
+- Root cause: `parse_pack_toml`, `_pack_install_path`, and `verify_pack_checksums` in `src/hachi/core/skills/_og_pack.py` joined `pack_id` and `filename` directly onto parent paths without slug validation or `.resolve().is_relative_to()` containment checks.
+- Fix: Validate `pack_id` as a single safe slug (`_validate_pack_id`), enforce parent containment in `_pack_install_path` and `install_ogpack_from_dir`, verify `[sha256s]` entries resolve inside the pack directory in `_resolve_pack_member`, and handle `ValueError` in `ogpack_remove`.
+- Avoid: Validate every `.ogpack` identifier and manifest file path inside `_og_pack.py` before joining or removing directories.
+- Locked by: `tests/test_ogpack_security.py::test_install_ogpack_from_archive_blocks_pack_id_traversal`.
 
 
 <!--
