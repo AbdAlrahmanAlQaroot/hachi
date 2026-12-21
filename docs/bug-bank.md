@@ -2811,6 +2811,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+### BB-252: File uploads duplicated full payloads in memory during ingest
+
+- Symptom: Concurrent file uploads multiplied RAM consumption because `POST /files` read up to `max_size_bytes + 1` into memory and `FilePipeline._sha256_stream` copied the stream again into a `BytesIO` and `.getvalue()` buffer.
+- Root cause: Upload ingestion materialized full `bytes` buffers twice instead of streaming chunks through a seekable or bounded spooled file.
+- Fix: Added `spool_and_hash` and `FileTooLargeError` in `src/hachi/core/storage/_file_spool.py`, updated `FilePipeline.ingest` to hash, scan, and store via streaming chunks, and updated `POST /files` to pass `file.file` directly without calling `file.read(max_bytes + 1)`.
+- Avoid: Never buffer an entire uploaded file into `bytes` or `BytesIO` in gateway routes or `FilePipeline`; stream in fixed chunks with `spool_and_hash`.
+- Locked by: `tests/test_file_upload_streaming_memory.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

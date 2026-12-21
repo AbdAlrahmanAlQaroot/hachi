@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     )
     from hachi.core.storage._checkpoints import CheckpointManager
     from hachi.core.storage._file_lock import file_lock
+    from hachi.core.storage._file_spool import FileTooLargeError
     from hachi.core.storage._files import (
         ContentExtractor,
         FileMeta,
@@ -44,6 +45,7 @@ _EXPORTS = {
     "quarantine_corrupt_file": "_atomic_io",
     "CheckpointManager": "_checkpoints",
     "file_lock": "_file_lock",
+    "FileTooLargeError": "_file_spool",
     "ContentExtractor": "_files",
     "FileMeta": "_files",
     "FileMetaStore": "_files",
@@ -65,6 +67,7 @@ __all__ = [
     "FileMeta",
     "FileMetaStore",
     "FilePipeline",
+    "FileTooLargeError",
     "LocalStorageProvider",
     "NoOpScanner",
     "ScanResult",
