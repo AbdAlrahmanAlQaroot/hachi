@@ -2811,6 +2811,24 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+
+### BB-252: `add_mcp_server` allowed `guided`-tier interpreter execution and trusted boot without approval
+
+- Symptom: an agent in `guided` tier could register `python`, `python3`, `node`, wrapper-nested interpreters, or newline-injected `.og` blocks via `add_mcp_server`, and `_configure_mcp_servers` booted `skills_dir / mcp-*.og` with `trusted=True`.
+- Root cause: `add_mcp_server` blocked only `tier == "sandbox"`, did not reject control characters or validate env-var keys, bypassed `PermissionGate` command/action approval checks, and omitted provenance marking, while `_configure_mcp_servers` treated every `.og` node outside `<skills_dir>/packs/` as trusted.
+- Fix: added `src/hachi/tools/_mcp_config_guard.py` to enforce control-character and env-key validation, non-`unrestricted` interpreter/nested-interpreter blocks, and `require_action` gating in `add_mcp_server`; stamped `authored_by: agent` in `_MCP_OG_TEMPLATE`; and treated `authored_by == "agent"` nodes as `trusted=False` in `_configure_mcp_servers`.
+- Avoid: validate control chars/newlines before writing `.og` templates, enforce `PermissionGate` interpreter and action checks when registering MCP servers, and mark agent-authored MCP nodes untrusted so `_configure_mcp_servers` requires explicit allowlisting or `unrestricted` tier.
+- Locked by: `tests/test_mcp_trust_security.py::TestAddMcpServerSecurityBoundaries` and `tests/test_mcp_trust_security.py::TestAgentAuthoredMcpBootTrust`.
+
+
+### BB-253: Interrupted file uploads left stale metadata rows and temp blobs
+
+- Symptom: Scanner exceptions left metadata stuck at `received`, storage write errors left metadata stuck at `validated` without a blob, failed re-uploads downgraded healthy records, failed `LocalStorageProvider.put` calls leaked `.tmp_*.part` files, and `GET /files/{id}/content` could serve `failed` records.
+- Root cause: `FilePipeline.ingest` persisted `received` and `validated` rows before scan and storage succeeded, and `LocalStorageProvider.put` only unlinked temp files on size errors.
+- Fix: Added `commit_ingested_file` in `src/hachi/core/storage/_file_lifecycle.py` to scan and store blobs before committing `stored` metadata, mark failed new uploads as `failed` without corrupting already-committed records, roll back orphaned blobs on metadata save errors, clean up temp `.part` files on any `LocalStorageProvider.put` error, and restrict `GET /files/{id}/content` to committed statuses.
+- Avoid: Never mark file metadata `validated` or `stored` before the blob write succeeds, and always unlink temporary `.part` files after closing them on error.
+- Locked by: `tests/test_file_lifecycle_consistency.py`.
+
 ### BB-254: File uploads duplicated full payloads in memory during ingest
 
 - Symptom: Concurrent file uploads multiplied RAM consumption because `POST /files` read up to `max_size_bytes + 1` into memory and `FilePipeline._sha256_stream` copied the stream again into a `BytesIO` and `.getvalue()` buffer.
