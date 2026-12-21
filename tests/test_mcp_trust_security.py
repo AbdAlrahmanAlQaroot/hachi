@@ -1,4 +1,4 @@
-"""Regression tests for BB-251: MCP server registration and boot trust boundaries."""
+"""Regression tests for BB-252: MCP server registration and boot trust boundaries."""
 
 from __future__ import annotations
 

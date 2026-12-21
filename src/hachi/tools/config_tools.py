@@ -281,7 +281,7 @@ def _make_add_mcp_server(gate: Any = None) -> Any:
             if err:
                 return f"Validation error (env var {key!r}): {err}"
 
-        # Control-char, env-key, interpreter, and operator-approval checks (BB-251)
+        # Control-char, env-key, interpreter, and operator-approval checks (BB-252)
         perm_err = authorize_and_validate_mcp_env(gate, name, command, args, env_vars)
         if perm_err:
             return perm_err

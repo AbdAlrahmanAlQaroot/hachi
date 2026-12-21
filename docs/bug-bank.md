@@ -2811,7 +2811,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
-### BB-251: `add_mcp_server` allowed `guided`-tier interpreter execution and trusted boot without approval
+### BB-252: `add_mcp_server` allowed `guided`-tier interpreter execution and trusted boot without approval
 
 - Symptom: an agent in `guided` tier could register `python`, `python3`, `node`, wrapper-nested interpreters, or newline-injected `.og` blocks via `add_mcp_server`, and `_configure_mcp_servers` booted `skills_dir / mcp-*.og` with `trusted=True`.
 - Root cause: `add_mcp_server` blocked only `tier == "sandbox"`, did not reject control characters or validate env-var keys, bypassed `PermissionGate` command/action approval checks, and omitted provenance marking, while `_configure_mcp_servers` treated every `.og` node outside `<skills_dir>/packs/` as trusted.
