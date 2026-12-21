@@ -2811,6 +2811,13 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
+### BB-257: Gateway model ids went to the vendor's own provider
+
+- Symptom: With OpenRouter configured, its default model `openai/gpt-4o-mini` got a client for `api.openai.com` without a key.
+- Root cause: `_infer_provider` looked for vendor names inside the model id before it considered the configured provider.
+- Avoid: On a gateway provider, treat the vendor in a `vendor/model` id as part of the model's name.
+- Locked by: `tests/test_routing_router.py::TestSyntheticDescriptorProviderInference::test_vendor_prefixed_id_stays_on_the_configured_gateway`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
