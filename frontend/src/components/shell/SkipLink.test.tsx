@@ -4,7 +4,7 @@ import { SkipLink } from './SkipLink';
 
 afterEach(cleanup);
 
-describe('SkipLink (BB-276)', () => {
+describe('SkipLink (BB-283)', () => {
   it('moves focus to the page content', () => {
     render(
       <>

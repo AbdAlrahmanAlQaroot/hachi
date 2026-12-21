@@ -71,7 +71,7 @@ export function Modal({
           background: 'var(--hachi-surface)',
           border: '0.5px solid var(--hachi-line)',
           borderRadius: 'var(--radius-lg, 16px)',
-          // A dialog taller than the cap scrolls, so its buttons stay reachable (BB-258).
+          // A dialog taller than the cap scrolls, so its buttons stay reachable (BB-265).
           overflowX: 'hidden',
           overflowY: 'auto',
           boxShadow: '0 24px 60px rgba(28,26,32,.24)',

@@ -80,7 +80,7 @@ function InertHost() {
   );
 }
 
-describe('useFocusTrap behind an inert page (BB-261)', () => {
+describe('useFocusTrap behind an inert page (BB-268)', () => {
   it('restores focus once the page stops being inert', async () => {
     render(<InertHost />);
     const trigger = screen.getByText('Open');

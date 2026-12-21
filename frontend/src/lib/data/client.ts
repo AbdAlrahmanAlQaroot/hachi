@@ -107,7 +107,7 @@ export class ApiError extends Error {
  *     as connectivity loss so the reconnecting indicator fires correctly. A
  *     500 from a live gateway with a JSON error body is NOT caught here (it
  *     has a readable ApiError message instead). Neither is a 503 the gateway
- *     sent itself: its error body carries a `code`, a proxy's does not (BB-256).
+ *     sent itself: its error body carries a `code`, a proxy's does not (BB-263).
  */
 export function isNetworkError(err: unknown): boolean {
   if (!(err instanceof ApiError)) return false;
@@ -205,7 +205,7 @@ async function request<T>(
 
   if (!res.ok) {
     const err = await parseError(res, method, path);
-    // The gateway answered unless a proxy in front of it reported it unreachable (BB-256).
+    // The gateway answered unless a proxy in front of it reported it unreachable (BB-263).
     _setReconnecting?.(isNetworkError(err));
     throw err;
   }

@@ -3,7 +3,7 @@ import { stylesheet } from './module-css';
 
 // The explicit theme scopes must undo everything the OS-level dark block sets.
 // Otherwise choosing the light theme on a dark-OS machine leaves dark state colors
-// on the cream canvas, at about 2.2:1 (BB-257).
+// on the cream canvas, at about 2.2:1 (BB-264).
 
 const CSS = stylesheet('../src/styles/tokens/colors.css');
 
@@ -14,7 +14,7 @@ function tokensIn(selector: string, from = 0): Set<string> {
   return new Set([...body.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name));
 }
 
-describe('colors.css theme scopes (BB-257)', () => {
+describe('colors.css theme scopes (BB-264)', () => {
   const osDark = tokensIn(':root', CSS.indexOf('@media (prefers-color-scheme: dark)'));
 
   it.each(['[data-theme="light"]', '[data-theme="dark"]'])(

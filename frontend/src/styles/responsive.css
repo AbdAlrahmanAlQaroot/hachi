@@ -10,7 +10,7 @@
      (visibility keeps it out of the tab order). Open: on-screen. */
   .hachi-sidebar-drawer {
     position: fixed;
-    /* Starts under the top bar, so the menu button stays in reach to close it (BB-262). */
+    /* Starts under the top bar, so the menu button stays in reach to close it (BB-269). */
     top: var(--shell-topbar-height);
     left: 0;
     bottom: 0;

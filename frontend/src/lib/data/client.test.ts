@@ -112,7 +112,7 @@ describe('connection state', () => {
   }
 
   it.each([502, 503, 504])('reports the gateway as unreachable on a proxy %i', async (status) => {
-    // A reverse proxy answers with these when the gateway behind it is down (BB-256).
+    // A reverse proxy answers with these when the gateway behind it is down (BB-263).
     expect(await reconnectingAfter(new Response('', { status }))).toBe(true);
   });
 

@@ -56,7 +56,7 @@ it('keeps an available tab selected after you turn off operator view on Activity
   expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('work-tab-active');
 });
 
-describe('Work: Spend tab text (BB-269, BB-279)', () => {
+describe('Work: Spend tab text (BB-276, BB-286)', () => {
   function showSpend() {
     useStore.setState({ workFilter: 'spend', spendTurns, spendTidies, spendModels });
     return render(<Work />);
@@ -76,7 +76,7 @@ describe('Work: Spend tab text (BB-269, BB-279)', () => {
   });
 });
 
-describe('Work: task rows on a phone (BB-272)', () => {
+describe('Work: task rows on a phone (BB-279)', () => {
   it('marks each row and its title for the phone rules in responsive.css', () => {
     useStore.setState({
       runs,

@@ -15,7 +15,7 @@ describe('Modal panel', () => {
     return screen.getByRole('dialog', { name: 'Add MCP server' });
   }
 
-  it('scrolls when its content is taller than the screen (BB-258)', () => {
+  it('scrolls when its content is taller than the screen (BB-265)', () => {
     // The panel is capped at 88vh. With `overflow: hidden`, a form taller than the
     // cap had its Cancel and submit buttons cut off with no way to reach them.
     const panel = renderModal();
@@ -24,7 +24,7 @@ describe('Modal panel', () => {
     expect(panel.style.overflowY).toBe('auto');
   });
 
-  it('never grows wider than the padded backdrop (BB-258)', () => {
+  it('never grows wider than the padded backdrop (BB-265)', () => {
     // `96vw` ignored the backdrop's padding, so a 520px dialog ran past a phone's edge.
     const panel = renderModal();
 

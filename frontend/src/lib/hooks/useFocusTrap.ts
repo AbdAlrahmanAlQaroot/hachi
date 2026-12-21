@@ -23,7 +23,7 @@ const FOCUSABLE =
  * A page-level overlay makes the app behind it `inert`, and that is cleared by an
  * effect that runs after this hook's cleanup. focus() does nothing on an inert
  * element, so when the first attempt fails this tries once more after the current
- * effects have run (BB-261).
+ * effects have run (BB-268).
  */
 function restoreFocus(target: HTMLElement | null): void {
   if (!target || !document.contains(target)) return;

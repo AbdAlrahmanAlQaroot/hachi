@@ -35,7 +35,7 @@ describe('Today: the header reserves room for the status', () => {
   });
 });
 
-describe('Home: the ask input keeps its height on a phone (BB-253)', () => {
+describe('Home: the ask input keeps its height on a phone (BB-260)', () => {
   // On a phone the ask form stacks into a column. The input's `flex: 1` then applies
   // to the vertical axis with a zero basis, and the input shrinks to its text height.
   it('drops the row flex rule inside the phone block', () => {
@@ -46,7 +46,7 @@ describe('Home: the ask input keeps its height on a phone (BB-253)', () => {
   });
 });
 
-describe('Integrations: account cards keep two columns on wide screens (BB-254)', () => {
+describe('Integrations: account cards keep two columns on wide screens (BB-261)', () => {
   // The cards sit in a fixed-width column, so a third grid column at 1440px and up
   // only made each card narrower and wrapped its name and status.
   it('has no wide-screen rule that forces the grid to three columns', () => {
@@ -57,7 +57,7 @@ describe('Integrations: account cards keep two columns on wide screens (BB-254)'
   });
 });
 
-describe('Switch: keyboard focus shows on the track (BB-259)', () => {
+describe('Switch: keyboard focus shows on the track (BB-266)', () => {
   // The real input is visually hidden, so a ring drawn on it is a ring on one pixel.
   it('draws the focus ring on the visible track', () => {
     const css = stylesheet('../src/components/ui/Switch.module.css');
@@ -67,7 +67,7 @@ describe('Switch: keyboard focus shows on the track (BB-259)', () => {
   });
 });
 
-describe('Run: the leash prompt fits a phone (BB-260)', () => {
+describe('Run: the leash prompt fits a phone (BB-267)', () => {
   // A grid item's `max-width: 100%` resolves against its track. An auto track grows
   // to the prompt's own 440px, so the cap did nothing and the card ran off the screen.
   it('sizes the overlay track to the screen, not to the prompt', () => {
@@ -79,8 +79,8 @@ describe('Run: the leash prompt fits a phone (BB-260)', () => {
   });
 });
 
-describe('Reconnecting notice: clear of the phone top bar (BB-263)', () => {
-  it('reserves space above the page instead of covering the header (BB-281)', () => {
+describe('Reconnecting notice: clear of the phone top bar (BB-270)', () => {
+  it('reserves space above the page instead of covering the header (BB-288)', () => {
     const css = stylesheet('../src/components/overlays/ReconnectingBanner.module.css');
     expect(css).not.toMatch(/position\s*:\s*(fixed|absolute)/);
     expect(ruleBody(css, 'pill')).toMatch(/flex-shrink\s*:\s*0/);
@@ -98,7 +98,7 @@ describe('Reconnecting notice: clear of the phone top bar (BB-263)', () => {
   });
 });
 
-describe('Today: the ask input shows the standard focus ring (BB-264)', () => {
+describe('Today: the ask input shows the standard focus ring (BB-271)', () => {
   // Its own ring was a 2px tint, 1.12:1 against the canvas, in place of the outline
   // every other control gets.
   it('keeps the global outline and adds no tint-only ring', () => {
@@ -109,7 +109,7 @@ describe('Today: the ask input shows the standard focus ring (BB-264)', () => {
   });
 });
 
-describe('Skill savings bar: the full-cost label holds 4.5:1 on the track (BB-269)', () => {
+describe('Skill savings bar: the full-cost label holds 4.5:1 on the track (BB-276)', () => {
   // The 11px label sits on the `--hachi-line` track, where muted text is 4.18:1 in
   // light and 4.47:1 in dark.
   it('uses the ink color, not muted', () => {
@@ -118,7 +118,7 @@ describe('Skill savings bar: the full-cost label holds 4.5:1 on the track (BB-26
   });
 });
 
-describe('Voice settings: the Advanced toggle uses the app font (BB-279)', () => {
+describe('Voice settings: the Advanced toggle uses the app font (BB-286)', () => {
   // A button doesn't inherit `font-family`, so the toggle and its summary line
   // rendered in the browser's default sans.
   it('inherits the font family and leaves the size and weight alone', () => {
@@ -129,7 +129,7 @@ describe('Voice settings: the Advanced toggle uses the app font (BB-279)', () =>
   });
 });
 
-describe('Voice settings: the status text keeps a full line on a phone (BB-273)', () => {
+describe('Voice settings: the status text keeps a full line on a phone (BB-280)', () => {
   // In one row with the icon and the Test voice button, the status text was 103px
   // wide at 375px and wrapped to four lines.
   it('wraps the card and gives the text the width beside the icon', () => {
@@ -140,7 +140,7 @@ describe('Voice settings: the status text keeps a full line on a phone (BB-273)'
   });
 });
 
-describe('Leash info band: the dismiss button is a 24px target (BB-275)', () => {
+describe('Leash info band: the dismiss button is a 24px target (BB-282)', () => {
   it('sets a 24px minimum width and height', () => {
     const css = stylesheet('../src/features/approvals/components/LeashInfoBand.module.css');
     const dismiss = ruleBody(css, 'dismiss') ?? '';
@@ -149,7 +149,7 @@ describe('Leash info band: the dismiss button is a 24px target (BB-275)', () => 
   });
 });
 
-describe('Work: a task row keeps its title readable on a phone (BB-272)', () => {
+describe('Work: a task row keeps its title readable on a phone (BB-279)', () => {
   // The row is one flex line, so at 375px the status pill and the cost left the
   // title a column one word wide.
   it('wraps the row and gives the title the first line', () => {
@@ -160,7 +160,7 @@ describe('Work: a task row keeps its title readable on a phone (BB-272)', () => 
   });
 });
 
-describe('Authoring: a long code line scrolls instead of being clipped (BB-274)', () => {
+describe('Authoring: a long code line scrolls instead of being clipped (BB-281)', () => {
   // `.code` hid its overflow, so the scrolling `.view` never had anything to scroll
   // and a long line could not be read at 375px.
   it('lets the line overflow into the scrolling view', () => {

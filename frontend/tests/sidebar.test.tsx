@@ -33,7 +33,7 @@ afterEach(() => {
   useStore.getState().setOperator(false);
 });
 
-describe('Sidebar on desktop (BB-277)', () => {
+describe('Sidebar on desktop (BB-284)', () => {
   it('shows a streaming reply as work unless a decision needs you', () => {
     stubViewport(false);
     useStore.setState({ streaming: true, approvals: [], runs: [] });
@@ -68,7 +68,7 @@ describe('Sidebar on desktop (BB-277)', () => {
   });
 });
 
-describe('Sidebar drawer on a phone (BB-262)', () => {
+describe('Sidebar drawer on a phone (BB-269)', () => {
   it('moves focus to search each time the drawer opens', () => {
     stubViewport(true);
     render(<Sidebar />);
@@ -128,7 +128,7 @@ describe('Sidebar drawer on a phone (BB-262)', () => {
   });
 });
 
-describe('Sidebar layout rules (BB-262)', () => {
+describe('Sidebar layout rules (BB-269)', () => {
   // The link list was a scroller squeezed between the search box and the budget
   // widget, so the System group sat below its fold on a laptop and in the drawer.
   it('lets the drawer scroll as one piece instead of clipping the link list', () => {

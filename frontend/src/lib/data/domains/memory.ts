@@ -158,7 +158,7 @@ export async function recallMemory(query: string): Promise<boolean> {
     });
     return true;
   } catch {
-    // Clear both fixture hits and answers to earlier questions (BB-314).
+    // Clear both fixture hits and answers to earlier questions (BB-321).
     useStore.getState().hydrate({ recall: [] });
     useStore.getState().showToast('Could not search memory. Try again.', 'blocked');
     // Reconnecting flag managed centrally by client.ts.

@@ -6,11 +6,11 @@
    is expressed via [aria-current="page"] or a class so hover never overrides it. */
 
 /* Sidebar / settings nav items: active wins over hover. The resting background
-   lives here, not inline, so these rules can change it (BB-255). */
+   lives here, not inline, so these rules can change it (BB-262). */
 .hachi-nav-item {
   background: transparent;
   /* Compact on desktop so the whole list fits a laptop screen; the phone drawer
-     makes the rows touch-sized in responsive.css (BB-262). */
+     makes the rows touch-sized in responsive.css (BB-269). */
   padding: var(--space-1) var(--space-3);
 }
 .hachi-nav-item:hover {

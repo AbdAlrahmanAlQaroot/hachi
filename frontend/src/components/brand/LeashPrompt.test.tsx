@@ -94,7 +94,7 @@ describe('LeashPrompt: leash explanation', () => {
   });
 });
 
-describe('LeashPrompt: actions on a narrow card (BB-260)', () => {
+describe('LeashPrompt: actions on a narrow card (BB-267)', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();

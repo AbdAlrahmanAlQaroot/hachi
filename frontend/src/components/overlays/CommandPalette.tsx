@@ -104,7 +104,7 @@ export function CommandPalette() {
   const open = useStore((s) => s.palette.open);
   const closePalette = useStore((s) => s.closePalette);
   const openPalette = useStore((s) => s.openPalette);
-  // Keep the return target outside the dialog's Strict Mode remount (BB-287).
+  // Keep the return target outside the dialog's Strict Mode remount (BB-294).
   const trapRef = useFocusTrap<HTMLDivElement>(open);
 
   // Global ⌘K / Ctrl+K toggle + Esc to close

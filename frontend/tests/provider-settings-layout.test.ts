@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ruleBody, selectorBody, stylesheet } from './module-css';
 
-describe('Provider settings layout and contrast (BB-282)', () => {
+describe('Provider settings layout and contrast (BB-289)', () => {
   const panel = stylesheet('../src/features/settings/components/ProviderSettings.module.css');
   const dialog = stylesheet('../src/features/settings/components/AddProviderDialog.module.css');
 

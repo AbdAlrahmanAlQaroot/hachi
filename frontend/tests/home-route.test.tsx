@@ -6,7 +6,7 @@ import { initApprovals } from '../src/lib/data/fixtures';
 import { allowAlways, approve, decline } from '../src/features/approvals/data';
 import { Route } from '../src/routes/index';
 
-// Regression guard for BB-252: the `/` route is where the Today screen gets its
+// Regression guard for BB-259: the `/` route is where the Today screen gets its
 // approval decisions. They must be the approvals data functions, which update the
 // store and post to the gateway. A store action or an empty function removes the
 // card while Hachi never hears the decision.
@@ -38,7 +38,7 @@ async function showRoute() {
   return { id: first.id, card: within(card) };
 }
 
-describe('Home route: approval decisions reach the approvals data functions (BB-252)', () => {
+describe('Home route: approval decisions reach the approvals data functions (BB-259)', () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();

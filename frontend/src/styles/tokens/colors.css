@@ -130,7 +130,7 @@
   --hachi-canvas: #fbf7ef;
   --hachi-surface: #fffdf8;
   --hachi-cream: #f3e9d2;
-  /* state colors: reset here too, or the OS dark values show on cream (BB-257) */
+  /* state colors: reset here too, or the OS dark values show on cream (BB-264) */
   --hachi-trust: #2f4b7c;
   --hachi-working: #e0922e;
   --hachi-success: #3f9d6b;

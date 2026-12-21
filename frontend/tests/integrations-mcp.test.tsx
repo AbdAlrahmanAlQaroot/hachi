@@ -37,7 +37,7 @@ afterEach(() => {
   useStore.setState(INITIAL, true);
 });
 
-describe('Integrations: Add MCP server dialog (BB-271)', () => {
+describe('Integrations: Add MCP server dialog (BB-278)', () => {
   it('keeps what you typed when you click the backdrop', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Add MCP server' }));
@@ -66,7 +66,7 @@ it('identifies each server in the switch name, including when the table collapse
   }
 });
 
-describe('Integrations: MCP server remove button (BB-280)', () => {
+describe('Integrations: MCP server remove button (BB-287)', () => {
   it('shows a trash icon, not a dash that reads as an empty value', async () => {
     show();
 

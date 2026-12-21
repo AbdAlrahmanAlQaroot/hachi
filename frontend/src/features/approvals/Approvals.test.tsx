@@ -133,7 +133,7 @@ describe('Approvals: pending queue', () => {
     );
   });
 
-  it('asks for a second click before Decline all denies every pending request (BB-268)', async () => {
+  it('asks for a second click before Decline all denies every pending request (BB-275)', async () => {
     serve([SHELL, READ]);
     render(<Approvals />);
 

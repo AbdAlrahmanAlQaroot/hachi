@@ -61,7 +61,7 @@
   opacity: 0.45;
 }
 
-/* The focus ring goes on the track, because the input itself is one clipped pixel (BB-259). */
+/* The focus ring goes on the track, because the input itself is one clipped pixel (BB-266). */
 .input:focus-visible + .hitArea .track {
   outline: 2px solid var(--hachi-brand);
   outline-offset: 2px;

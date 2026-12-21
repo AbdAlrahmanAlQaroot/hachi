@@ -6,7 +6,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe('Toast dismiss button (BB-275)', () => {
+describe('Toast dismiss button (BB-282)', () => {
   it('shows an icon, keeps its label, and dismisses on click', () => {
     const onDismiss = vi.fn();
     render(<Toast message="Task complete. Hachi is resting" onDismiss={onDismiss} />);

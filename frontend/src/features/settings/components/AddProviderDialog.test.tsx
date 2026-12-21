@@ -11,7 +11,7 @@ vi.mock('../data', () => ({
 
 afterEach(cleanup);
 
-describe('Provider dialog controls (BB-282)', () => {
+describe('Provider dialog controls (BB-289)', () => {
   it('distinguishes removing a header from closing the dialog', () => {
     const onClose = vi.fn();
     render(<AddProviderDialog isEditing={false} onSave={vi.fn()} onClose={onClose} />);

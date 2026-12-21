@@ -12,7 +12,7 @@ afterEach(() => {
   useStore.setState(INITIAL, true);
 });
 
-describe('StartCard ask input (BB-270)', () => {
+describe('StartCard ask input (BB-277)', () => {
   it('has an accessible name that does not depend on the placeholder', () => {
     render(<StartCard />);
 

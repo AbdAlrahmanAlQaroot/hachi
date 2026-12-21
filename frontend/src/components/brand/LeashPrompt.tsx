@@ -7,7 +7,7 @@ const LEASH_EXPLAIN_KEY = 'hachi.leash-explain-dismissed';
 
 /**
  * Each decision takes an equal share of the row but never less than its label,
- * so on a narrow card the row wraps instead of clipping a button (BB-260).
+ * so on a narrow card the row wraps instead of clipping a button (BB-267).
  */
 const ACTION_SIZE: CSSProperties = { flex: '1 1 30%', minWidth: 'max-content' };
 

@@ -10,7 +10,7 @@ afterEach(() => {
   useStore.setState(INITIAL, true);
 });
 
-describe('GovernanceBar (BB-266)', () => {
+describe('GovernanceBar (BB-273)', () => {
   // The base state colors are for dots and fills. As 12px text on the canvas they
   // measure about 3.1:1 (guarded) and 2.4:1 (open); the -fg tokens hold 4.5:1.
   it.each([

@@ -34,7 +34,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('VoiceSettings voice sample (BB-278)', () => {
+describe('VoiceSettings voice sample (BB-285)', () => {
   it('speaks a sample in which Hachi names itself', async () => {
     render(<VoiceSettings />);
 

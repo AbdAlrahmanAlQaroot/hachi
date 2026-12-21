@@ -30,7 +30,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('Provider connection status (BB-282)', () => {
+describe('Provider connection status (BB-289)', () => {
   it('counts providers without claiming they are connected and names the primary service', async () => {
     api.getProviders.mockResolvedValue({
       providers: [
@@ -76,7 +76,7 @@ describe('Provider connection status (BB-282)', () => {
 });
 
 describe('ProviderSettings routing default model', () => {
-  it('names a routing override by the task it applies to (BB-282)', async () => {
+  it('names a routing override by the task it applies to (BB-289)', async () => {
     api.getProviders.mockResolvedValue({ providers: [] });
     api.getRouting.mockResolvedValue({
       default_model: '',
@@ -119,7 +119,7 @@ describe('ProviderSettings routing default model', () => {
   });
 });
 
-describe('ProviderSettings load error (BB-267)', () => {
+describe('ProviderSettings load error (BB-274)', () => {
   it('says plainly that the engine is unreachable, and loads again on Retry', async () => {
     api.getProviders.mockRejectedValueOnce(new ApiError('API GET /config/providers → 502', 502));
     api.getProviders.mockResolvedValue({ providers: [] });

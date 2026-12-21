@@ -16,7 +16,7 @@
 }
 
 @media (max-width: 767px) {
-  /* The drawer scrolls as one piece, so no link hides inside a nested scroller (BB-262). */
+  /* The drawer scrolls as one piece, so no link hides inside a nested scroller (BB-269). */
   .nav {
     flex: none;
     gap: var(--space-1);

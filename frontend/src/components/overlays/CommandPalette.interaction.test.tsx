@@ -71,7 +71,7 @@ describe('Command palette', () => {
     renderPalette(<button type="button">Search</button>);
     const trigger = screen.getByRole('button', { name: 'Search' });
     trigger.focus();
-    // jsdom allows focus inside an inert page, unlike a browser (BB-261).
+    // jsdom allows focus inside an inert page, unlike a browser (BB-268).
     const focus = trigger.focus.bind(trigger);
     vi.spyOn(trigger, 'focus').mockImplementation(() => {
       if (!useStore.getState().palette.open) focus();
@@ -117,7 +117,7 @@ describe('Command palette', () => {
   });
 
   it.each(['ArrowDown', 'Enter', 'Escape'])(
-    'leaves %s to the input method during composition (BB-283)',
+    'leaves %s to the input method during composition (BB-290)',
     (key) => {
       const search = openPalette();
       fireEvent.change(search, { target: { value: 'setup' } });
@@ -127,7 +127,7 @@ describe('Command palette', () => {
     },
   );
 
-  it('announces an empty search without pointing at a missing option (BB-283)', () => {
+  it('announces an empty search without pointing at a missing option (BB-290)', () => {
     const search = openPalette();
     fireEvent.change(search, { target: { value: 'zzzz' } });
     expect(search).not.toHaveAttribute('aria-activedescendant');
