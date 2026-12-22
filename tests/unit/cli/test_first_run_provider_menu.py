@@ -14,6 +14,7 @@ from hachi.core.config import (
     default_model_for,
     get_hachi_paths,
     load_effective_config,
+    write_global_config,
 )
 
 _KEY_ENV_NAMES = (
@@ -186,3 +187,63 @@ def test_a_typed_key_never_lands_in_settings_toml(
     settings = get_hachi_paths().global_config_toml
     assert settings.exists()
     assert "sk-or-secret" not in settings.read_text()
+
+
+def _start_from_a_custom_endpoint() -> None:
+    """Save a config that points at a proxy with its own headers and key reference."""
+    config = load_effective_config()
+    config.provider.kind = "openai-compatible"
+    config.provider.model = "proxy-model"
+    config.provider.base_url = "https://old-proxy.example/v1"
+    config.provider.headers = {"X-Old": "1"}
+    config.provider.api_key_env = "OLD_PROXY_KEY"
+    config.provider.api_key_ref = "OLD_PROXY_KEY"
+    write_global_config(config)
+
+
+@pytest.mark.parametrize("kind", ["gemini", "openrouter"])
+def test_switch_drops_the_old_endpoint_headers_and_key_reference(
+    kind: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Review of #782: the old proxy's URL and headers stayed on the new provider."""
+    _start_from_a_custom_endpoint()
+
+    ready, _ = _run_menu(monkeypatch, capsys, label=f"Switch to: {_LABELS[kind]}")
+
+    provider = load_effective_config().provider
+    assert ready is True
+    assert provider.kind == kind
+    assert provider.base_url is None
+    assert provider.headers == {}
+    assert provider.api_key_ref is None
+    assert provider.api_key_env == default_api_key_env_for(kind)
+
+
+def test_switch_to_ollama_drops_the_old_headers_and_key_reference(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(
+        "hachi.core.config._onboarding.shutil.which", lambda _name: "/usr/bin/ollama"
+    )
+    _start_from_a_custom_endpoint()
+
+    _run_menu(monkeypatch, capsys, label="Switch to: Ollama")
+
+    provider = load_effective_config().provider
+    assert provider.base_url == "http://127.0.0.1:11434/v1"
+    assert provider.headers == {}
+    assert provider.api_key_ref is None
+
+
+def test_entering_a_key_for_the_current_provider_keeps_its_endpoint(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Option 1 is not a switch, so the custom endpoint and headers stay."""
+    _start_from_a_custom_endpoint()
+
+    ready, _ = _run_menu(monkeypatch, capsys, label="Enter my openai-compatible API key now")
+
+    provider = load_effective_config().provider
+    assert ready is True
+    assert provider.base_url == "https://old-proxy.example/v1"
+    assert provider.headers == {"X-Old": "1"}

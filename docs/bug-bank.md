@@ -3541,15 +3541,19 @@ for (const logo of logos) {
 - Fix: Offloaded blocking calls in `src/hachi/gateway/routes/sessions.py`, `src/hachi/gateway/session_stream.py`, and `src/hachi/gateway/routes/runtime.py` through `anyio.to_thread.run_sync`.
 - Avoid: Never call synchronous SQLite, file, keyring, or engine control-plane methods directly inside an `async def` FastAPI route handler or async generator; wrap them in `anyio.to_thread.run_sync`.
 - Locked by: `tests/test_gateway_async_event_loop_offload.py`.
+
 ### BB-252: The first-run provider switch ignored the provider you picked
 
 - Symptom: picking Ollama or Gemini in the first-run recovery menu configured a different provider when a key for one was already in the environment.
   With `GROQ_API_KEY` set, picking Ollama ended on Groq.
   The menu also offered only those two, so an OpenRouter user had to edit `settings.toml` (#782).
+  The switch also kept the previous provider's `base_url`, `headers`, and `api_key_ref`, so a key for the new provider could go to the old endpoint.
 - Root cause: the switch built the provider with `OnboardingService.best_provider_from_env()`, which returns the first provider in its priority order that has a key, not the one the user chose.
   The hard-coded fallback ran only when no key was set.
+  `apply_setup` also leaves any provider field the plan doesn't mention untouched, so the stale endpoint, headers, and key reference stayed.
 - Avoid: build the provider from what the user chose, and use `best_provider_from_env()` only to pick a default when nobody chose.
-- Locked by: `tests/unit/cli/test_first_run_provider_menu.py`.
+  When a plan changes the provider kind, have it reset `base_url`, `headers`, `api_key_env`, and `api_key_ref` instead of relying on defaults.
+- Locked by: `tests/unit/cli/test_first_run_provider_menu.py` and `tests/unit/core/test_onboarding_provider_headers.py`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

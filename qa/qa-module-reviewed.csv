@@ -375,6 +375,7 @@ tests/unit/core/test_memory_settings.py,Memory & Context
 tests/unit/core/test_memory_snapshot.py,Memory & Context
 tests/unit/core/test_memory_vectors.py,Memory & Context
 tests/unit/core/test_memory_writer.py,Memory & Context
+tests/unit/core/test_onboarding_provider_headers.py,Configuration & Onboarding
 tests/unit/core/test_package_exports.py,Configuration & Onboarding
 tests/unit/core/test_skills_paths.py,Agent Orchestration
 tests/unit/gateway/test_api_prefix_middleware.py,API & Gateway

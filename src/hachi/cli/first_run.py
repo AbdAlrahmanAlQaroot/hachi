@@ -133,10 +133,20 @@ def _switch_provider(service: OnboardingService, spec: ProviderSpec) -> bool:
 
     The provider comes from the user's pick, not from the keys in the environment,
     so a key for another provider can't override the choice (BB-252).
+    ``apply_setup`` keeps every provider field a plan doesn't mention, so the plan
+    resets the endpoint, headers, and key references itself. Otherwise the previous
+    provider's would carry over and the new key could go to the old endpoint.
 
     Returns *False* when the user gives no key.
     """
-    provider = {"kind": spec.kind, "model": default_model_for(spec.kind)}
+    provider: dict[str, object] = {
+        "kind": spec.kind,
+        "model": default_model_for(spec.kind),
+        "base_url": "",
+        "headers": {},
+        "api_key_env": "",
+        "api_key_ref": "",
+    }
     if spec.kind == "ollama":
         provider["base_url"] = _OLLAMA_BASE_URL
     else:
