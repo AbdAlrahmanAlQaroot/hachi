@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
+
 from benchmarks.memory_bench.bench import (
     KINDS,
     Query,
@@ -54,3 +58,48 @@ def test_keyword_backend_runs_offline_on_the_corpus() -> None:
     assert set(result["by_kind"]) == set(KINDS)
     assert len(result["ranks"]) == len(load_corpus().queries)
     assert result["by_kind"]["keyword"]["recall@10"] > 0.5
+
+
+def test_sqlite_backend_opts_into_its_explicit_model_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import benchmarks.memory_bench.bench as bench
+
+    seen: dict[str, object] = {}
+
+    class FakeEmbedder:
+        def __init__(self, model_dir: Path, *, allow_download: bool = False) -> None:
+            seen["model_dir"] = model_dir
+            seen["allow_download"] = allow_download
+
+    class FakeProvider:
+        def __init__(self, *, embedder: object, recall_distance_max: float) -> None:
+            seen["embedder"] = embedder
+            seen["provider"] = self
+
+    def fake_on_memory_files(
+        provider: object, root: Path, corpus: object, backend: str
+    ) -> object:
+        return provider
+
+    monkeypatch.setattr(bench, "MiniLMEmbedder", FakeEmbedder)
+    monkeypatch.setattr(bench, "SqliteMemoryProvider", FakeProvider)
+    monkeypatch.setattr(bench, "_on_memory_files", fake_on_memory_files)
+
+    with bench.sqlite_backend(tmp_path, load_corpus()) as provider:
+        assert provider is seen["provider"]
+
+    assert seen["allow_download"] is True
+    assert str(seen["model_dir"]).endswith("all-MiniLM-L6-v2")
+
+
+def test_main_announces_the_sqlite_model_download(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import benchmarks.memory_bench.__main__ as cli
+
+    monkeypatch.setattr(cli, "run", lambda _backend, corpus: run("fts5_only", corpus))
+
+    assert cli.main(["sqlite"]) == 0
+
+    assert "90 MB" in capsys.readouterr().err
