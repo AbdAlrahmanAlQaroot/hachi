@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import subprocess
 import sys
@@ -15,6 +16,7 @@ import pytest
 from hachi.core.config import HachiPaths, MemorySettings
 from hachi.core.memory import (
     EmbeddingError,
+    EmbeddingModelNotDownloadedError,
     MemoryIndex,
     MemoryWriter,
     SqliteMemoryProvider,
@@ -97,6 +99,29 @@ def test_a_failing_model_leaves_keyword_results_and_is_not_retried_at_once(
     provider.upsert(BILLING)
     assert [r["content"] for r in provider.search("billing service")] == [BILLING]
     assert [r["content"] for r in provider.search("billing service")] == [BILLING]
+    assert embedder.calls == 1
+
+
+@needs_vector_search
+def test_a_missing_model_warns_once_without_a_traceback(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    embedder = _embedder(
+        error=EmbeddingModelNotDownloadedError("Run `hachi memory download-model`.")
+    )
+    provider, _ = _provider(tmp_path, embedder)
+    provider.upsert(BILLING)
+    with caplog.at_level(logging.WARNING, logger="hachi.core.memory._file_providers"):
+        assert [r["content"] for r in provider.search("billing service")] == [BILLING]
+        assert [r["content"] for r in provider.search("billing service")] == [BILLING]
+    warnings = [
+        record
+        for record in caplog.records
+        if record.getMessage().endswith("Using keyword search instead.")
+    ]
+    assert len(warnings) == 1
+    assert "hachi memory download-model" in warnings[0].getMessage()
+    assert warnings[0].exc_info is None
     assert embedder.calls == 1
 
 

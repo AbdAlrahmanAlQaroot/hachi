@@ -3543,6 +3543,14 @@ for (const logo of logos) {
 - Avoid: Never let a first-run or background path start a large network download without explicit user opt-in.
 - Locked by: `tests/unit/core/test_memory_embeddings.py::test_embedder_refuses_to_download_without_opt_in`, `tests/test_cli_memory.py::test_memory_download_model_announces_and_downloads`.
 
+### BB-338: A missing embedding model printed a traceback on every memory search
+
+- Symptom: Searching memory before downloading the embedding model printed a full Python traceback before the keyword results.
+- Root cause: `SqliteMemoryProvider` logged every `EmbeddingError` with `exc_info=True`, so the expected not-downloaded state looked like an internal crash.
+- Fix: `EmbeddingModelNotDownloadedError` is caught separately and logs one concise warning with the opt-in command, without a traceback, then uses keyword search for the provider's lifetime.
+- Avoid: Do not log a traceback for an expected state the user can resolve.
+- Locked by: `tests/unit/core/test_memory_provider.py::test_a_missing_model_warns_once_without_a_traceback`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

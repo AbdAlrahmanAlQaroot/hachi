@@ -58,6 +58,10 @@ class EmbeddingError(HachiError):
         super().__init__(detail, code="memory.embedding_error")
 
 
+class EmbeddingModelNotDownloadedError(EmbeddingError):
+    """The embedding model is absent and automatic download is off."""
+
+
 def _file_matches(path: Path, sha256: str) -> bool:
     if not path.exists():
         return False
@@ -71,8 +75,7 @@ def _file_matches(path: Path, sha256: str) -> bool:
 def _model_files_ready(model_dir: Path) -> bool:
     """Return True when every pinned model file exists with its expected SHA-256."""
     return all(
-        _file_matches(model_dir / relative, sha256)
-        for relative, sha256 in _MINILM_FILES.items()
+        _file_matches(model_dir / relative, sha256) for relative, sha256 in _MINILM_FILES.items()
     )
 
 
@@ -146,7 +149,7 @@ class MiniLMEmbedder:
             if self._allow_download:
                 download_minilm(self._model_dir)
             elif not _model_files_ready(self._model_dir):
-                raise EmbeddingError(
+                raise EmbeddingModelNotDownloadedError(
                     "The semantic memory embedding model is not downloaded. "
                     "Run `hachi memory download-model` or set "
                     "memory.allow_embedding_download = true, then restart Hachi."
