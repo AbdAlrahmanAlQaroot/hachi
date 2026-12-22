@@ -2,7 +2,7 @@
 // Carried over from the previous single-scroll Settings page; behavior is
 // unchanged, just grouped under the "General" panel.
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useStore } from '../../../../lib/store/store';
 import { Icon } from '../../../../components/icons/Icon';
@@ -38,6 +38,8 @@ function SetupButton({ onClick, children }: { onClick: () => void; children: Rea
 export default function GeneralSection() {
   const navigate = useNavigate();
   const operator = useStore((s) => s.operator);
+  const operatorId = useId();
+  const darkModeId = useId();
   const toggleOperator = useStore((s) => s.toggleOperator);
   const theme = useStore((s) => s.theme);
   const toggleTheme = useStore((s) => s.toggleTheme);
@@ -69,19 +71,20 @@ export default function GeneralSection() {
 
       {/* Mode */}
       <div className={panelStyles.card}>
-        <h3 className={styles.modeHeading}>Mode</h3>
+        <h3 className={styles.modeHeading}>Task details</h3>
         <div className={styles.modeRow}>
           <span className={styles.modeIcon}>
             <Icon name="cpu" size={17} />
           </span>
           <div className={styles.modeText}>
-            <div className={styles.modeLabel}>Operator mode</div>
+            <label className={styles.modeLabel} htmlFor={operatorId}>
+              Operator view
+            </label>
             <div className={styles.modeDescription}>
-              Shows tool signatures, expanded cards, and advanced controls. For power users and
-              integrators.
+              Show tool signatures and advanced controls, and expand action cards by default.
             </div>
           </div>
-          <Switch checked={operator} onChange={toggleOperator} ariaLabel="Operator mode" />
+          <Switch id={operatorId} checked={operator} onChange={toggleOperator} />
         </div>
       </div>
 
@@ -160,7 +163,7 @@ export default function GeneralSection() {
                   .join(' ')}
                 style={{
                   background: committed
-                    ? 'var(--hachi-brand-tint)'
+                    ? 'var(--hachi-trust-tint)'
                     : isFocused
                       ? 'var(--hachi-cream)'
                       : 'var(--hachi-canvas)',
@@ -173,7 +176,7 @@ export default function GeneralSection() {
                     .join(' ')}
                   style={{
                     borderRadius: '50%',
-                    border: `2px solid ${committed ? 'var(--hachi-brand)' : 'var(--hachi-line)'}`,
+                    border: `2px solid ${committed ? 'var(--hachi-trust)' : 'var(--hachi-line)'}`,
                   }}
                 />
                 <div className={styles.tierText}>
@@ -204,8 +207,10 @@ export default function GeneralSection() {
           <span className={styles.darkModeIcon}>
             <Icon name={themeIcon} size={17} />
           </span>
-          <div className={styles.darkModeLabel}>Dark mode</div>
-          <Switch checked={isDark} onChange={() => toggleTheme()} ariaLabel="Dark mode" />
+          <label className={styles.darkModeLabel} htmlFor={darkModeId}>
+            Dark mode
+          </label>
+          <Switch id={darkModeId} checked={isDark} onChange={toggleTheme} />
         </div>
 
         <div className={styles.setupRow}>

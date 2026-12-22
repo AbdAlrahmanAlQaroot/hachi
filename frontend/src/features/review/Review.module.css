@@ -27,11 +27,9 @@
   color: var(--hachi-muted);
 }
 
-.spacer {
-  flex: 1;
-}
-
 .turnCount {
+  margin-left: auto;
+  white-space: nowrap;
   font-size: 12px;
   color: var(--hachi-muted);
 }
@@ -58,8 +56,42 @@
   text-align: center;
   color: var(--hachi-muted);
   font-size: 14px;
+  text-wrap: balance;
+}
+
+.emptyTitle {
+  font-size: var(--type-body-size);
+}
+
+.empty p {
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+.start {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--space-7) - var(--space-1));
+  font-weight: var(--weight-medium);
+  color: var(--hachi-trust);
 }
 
 .emptyIcon {
+  display: flex;
+  justify-content: center;
   margin-bottom: 8px;
+}
+
+@media (max-width: 767px) {
+  .header {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    height: auto;
+    min-height: calc(var(--space-7) + var(--space-2));
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .body {
+    padding: var(--space-4) var(--space-4) var(--space-8);
+  }
 }

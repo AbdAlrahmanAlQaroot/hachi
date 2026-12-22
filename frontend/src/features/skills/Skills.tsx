@@ -48,13 +48,12 @@ export function Skills() {
         <div className={styles.content}>
           {/* E6-T1: .og explainer panel (dismissible, localStorage) */}
           <OgExplainer
-            headline="What is a .og skill file?"
+            headline="How do skills work?"
             body={
               <>
-                Skills are stored as <code className={styles.code}>.og</code> (ObjectGraph) files.
-                Hachi reads them in three passes (first a short routing index, then summaries, then
-                full content only when needed), so it uses far fewer tokens than loading a whole
-                document. You can browse, add, and remove skills from the kennel below.
+                Each skill is an ObjectGraph (<code className={styles.code}>.og</code>) file. Hachi
+                checks the index and summaries before reading the instructions it needs. Browse the
+                kennel to add skills.
               </>
             }
           />

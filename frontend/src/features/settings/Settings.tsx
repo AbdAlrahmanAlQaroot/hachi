@@ -1,13 +1,14 @@
 // Settings shell: /settings
 //
 // A sectioned settings area: a side menu (vertical rail on desktop, a horizontal
-// tab strip on mobile) switches between focused panels. Each section is a
+// tab strip on phones and tablets) switches between focused panels. Each section is a
 // self-contained component that reads/writes the store and gateway directly, so
 // every change saves on its own. There is no page-level "Save".
 
-import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from '@tanstack/react-router';
+import { useEffect } from 'react';
 import { loadConfig } from '../../lib/data/domains/config';
-import { useIsMobile } from '../../lib/hooks/useMediaQuery';
+import { useMediaQuery } from '../../lib/hooks/useMediaQuery';
 import { SettingsNav, SETTINGS_SECTIONS } from './components/SettingsNav';
 import GeneralSection from './components/sections/GeneralSection';
 import PermissionsSection from './components/sections/PermissionsSection';
@@ -17,12 +18,6 @@ import VoiceSettings from './components/VoiceSettings';
 import styles from './Settings.module.css';
 
 const VALID_SECTIONS = new Set(SETTINGS_SECTIONS.map((s) => s.key));
-
-function initialSection(): string {
-  if (typeof window === 'undefined') return 'general';
-  const hash = window.location.hash.replace('#', '');
-  return VALID_SECTIONS.has(hash) ? hash : 'general';
-}
 
 function renderSection(section: string) {
   switch (section) {
@@ -40,8 +35,10 @@ function renderSection(section: string) {
 }
 
 export function Settings() {
-  const isMobile = useIsMobile();
-  const [section, setSection] = useState<string>(initialSection);
+  const isCompact = useMediaQuery('(max-width: 64rem)');
+  const navigate = useNavigate();
+  const hash = useLocation({ select: (location) => location.hash });
+  const section = VALID_SECTIONS.has(hash) ? hash : 'general';
 
   // Load config from gateway on mount (idempotent; also runs on app boot).
   useEffect(() => {
@@ -49,10 +46,7 @@ export function Settings() {
   }, []);
 
   function selectSection(key: string) {
-    setSection(key);
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', `#${key}`);
-    }
+    void navigate({ hash: key, replace: true });
   }
 
   const header = (
@@ -61,7 +55,7 @@ export function Settings() {
     </div>
   );
 
-  if (isMobile) {
+  if (isCompact) {
     return (
       <div className={styles.mobilePage}>
         {header}

@@ -100,20 +100,24 @@ export class ApiError extends Error {
  * Two cases:
  *  1. fetch() itself rejected (status 0, code "network_error"): connection
  *     refused, DNS failure, offline, or CORS preflight rejection.
- *  2. In dev the Vite proxy sits between the browser and the gateway. When
- *     the gateway process is DOWN the proxy returns 502/503/504. The server
- *     was technically reachable (the proxy) but the real backend is absent.
- *     We treat these proxy error codes as connectivity loss so the reconnecting
- *     indicator fires correctly. A 500 from a live gateway with a JSON error
- *     body is NOT caught here (it has a readable ApiError message instead).
+ *  2. A proxy sits between the browser and the gateway (the Vite proxy in
+ *     dev, nginx in the container). When the gateway process is DOWN the
+ *     proxy returns 502/503/504. The server was technically reachable (the
+ *     proxy) but the real backend is absent. We treat these proxy error codes
+ *     as connectivity loss so the reconnecting indicator fires correctly. A
+ *     500 from a live gateway with a JSON error body is NOT caught here (it
+ *     has a readable ApiError message instead). Neither is a 503 the gateway
+ *     sent itself: its error body carries a `code`, a proxy's does not (BB-263).
  */
 export function isNetworkError(err: unknown): boolean {
   if (!(err instanceof ApiError)) return false;
   if (err.status === 0 && err.code === 'network_error') return true;
-  // Vite-proxy-down heuristic: 502 Bad Gateway, 503 Service Unavailable,
-  // 504 Gateway Timeout all indicate the upstream gateway is unreachable.
-  if (err.status === 502 || err.status === 503 || err.status === 504) return true;
-  return false;
+  return isGatewayDownStatus(err.status) && err.code === undefined;
+}
+
+/** True for the statuses a proxy answers with when the gateway behind it is unreachable. */
+function isGatewayDownStatus(status: number): boolean {
+  return status === 502 || status === 503 || status === 504;
 }
 
 function buildUrl(path: string, params?: Record<string, unknown>): string {
@@ -199,10 +203,13 @@ async function request<T>(
     throw new ApiError(msg, 0, 'network_error');
   }
 
-  // We reached the server (any HTTP response, including 5xx): clear reconnecting.
+  if (!res.ok) {
+    const err = await parseError(res, method, path);
+    // The gateway answered unless a proxy in front of it reported it unreachable (BB-263).
+    _setReconnecting?.(isNetworkError(err));
+    throw err;
+  }
   _setReconnecting?.(false);
-
-  if (!res.ok) throw await parseError(res, method, path);
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;

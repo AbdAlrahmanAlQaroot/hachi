@@ -22,7 +22,7 @@ import styles from './VoiceSettings.module.css';
 import panelStyles from './panel.module.css';
 
 const OPENAI_VOICES = ['alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer'];
-const SAMPLE_TEXT = "Hi, I'm Hachi. This is how I'll sound.";
+const SAMPLE_TEXT = 'Hi, this is Hachi. This is how Hachi will sound.';
 
 export default function VoiceSettings() {
   const [config, setConfig] = useState<VoiceConfig | null>(null);
@@ -272,14 +272,14 @@ export default function VoiceSettings() {
                         .join(' ')}
                       style={{
                         borderRadius: 9,
-                        border: `1px solid ${sel ? 'var(--hachi-brand)' : 'var(--hachi-line)'}`,
+                        border: `1px solid ${sel ? 'var(--hachi-trust)' : 'var(--hachi-line)'}`,
                         font: `${sel ? 500 : 400} 12.5px var(--font-body)`,
                       }}
                     >
                       <Icon
                         name={isPlaying ? 'volume-2' : 'play'}
                         size={13}
-                        style={{ color: sel ? 'var(--hachi-brand)' : 'var(--hachi-muted)' }}
+                        style={{ color: sel ? 'var(--hachi-trust)' : 'var(--hachi-muted)' }}
                       />
                       {v}
                     </button>

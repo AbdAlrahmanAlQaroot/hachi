@@ -42,6 +42,25 @@ afterEach(() => {
 });
 
 describe('ConversationComposer: sending', () => {
+  it.each(['A draft', '/me'])('leaves Enter to the input method in %s', (draft) => {
+    const box = renderComposer();
+    type(box, draft);
+    expect(fireEvent.keyDown(box, { key: 'Enter', isComposing: true })).toBe(true);
+    expect(startTask).not.toHaveBeenCalled();
+    expect(useStore.getState().composer).toBe(draft);
+  });
+
+  it('shows the send shortcut only when the draft is ready', () => {
+    const box = renderComposer();
+    expect(screen.queryByText(/Enter to send/)).toBeNull();
+    type(box, 'Draft');
+    expect(screen.getByText(/Enter to send/).textContent).toContain('Shift+Enter');
+    fireEvent.keyDown(box, { key: 'Enter', shiftKey: true });
+    expect(startTask).not.toHaveBeenCalled();
+    type(box, '/me');
+    expect(screen.queryByText(/Enter to send/)).toBeNull();
+  });
+
   it('sends the draft on Enter', () => {
     const box = renderComposer();
     type(box, 'Summarize my inbox');
@@ -58,6 +77,18 @@ describe('ConversationComposer: sending', () => {
 });
 
 describe('ConversationComposer: slash commands', () => {
+  it('keeps focus in the draft after picking a command and clears the menu reference', () => {
+    const box = renderComposer();
+    box.focus();
+    type(box, '/me');
+    const item = screen.getByRole('option', { name: /memory/ });
+    if (fireEvent.mouseDown(item)) item.focus();
+    fireEvent.click(item);
+    expect(document.activeElement).toBe(box);
+    expect(useStore.getState().composer).toBe('/memory ');
+    expect(box.hasAttribute('aria-controls')).toBe(false);
+  });
+
   it('shows the matching commands while you type one', () => {
     const box = renderComposer();
     type(box, '/me');

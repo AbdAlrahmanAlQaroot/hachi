@@ -250,6 +250,8 @@
   inset: 0;
   background: rgba(28, 26, 32, 0.22);
   display: grid;
+  /* One track as wide as the screen, so the prompt's max-width has something to cap against. */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
   z-index: 10;

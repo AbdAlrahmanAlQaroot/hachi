@@ -9,6 +9,7 @@
 
 .title {
   margin: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-weight: 500;
   font-size: 18px;
@@ -25,11 +26,14 @@
 }
 
 .closeButton {
+  flex-shrink: 0;
   border: none;
   background: transparent;
   color: var(--hachi-muted);
   cursor: pointer;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 6px;
   border-radius: 8px;
 }
@@ -46,7 +50,7 @@
 
 .kindGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
   gap: 8px;
 }
 
@@ -57,14 +61,17 @@
   gap: 6px;
   padding: 10px 4px;
   cursor: pointer;
-}
-
-.kindOptionSelected {
-  background: var(--hachi-brand-tint);
-}
-
-.kindOptionUnselected {
+  font-family: inherit;
+  border: var(--border);
+  border-radius: var(--radius-md);
   background: var(--hachi-canvas);
+  color: var(--hachi-ink);
+}
+
+.kindOption[aria-pressed="true"] {
+  background: var(--hachi-trust-tint);
+  border-color: var(--hachi-trust);
+  color: var(--hachi-trust);
 }
 
 .logoTile {
@@ -81,14 +88,7 @@
   font-size: 11px;
   text-align: center;
   line-height: 1.2;
-}
-
-.kindLabelSelected {
-  color: var(--hachi-brand);
-}
-
-.kindLabelUnselected {
-  color: var(--hachi-ink);
+  overflow-wrap: anywhere;
 }
 
 .fields {
@@ -138,6 +138,10 @@
 
 .revealKeyButton {
   position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: var(--space-5);
+  min-height: var(--space-5);
   right: 8px;
   border: none;
   background: transparent;
@@ -189,14 +193,15 @@
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
+  overflow-wrap: anywhere;
 }
 
 .probeResultOk {
-  color: var(--hachi-success);
+  color: var(--hachi-success-fg);
 }
 
 .probeResultError {
-  color: var(--hachi-danger);
+  color: var(--hachi-danger-fg);
 }
 
 .optionalTag {
@@ -222,8 +227,14 @@
   margin-top: 4px;
 }
 
+.modelToggle {
+  margin-top: var(--space-1);
+}
+
+.modelToggle,
 .advancedToggle {
   display: inline-flex;
+  min-height: var(--space-5);
   align-items: center;
   gap: 6px;
   align-self: flex-start;
@@ -254,6 +265,7 @@
 
 .httpHeaderKey {
   width: 100%;
+  min-width: 0;
   height: 40px;
   padding: 0 12px;
   border-radius: 10px;
@@ -267,6 +279,7 @@
 
 .httpHeaderValue {
   width: 100%;
+  min-width: 0;
   height: 40px;
   padding: 0 12px;
   border-radius: 10px;
@@ -279,6 +292,8 @@
 }
 
 .removeHeaderButton {
+  display: grid;
+  place-items: center;
   height: 40px;
   width: 40px;
   border-radius: 10px;
@@ -286,11 +301,14 @@
   background: transparent;
   color: var(--hachi-muted);
   cursor: pointer;
-  font-size: 16px;
   flex-shrink: 0;
 }
 
 .addHeaderButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: inherit;
   align-self: flex-start;
   height: 32px;
   padding: 0 12px;
@@ -303,17 +321,51 @@
 }
 
 .errorBanner {
+  overflow-wrap: anywhere;
   padding: 10px 14px;
   border-radius: 10px;
   background: var(--hachi-danger-tint);
-  color: var(--hachi-danger);
+  color: var(--hachi-danger-fg);
   font-size: 13px;
 }
 
 .footer {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 14px 22px;
   border-top: 0.5px solid var(--hachi-line);
   flex-shrink: 0;
+}
+
+@media (width < 48rem) {
+  .httpHeaderRow {
+    flex-wrap: wrap;
+  }
+
+  .httpHeaderKey {
+    flex-basis: 100%;
+  }
+}
+
+@media (width < 48rem), (pointer: coarse) {
+  .closeButton,
+  .revealKeyButton,
+  .removeHeaderButton {
+    min-height: calc(var(--space-7) - var(--space-1));
+    min-width: calc(var(--space-7) - var(--space-1));
+  }
+
+  .fields :is(button, input, select),
+  .footer button {
+    min-height: calc(var(--space-7) - var(--space-1));
+  }
+
+  .revealKeyButton {
+    right: 0;
+  }
+
+  .keyInput {
+    padding-right: var(--space-7);
+  }
 }

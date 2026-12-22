@@ -76,3 +76,36 @@ describe('LeashPrompt: button weighting (BB-85)', () => {
     expect(screen.getByText('README.md')).toBeTruthy();
   });
 });
+
+describe('LeashPrompt: leash explanation', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('explains the leash by default', () => {
+    render(<LeashPrompt {...BASE_PROPS} />);
+    expect(screen.getByText(/The leash keeps you in control/)).toBeTruthy();
+  });
+
+  it('leaves the explanation out when the screen already carries it', () => {
+    render(<LeashPrompt {...BASE_PROPS} explain={false} />);
+    expect(screen.queryByText(/The leash keeps you in control/)).toBeNull();
+  });
+});
+
+describe('LeashPrompt: actions on a narrow card (BB-267)', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('lets the three decisions wrap instead of squeezing or clipping them', () => {
+    render(<LeashPrompt {...BASE_PROPS} actionsTestId="actions" />);
+
+    expect(screen.getByTestId('actions').style.flexWrap).toBe('wrap');
+    for (const name of ['Decline', 'Allow once', 'Always allow (grants a standing permission)']) {
+      expect(screen.getByRole('button', { name }).style.minWidth).toBe('max-content');
+    }
+  });
+});

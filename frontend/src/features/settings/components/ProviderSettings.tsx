@@ -8,29 +8,37 @@
 // GET /config/models/all. UI-only redesign; the gateway contract is unchanged.
 
 import type React from 'react';
-import { useEffect, useId, useState, useCallback, useRef } from 'react';
-import {
-  getProviders,
-  removeProvider,
-  testConnection,
-  getRouting,
-  setRouting,
-  listAllModels,
-  addProvider,
-  updateProvider,
-  type ProviderEntry,
-  type ProviderSpec,
-  type CapabilityRow,
-} from '../data';
-import { useStore } from '../../../lib/store/store';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../../components/icons/Icon';
 import { ProviderLogo } from '../../../components/icons/ProviderLogo';
-import { PanelHeader, Banner } from './panel';
-import { AddProviderDialog, type ProviderFormInitial } from './AddProviderDialog';
+import { isNetworkError } from '../../../lib/data/client';
+import { useStore } from '../../../lib/store/store';
+import {
+  addProvider,
+  type CapabilityRow,
+  getProviders,
+  getRouting,
+  listAllModels,
+  type ProviderEntry,
+  type ProviderSpec,
+  removeProvider,
+  setRouting,
+  testConnection,
+  updateProvider,
+} from '../data';
+import {
+  AddProviderDialog,
+  PRIMARY_PROVIDER,
+  PROVIDER_KINDS,
+  type ProviderFormInitial,
+} from './AddProviderDialog';
 import styles from './ProviderSettings.module.css';
+import { Banner, PanelHeader } from './panel';
 import panelStyles from './panel.module.css';
 
 const NO_KEY_KINDS = new Set(['ollama']);
+
+const ENGINE_UNREACHABLE = "Hachi can't reach its engine. Check that it is running, then retry.";
 
 /**
  * Capability slots that have no router implementation yet.
@@ -70,8 +78,10 @@ function ModelSelect({
   placeholder,
   className,
   id,
+  label,
 }: {
   id?: string;
+  label?: string;
   value: string;
   onChange: (v: string) => void;
   allModels: Record<string, string[]>;
@@ -83,6 +93,7 @@ function ModelSelect({
   return (
     <select
       id={id}
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={[styles.modelSelect, className].filter(Boolean).join(' ')}
@@ -90,7 +101,7 @@ function ModelSelect({
       <option value="">{placeholder}</option>
       {value && !known.has(value) && <option value={value}>{value}</option>}
       {grouped.map(([prov, models]) => (
-        <optgroup key={prov} label={prov}>
+        <optgroup key={prov} label={prov === PRIMARY_PROVIDER ? 'Primary provider' : prov}>
           {Array.from(new Set(models))
             .sort()
             .map((m) => (
@@ -127,9 +138,11 @@ function ProviderCard({
     [],
   );
 
-  const isPrimary = provider.name === '__primary__';
+  const isPrimary = provider.name === PRIMARY_PROVIDER;
   const noKey = NO_KEY_KINDS.has(provider.kind);
-  const displayName = isPrimary ? 'Primary provider' : provider.name;
+  const displayName = isPrimary
+    ? (PROVIDER_KINDS.find((kind) => kind.value === provider.kind)?.label ?? provider.kind)
+    : provider.name;
 
   async function handleTest() {
     setTesting(true);
@@ -169,36 +182,22 @@ function ProviderCard({
   if (testing) {
     dotColor = 'var(--hachi-working)';
     statusText = 'Testing…';
-    statusColor = 'var(--hachi-working)';
+    statusColor = 'var(--hachi-working-fg)';
   } else if (status === true) {
     dotColor = 'var(--hachi-success)';
     statusText = 'Connected';
-    statusColor = 'var(--hachi-success)';
+    statusColor = 'var(--hachi-success-fg)';
   } else if (status === false) {
     dotColor = 'var(--hachi-danger)';
     statusText = 'Connection failed';
-    statusColor = 'var(--hachi-danger)';
+    statusColor = 'var(--hachi-danger-fg)';
   } else if (!provider.configured && !noKey) {
     dotColor = 'var(--hachi-working)';
     statusText = 'Needs API key';
-    statusColor = 'var(--hachi-working)';
+    statusColor = 'var(--hachi-working-fg)';
   } else if (noKey) {
     statusText = 'Local';
   }
-
-  const actionBtn: React.CSSProperties = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: 5,
-    height: 28,
-    padding: '0 10px',
-    borderRadius: 8,
-    border: '0.5px solid var(--hachi-line)',
-    background: 'var(--hachi-surface)',
-    color: 'var(--hachi-ink)',
-    font: '500 12px var(--font-body)',
-    cursor: 'pointer',
-  };
 
   return (
     <div className={styles.card}>
@@ -206,7 +205,9 @@ function ProviderCard({
         <span className={styles.logoTile}>
           <ProviderLogo kind={provider.kind} size={20} />
         </span>
-        <span className={styles.cardName}>{displayName}</span>
+        <span className={styles.cardName} title={displayName}>
+          {displayName}
+        </span>
         {isPrimary ? (
           <span className={styles.primaryBadge}>Primary</span>
         ) : (
@@ -216,9 +217,9 @@ function ProviderCard({
 
       <div className={styles.statusLine}>
         <span className={styles.statusDot} style={{ background: dotColor }} />
-        <span className={styles.statusText} style={{ color: statusColor }}>
+        <output className={styles.statusText} style={{ color: statusColor }}>
           {statusText}
-        </span>
+        </output>
       </div>
 
       <div
@@ -243,27 +244,22 @@ function ProviderCard({
       <div className={styles.cardActions}>
         <button
           type="button"
-          style={actionBtn}
+          className={styles.actionButton}
           disabled={testing}
           onClick={() => void handleTest()}
         >
           <Icon name="zap" size={12} />
           Test
         </button>
-        <button type="button" style={actionBtn} onClick={() => onEdit(provider)}>
+        <button type="button" className={styles.actionButton} onClick={() => onEdit(provider)}>
           <Icon name="pencil" size={12} />
           Edit
         </button>
         {!isPrimary && (
           <button
             type="button"
-            style={{
-              ...actionBtn,
-              color: 'var(--hachi-danger)',
-              marginLeft: 'auto',
-              background: confirmRemove ? 'var(--hachi-danger-tint)' : actionBtn.background,
-              border: confirmRemove ? '0.5px solid var(--hachi-danger)' : actionBtn.border,
-            }}
+            className={`${styles.actionButton} ${styles.removeButton}`}
+            data-confirm={confirmRemove}
             aria-label={confirmRemove ? `Confirm remove ${displayName}` : `Remove ${displayName}`}
             title={confirmRemove ? 'Click again to confirm removal' : 'Remove provider'}
             onClick={handleRemoveClick}
@@ -391,6 +387,7 @@ function RoutingPanel({
                       </div>
                     ) : (
                       <ModelSelect
+                        label={row.label}
                         value={caps[row.name]?.[0] ?? ''}
                         onChange={(m) => setCapModel(row.name, m)}
                         allModels={allModels}
@@ -455,7 +452,8 @@ export default function ProviderSettings() {
       setRoutingState(rResp ? { ...rResp, capabilities: rResp.capabilities ?? [] } : null);
       setAllModels(mResp ?? {});
     } catch (e: unknown) {
-      setLoadError(e instanceof Error ? e.message : 'Failed to load provider config');
+      if (isNetworkError(e)) setLoadError(ENGINE_UNREACHABLE);
+      else setLoadError(e instanceof Error ? e.message : 'Failed to load provider config');
     } finally {
       setLoading(false);
     }
@@ -516,7 +514,7 @@ export default function ProviderSettings() {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    color: 'var(--hachi-brand)',
+    color: 'var(--hachi-trust)',
     background: 'transparent',
     cursor: 'pointer',
     font: '500 13px var(--font-body)',
@@ -546,7 +544,9 @@ export default function ProviderSettings() {
           <div>
             <div className={styles.providersHeader}>
               <h3 className={styles.providersTitle}>Providers</h3>
-              <span className={styles.providersCount}>{providers.length} connected</span>
+              <span className={styles.providersCount}>
+                {providers.length ? `${providers.length} total` : 'None yet'}
+              </span>
             </div>
             <div className={styles.providerGrid}>
               {providers.map((p) => (
