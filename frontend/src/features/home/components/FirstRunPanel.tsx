@@ -1,24 +1,25 @@
 // FirstRunPanel: the Home screen's welcome, shown before the first session.
 
 import { Icon } from '../../../components/icons/Icon';
-import { HachiMark } from '../../../components/brand/HachiMark';
+import { HachiMascot } from '../../../components/brand/HachiMascot';
 import styles from './FirstRunPanel.module.css';
 
 // ---- FirstRunPanel: shown when sessions.length === 0 ----
 
 interface FirstRunPanelProps {
+  startDisabled: boolean;
   onStart: () => void;
   onSetup: () => void;
 }
 
-export function FirstRunPanel({ onStart, onSetup }: FirstRunPanelProps) {
+export function FirstRunPanel({ startDisabled, onStart, onSetup }: FirstRunPanelProps) {
   return (
     <div className={styles.panel}>
-      <HachiMark size={40} />
+      <HachiMascot state="on-watch" pose="lying" reduceMotion />
       <div>
         <div className={styles.title}>Welcome. Hachi is ready</div>
         <div className={styles.description}>
-          Give Hachi a task and watch it work. Connect integrations to unlock more capabilities.
+          Take a quick tour or connect the apps you want Hachi to use.
         </div>
       </div>
 
@@ -26,6 +27,7 @@ export function FirstRunPanel({ onStart, onSetup }: FirstRunPanelProps) {
         <button
           type="button"
           className={['hachi-mcp-submit-btn', styles.startButton].filter(Boolean).join(' ')}
+          disabled={startDisabled}
           onClick={onStart}
         >
           <Icon name="arrow-up" size={15} />

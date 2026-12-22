@@ -28,7 +28,7 @@
 
 .check {
   display: inline-flex;
-  color: var(--hachi-success);
+  color: var(--hachi-success-fg);
 }
 
 .settingsLink {
@@ -44,4 +44,8 @@
 
 .settingsLink:hover {
   opacity: 0.8;
+}
+
+.level {
+  font-weight: var(--weight-medium);
 }

@@ -1,0 +1,159 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { initApprovals } from '../src/lib/data/fixtures';
+import { Sidebar } from '../src/components/shell/Sidebar';
+import { useStore } from '../src/lib/store/store';
+import { phoneBlock, ruleBody, stylesheet } from './module-css';
+
+const INITIAL = useStore.getState();
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+  useNavigate: () => vi.fn(),
+  useLocation: () => ({ pathname: '/' }),
+}));
+
+/** jsdom has no matchMedia; answer the phone-width query the shell asks. */
+function stubViewport(phone: boolean) {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: phone,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  useStore.setState(INITIAL, true);
+  useStore.getState().setOperator(false);
+});
+
+describe('Sidebar on desktop (BB-284)', () => {
+  it('shows a streaming reply as work unless a decision needs you', () => {
+    stubViewport(false);
+    useStore.setState({ streaming: true, approvals: [], runs: [] });
+    render(<Sidebar />);
+    expect(screen.getByRole('img', { name: 'Hachi is working' })).toBeTruthy();
+    act(() => useStore.setState({ approvals: initApprovals() }));
+    expect(screen.getByRole('img', { name: 'Hachi is blocked and needs you' })).toBeTruthy();
+  });
+
+  it('exposes the links as a navigation landmark', () => {
+    stubViewport(false);
+    render(<Sidebar />);
+
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: 'Settings' })).toBeTruthy();
+  });
+
+  it('names the search button by the text it shows', () => {
+    stubViewport(false);
+    render(<Sidebar />);
+
+    expect(screen.getByRole('button', { name: /^Search or jump/ })).toBeTruthy();
+  });
+
+  it('toggles operator view from anywhere on its row', () => {
+    stubViewport(false);
+    render(<Sidebar />);
+
+    fireEvent.click(screen.getByText('operator view'));
+
+    expect(screen.getByRole('switch', { name: /operator view/i })).toHaveProperty('checked', true);
+  });
+});
+
+describe('Sidebar drawer on a phone (BB-269)', () => {
+  it('moves focus to search each time the drawer opens', () => {
+    stubViewport(true);
+    render(<Sidebar />);
+    const menu = screen.getByRole('button', { name: 'Open navigation' });
+    menu.focus();
+    fireEvent.click(menu);
+    const search = screen.getByRole('button', { name: /^Search or jump/ });
+    expect(document.activeElement).toBe(search);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(menu);
+    expect(document.activeElement).toBe(search);
+  });
+
+  it('returns focus to the menu button when Escape closes it', () => {
+    stubViewport(true);
+    render(<Sidebar />);
+    const menu = screen.getByRole('button', { name: 'Open navigation' });
+
+    fireEvent.click(menu);
+    within(screen.getByRole('navigation', { name: 'Main' }))
+      .getByRole('link', { name: 'Work' })
+      .focus();
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(menu);
+  });
+
+  it('closes when focus leaves it for the page behind', () => {
+    stubViewport(true);
+    render(
+      <>
+        <Sidebar />
+        <button type="button">On the page</button>
+      </>,
+    );
+    const menu = screen.getByRole('button', { name: 'Open navigation' });
+
+    fireEvent.click(menu);
+    fireEvent.blur(screen.getByRole('link', { name: 'Settings' }), {
+      relatedTarget: screen.getByRole('button', { name: 'On the page' }),
+    });
+
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('stays open when a tap inside it moves focus nowhere', () => {
+    stubViewport(true);
+    render(<Sidebar />);
+    const menu = screen.getByRole('button', { name: 'Open navigation' });
+
+    fireEvent.click(menu);
+    fireEvent.blur(screen.getByRole('link', { name: 'Settings' }));
+
+    expect(menu.getAttribute('aria-expanded')).toBe('true');
+  });
+});
+
+describe('Sidebar layout rules (BB-269)', () => {
+  // The link list was a scroller squeezed between the search box and the budget
+  // widget, so the System group sat below its fold on a laptop and in the drawer.
+  it('lets the drawer scroll as one piece instead of clipping the link list', () => {
+    const phone = phoneBlock(stylesheet('../src/components/shell/Sidebar.module.css'));
+    expect(ruleBody(phone, 'nav')).toMatch(/flex\s*:\s*none/);
+    expect(ruleBody(phone, 'nav')).toMatch(/overflow-y\s*:\s*visible/);
+  });
+
+  it('keeps the menu button visible above the open drawer', () => {
+    const phone = phoneBlock(stylesheet('../src/styles/responsive.css'));
+    expect(ruleBody(phone, 'hachi-sidebar-drawer')).toMatch(
+      /top\s*:\s*var\(--shell-topbar-height\)/,
+    );
+    expect(ruleBody(phone, 'hachi-drawer-backdrop')).toMatch(
+      /top\s*:\s*var\(--shell-topbar-height\)/,
+    );
+  });
+
+  it('sizes the links in the stylesheet, compact on desktop and touch-sized on a phone', () => {
+    const css = stylesheet('../src/styles/interactive.css');
+    expect(ruleBody(css, 'hachi-nav-item')).toMatch(
+      /padding\s*:\s*var\(--space-1\) var\(--space-3\)/,
+    );
+    expect(
+      ruleBody(phoneBlock(stylesheet('../src/styles/responsive.css')), 'hachi-nav-item'),
+    ).toMatch(/min-height\s*:/);
+  });
+});

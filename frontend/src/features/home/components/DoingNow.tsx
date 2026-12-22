@@ -2,6 +2,7 @@
 // Before your first session it shows the first-run welcome instead.
 
 import { useNavigate } from '@tanstack/react-router';
+import { useTaskStarter } from '../../../lib/hooks/useTaskStarter';
 import { useStore } from '../../../lib/store/store';
 import { FirstRunPanel } from './FirstRunPanel';
 import { RunCardHome } from './RunCardHome';
@@ -12,7 +13,7 @@ export function DoingNow() {
   const navigate = useNavigate();
   const runs = useStore((s) => s.runs);
   const sessions = useStore((s) => s.sessions);
-  const startTask = useStore((s) => s.startTask);
+  const { start, reason } = useTaskStarter();
   const openRun = useStore((s) => s.openRun);
   const openSetup = useStore((s) => s.openSetup);
 
@@ -50,10 +51,8 @@ export function DoingNow() {
       {!hasDoing && isFirstRun && (
         <FirstRunPanel
           onSetup={openSetup}
-          onStart={() => {
-            startTask('Give me a quick tour of what you can do');
-            navigate({ to: '/conversation' });
-          }}
+          startDisabled={reason !== null}
+          onStart={() => start('Give me a quick tour of what you can do')}
         />
       )}
     </Section>

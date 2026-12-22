@@ -1,4 +1,4 @@
-Represents one Hachi task. Status pill, thin Torii-red progress bar, and the always-visible budget line — cost is a feature, never hidden.
+Represents one Hachi task. Status pill, thin navy progress bar, and the always-visible budget line — cost is a feature, never hidden.
 
 ```jsx
 <RunCard title="Refactor auth module" status="working" progress={0.4} spent={0.02} budget={1.0} />

@@ -40,6 +40,8 @@
 }
 
 .modeLabel {
+  display: block;
+  cursor: pointer;
   font-size: 14px;
   font-weight: 500;
 }
@@ -82,7 +84,7 @@
 
 .tierOptionSelected {
   border-radius: 12px;
-  border: 1px solid var(--hachi-brand);
+  border: 1px solid var(--hachi-trust);
 }
 
 .tierOptionUnselected {
@@ -98,7 +100,7 @@
 }
 
 .radioOn {
-  background: var(--hachi-brand);
+  background: var(--hachi-trust);
 }
 
 .radioOff {
@@ -159,6 +161,10 @@
 
 .darkModeLabel {
   flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--space-7) - var(--space-1));
+  cursor: pointer;
   font-size: 14px;
 }
 

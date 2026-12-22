@@ -1,0 +1,169 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  height: 100dvh;
+  padding: 14dvh var(--space-3) var(--space-3);
+  background: color-mix(in srgb, var(--hachi-code-bg) 45%, transparent);
+}
+
+.panel {
+  --target: calc(var(--space-7) - var(--space-1));
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, auto) auto;
+  width: min(35rem, 100%);
+  max-height: 100%;
+  min-width: 0;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--hachi-surface);
+  box-shadow: 0 var(--space-5) var(--space-8)
+    color-mix(in srgb, var(--hachi-code-bg) 22%, transparent);
+  color: var(--hachi-muted);
+  font: var(--text-small);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-4);
+  min-height: calc(var(--target) + var(--space-4));
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--hachi-ink);
+  font: var(--text-body);
+}
+
+.input::placeholder {
+  color: var(--hachi-muted);
+}
+
+.control {
+  display: grid;
+  place-items: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--hachi-trust);
+  font: inherit;
+  cursor: pointer;
+}
+
+.control:hover {
+  background: var(--hachi-trust-tint);
+}
+
+/* Keep Close last in the focus trap and within reach above the phone keyboard. */
+.close {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  margin-right: var(--space-2);
+  color: var(--hachi-muted);
+}
+
+.list {
+  grid-column: 1 / -1;
+  max-height: 50dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2);
+  border-top: var(--border);
+}
+
+.group {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.groupLabel {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.label {
+  flex: 1;
+  overflow-wrap: anywhere;
+  color: var(--hachi-ink);
+  font-size: calc(var(--type-body-size) * 0.875);
+}
+
+.option[aria-selected="true"] {
+  background: var(--hachi-trust-tint);
+  color: var(--hachi-trust);
+}
+
+.option[aria-selected="false"] .enter {
+  visibility: hidden;
+}
+
+.footer,
+.help {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.footer {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border);
+}
+
+.panel kbd {
+  padding: 0 var(--space-1);
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  font: var(--text-mono);
+}
+
+@media (max-width: 32rem), (max-height: 28rem) {
+  .backdrop {
+    padding-top: var(--space-3);
+  }
+
+  .help {
+    display: none;
+  }
+
+  .option {
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+  }
+}

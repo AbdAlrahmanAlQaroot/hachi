@@ -63,8 +63,6 @@
   font-size: 11px;
   color: var(--hachi-muted);
   margin-bottom: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .prompt {
@@ -83,8 +81,6 @@
   font-size: 11px;
   color: var(--hachi-muted);
   margin-bottom: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .response {
