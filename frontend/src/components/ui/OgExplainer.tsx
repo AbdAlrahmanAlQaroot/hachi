@@ -47,9 +47,9 @@ function WhyTooltip({ text }: WhyTooltipProps) {
         role="button"
         aria-describedby="og-why-tooltip"
         style={{
-          color: 'var(--hachi-brand)',
+          color: 'var(--hachi-trust)',
           cursor: 'help',
-          borderBottom: '1px dashed var(--hachi-brand)',
+          borderBottom: '1px dashed var(--hachi-trust)',
         }}
         onFocus={show}
         onBlur={hide}
@@ -123,15 +123,15 @@ export function OgExplainer({ headline, body, whyTooltip }: OgExplainerProps) {
         gap: 12,
         padding: '12px 16px',
         borderRadius: 12,
-        background: 'var(--hachi-brand-tint)',
-        border: '0.5px solid var(--hachi-brand)',
+        background: 'var(--hachi-trust-tint)',
+        border: '0.5px solid var(--hachi-line)',
         fontSize: 13,
         color: 'var(--hachi-ink)',
         lineHeight: '20px',
       }}
     >
       <span
-        style={{ color: 'var(--hachi-brand)', display: 'inline-flex', flexShrink: 0, marginTop: 2 }}
+        style={{ color: 'var(--hachi-trust)', display: 'inline-flex', flexShrink: 0, marginTop: 2 }}
       >
         <Icon name="file-code" size={15} />
       </span>

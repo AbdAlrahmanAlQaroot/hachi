@@ -10,10 +10,13 @@
      (visibility keeps it out of the tab order). Open: on-screen. */
   .hachi-sidebar-drawer {
     position: fixed;
-    top: 0;
+    /* Starts under the top bar, so the menu button stays in reach to close it (BB-269). */
+    top: var(--shell-topbar-height);
     left: 0;
     bottom: 0;
     width: 280px;
+    max-width: 100%;
+    box-sizing: border-box;
     z-index: 200;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -32,10 +35,16 @@
       visibility 0s linear 0s;
   }
 
+  /* The drawer scrolls, so its rows keep their height instead of shrinking to fit. */
+  .hachi-sidebar-drawer > * {
+    flex-shrink: 0;
+  }
+
   /* Backdrop: always mounted, fades in/out with opacity */
   .hachi-drawer-backdrop {
     position: fixed;
     inset: 0;
+    top: var(--shell-topbar-height);
     background: rgba(0, 0, 0, 0.35);
     z-index: 199;
     opacity: 0;
@@ -51,7 +60,7 @@
   .hachi-topbar {
     display: flex;
     align-items: center;
-    height: 52px;
+    height: var(--shell-topbar-height);
     padding: 0 16px;
     background: var(--hachi-surface);
     border-bottom: 0.5px solid var(--hachi-line);
@@ -67,6 +76,11 @@
     font-weight: 500;
     color: var(--hachi-ink);
     flex: 1;
+  }
+
+  /* Drawer links: touch-sized rows */
+  .hachi-nav-item {
+    min-height: calc(var(--space-7) - var(--space-1));
   }
 
   /* Hamburger button */
@@ -124,32 +138,6 @@
     padding: 16px 16px 64px !important;
   }
 
-  /* Integration cards: collapse 2-col to 1-col */
-  .hachi-int-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  /* MCP table: hide fixed-width columns, show only server name + status on mobile */
-  .hachi-mcp-table-header span:nth-child(n + 3) {
-    display: none !important;
-  }
-
-  .hachi-mcp-server-row > span:nth-child(n + 2) {
-    display: none !important;
-  }
-
-  /* Show status (first fixed span) but shrink it */
-  .hachi-mcp-table-header span:nth-child(2) {
-    display: inline !important;
-    width: auto !important;
-  }
-
-  .hachi-mcp-server-row > span:nth-child(2) {
-    display: inline-flex !important;
-    width: auto !important;
-    flex-shrink: 0 !important;
-  }
-
   /* ── SetupWizard ── */
 
   .hachi-setup-backdrop {
@@ -203,6 +191,30 @@
   .hachi-spend-stat-grid {
     grid-template-columns: 1fr 1fr !important;
   }
+
+  /* Work task rows: the icon, the title, and the chevron keep the first line, and the
+     status pill and the cost wrap under the title. The title's basis leaves room for
+     the 18px icon, the 16px chevron, and their 14px gaps, which also indent the pill. */
+  .hachi-work-row {
+    --hachi-work-title-basis: calc(100% - var(--space-8));
+
+    flex-wrap: wrap;
+  }
+
+  /* The second and third spans are the status pill and the cost, in the order
+     routes/work.tsx renders them. */
+  .hachi-work-row > span:nth-of-type(2),
+  .hachi-work-row > span:nth-of-type(3) {
+    order: 1;
+  }
+
+  .hachi-work-row > span:nth-of-type(2) {
+    margin-left: var(--space-6);
+  }
+
+  .hachi-work-row > span:nth-of-type(3) {
+    margin-left: auto;
+  }
 }
 
 /* ── Tablet (481px–767px): 2-col kennel instead of fully collapsed ── */
@@ -224,10 +236,6 @@
 /* ── Large desktop (>=1440px): let fixed 2-col card grids use the extra
    width instead of leaving it empty either side of a capped column count. ── */
 @media (min-width: 1440px) {
-  .hachi-int-grid {
-    grid-template-columns: 1fr 1fr 1fr !important;
-  }
-
   .hachi-fact-grid {
     grid-template-columns: 1fr 1fr 1fr !important;
   }

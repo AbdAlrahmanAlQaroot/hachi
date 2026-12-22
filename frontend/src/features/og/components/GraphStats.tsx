@@ -38,7 +38,7 @@ export function GraphStats({ nodes, loaded }: GraphStatsProps) {
         icon="sparkles"
         label="Tokens avoided"
         value={ogStats.avoidedPct}
-        valueColor="var(--hachi-success)"
+        valueColor="var(--hachi-success-fg)"
       />
     </div>
   );

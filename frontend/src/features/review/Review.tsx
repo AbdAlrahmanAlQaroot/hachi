@@ -6,10 +6,10 @@
 //   PUT  /interactions/{id}/rating
 // ============================================================
 
+import { Link } from '@tanstack/react-router';
 import { useEffect } from 'react';
 import { useStore } from '../../lib/store/store';
 import { Icon } from '../../components/icons/Icon';
-import type { AgentInteraction } from '../../lib/data/types';
 import { loadInteractions } from './data';
 import { PendingCard } from '../../components/ui/PendingCard';
 import { InteractionCard } from './components/InteractionCard';
@@ -17,7 +17,7 @@ import styles from './Review.module.css';
 // ---- main screen ----
 
 export function Review() {
-  const interactions = useStore((s) => s.interactions) as AgentInteraction[];
+  const interactions = useStore((s) => s.interactions);
   const loadedReview = useStore((s) => s.loaded.review);
 
   useEffect(() => {
@@ -29,8 +29,7 @@ export function Review() {
       {/* header bar */}
       <div className={styles.header}>
         <h1 className={styles.title}>Review</h1>
-        <span className={styles.subtitle}>rate each turn to improve Hachi</span>
-        <div className={styles.spacer} />
+        <span className={styles.subtitle}>Rate Hachi’s replies</span>
         <span className={styles.turnCount}>
           {interactions.length} turn{interactions.length !== 1 ? 's' : ''}
         </span>
@@ -46,7 +45,12 @@ export function Review() {
               <div className={styles.emptyIcon}>
                 <Icon name="eye" size={28} />
               </div>
-              No interactions to review yet. Start a conversation with Hachi.
+              <h2 className={styles.emptyTitle}>Nothing to review yet</h2>
+              <p>After Hachi replies, you can rate the answer and leave a note here.</p>
+              <Link to="/conversation" className={styles.start}>
+                Start a conversation
+                <Icon name="arrow-right" size={16} />
+              </Link>
             </div>
           ) : (
             interactions.map((ix) => <InteractionCard key={ix.id} ix={ix} />)

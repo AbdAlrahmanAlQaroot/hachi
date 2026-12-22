@@ -64,7 +64,7 @@ export function LeashPrompt({
         color: "var(--text-default)",
         wordBreak: "break-word",
       }}>
-        <span style={{ color: "var(--hachi-brand)" }}>hachi&nbsp;▸</span> {action}
+        <span style={{ color: "var(--hachi-brand-fg)" }}>hachi&nbsp;▸</span> {action}
       </div>
 
       <div style={{ display: "flex", gap: 8 }}>
