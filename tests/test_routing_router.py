@@ -146,6 +146,18 @@ def _make_router(
     return router, provider_reg
 
 
+def _router_for_undeclared_model(model_id: str, provider_names: list[str]) -> ModelRouter:
+    """Build a router whose policy names a model that no provider declares."""
+    return ModelRouter(
+        registry=ModelRegistry(),
+        policy=RoutingPolicy(
+            default_model=model_id, capabilities={Capability.REASONING: [model_id]}
+        ),
+        providers=_FakeProviderRegistry([_FakeProvider(name, []) for name in provider_names]),
+        resilience=RetryPolicy(max_attempts=1),
+    )
+
+
 # ---------------------------------------------------------------------------
 # GATE-ROUTE: determinism
 # ---------------------------------------------------------------------------
@@ -425,6 +437,34 @@ class TestSyntheticDescriptorProviderInference:
 
         desc = _synthetic_descriptor(model_id)
         assert desc.provider == expected_provider
+
+    @pytest.mark.parametrize(
+        ("gateway", "model_id"),
+        [
+            ("openrouter", "openai/gpt-4o-mini"),
+            ("openrouter", "x-ai/grok-4"),
+            ("openrouter", "google/gemini-2.0-flash-001"),
+            ("openrouter", "anthropic/claude-3.5-sonnet"),
+            ("groq", "openai/gpt-oss-120b"),
+            ("together", "openai/gpt-oss-20b"),
+            ("ollama", "openai/gpt-oss-20b"),
+            ("openai-compatible", "google/gemini-2.0-flash-001"),
+        ],
+    )
+    def test_vendor_prefixed_id_stays_on_the_configured_gateway(
+        self, gateway: str, model_id: str
+    ) -> None:
+        """On a gateway, the vendor in the id is part of the model's name (BB-257)."""
+        router = _router_for_undeclared_model(model_id, [gateway])
+
+        assert router.select(Capability.REASONING).descriptor.provider == gateway
+
+    def test_vendor_prefixed_id_leaves_a_provider_that_serves_one_vendor(self) -> None:
+        router = _router_for_undeclared_model(
+            "google/gemini-2.0-flash-001", ["anthropic", "gemini"]
+        )
+
+        assert router.select(Capability.REASONING).descriptor.provider == "gemini"
 
 
 # ---------------------------------------------------------------------------

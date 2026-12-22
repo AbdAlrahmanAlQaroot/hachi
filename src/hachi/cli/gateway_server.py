@@ -137,10 +137,12 @@ def _gateway_readiness_probe() -> tuple[bool, list[str], dict[str, str]]:
 
 
 def _wait_until_interrupted() -> None:
-    """Keep process alive until Ctrl+C without busy looping."""
-    sleeper = threading.Event()
+    """Keep the process alive until Ctrl+C.
+
+    On Windows, Ctrl+C interrupts ``time.sleep`` but not a wait on a lock or an event (BB-332).
+    """
     while True:
-        sleeper.wait(60.0)
+        time.sleep(60.0)
 
 
 def _is_loopback_host(host: str) -> bool:
@@ -194,7 +196,7 @@ def _resolve_gateway_auth_token(host: str) -> str:
     1. ``HACHI_GATEWAY_API_TOKEN`` env var (explicit, takes precedence).
     2. ``HACHI_GATEWAY_API_TOKEN_FILE`` env var → read the file.
     3. Persisted token file (``~/.hachi/gateway-token``).
-    4. Generate a new ``secrets.token_urlsafe(32)``, persist it, print once.
+    4. Generate a new ``secrets.token_urlsafe(32)``, and persist it.
 
     Loopback binding does not skip authentication; it gets a generated token.
     Non-loopback binding still REQUIRES an explicit token (options 1 or 2 above)
@@ -227,15 +229,7 @@ def _resolve_gateway_auth_token(host: str) -> str:
         )
 
     # Loopback: load or generate a persistent token.
-    token, generated = _load_or_generate_gateway_token()
-    if generated:
-        token_path = _default_gateway_token_path()
-        console.print(
-            f"\n[bold yellow]Gateway token generated and saved to:[/bold yellow] {token_path}\n"
-            f"[bold]Token:[/bold] [cyan]{token}[/cyan]\n"
-            f"[dim]Set Authorization: Bearer {token} in your client.\n"
-            f"Re-run to reuse the same token, or delete the file to rotate.[/dim]\n"
-        )
+    token, _ = _load_or_generate_gateway_token()
     return token
 
 
@@ -279,20 +273,28 @@ def _mark_oauth_non_interactive() -> None:
     set_env_default("HACHI_OAUTH_NONINTERACTIVE", "1")
 
 
+def _start_log_file() -> Path:
+    """Send log records to the gateway's rotating log file, and return its path."""
+    from hachi.daemon import _default_log_path, setup_rotating_log
+
+    daemon_log = read_env("HACHI_DAEMON_LOG")
+    if daemon_log:
+        log_path = Path(daemon_log)
+        setup_rotating_log(log_path)
+        return log_path
+    for handler in logging.getLogger().handlers:
+        if isinstance(handler, logging.FileHandler):
+            return Path(handler.baseFilename)
+    log_path = _default_log_path()
+    setup_rotating_log(log_path)
+    return log_path
+
+
 def _run_gateway_http_server(host: str, port: int, attach_runtime: bool) -> None:
     """Run typed gateway endpoints for web and TUI consumers."""
     _mark_oauth_non_interactive()
 
-    # Enable the rotating log when running as a daemon (log path from env or default).
-    from hachi.daemon import _default_log_path, setup_rotating_log
-
-    _daemon_log = read_env("HACHI_DAEMON_LOG")
-    if _daemon_log:
-        setup_rotating_log(Path(_daemon_log))
-    elif not any(True for h in logging.getLogger().handlers if hasattr(h, "baseFilename")):
-        # Only attach file logging if no file handler is already present (e.g. not in tests).
-        setup_rotating_log(_default_log_path())
-
+    _start_log_file()
     ensure_workspace()
     _apply_quick_setup_if_needed()
     if not _pre_flight_check():
@@ -537,5 +539,14 @@ def _build_gateway_control_plane(
         max_prompt_chars=max_prompt_chars,
     )
     if runtime is not None:
+        from hachi.gateway._session_ownership import OwnerAccess
+
+        cp.set_owner_access(
+            OwnerAccess(
+                writer=runtime.set_session_owner,
+                reader=runtime.get_session_owner,
+                bulk_reader=runtime.get_all_session_owners,
+            )
+        )
         _bind_runtime_wake_queue(cp)
     return cp

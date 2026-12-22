@@ -40,58 +40,158 @@ PATH_AT_START="$PATH"
 # the script and the install hangs forever with no output. Fail fast instead.
 export GIT_TERMINAL_PROMPT=0
 
-if [ -t 1 ]; then
-  C_RESET='\033[0m'
-  C_CYAN='\033[36m'
-  C_GREEN='\033[32m'
-  C_YELLOW='\033[33m'
-  C_RED='\033[31m'
-  C_BOLD='\033[1m'
-  C_DIM='\033[2m'
+# Animate only on a real terminal. Logs and CI get plain lines instead.
+LIVE=0
+if [ -t 1 ] && [ "${TERM:-dumb}" != "dumb" ]; then
+  LIVE=1
+  C_RESET=$'\033[0m'
+  C_ACCENT=$'\033[38;5;167m'
+  C_REST=$'\033[38;5;238m'
+  C_GREEN=$'\033[32m'
+  C_YELLOW=$'\033[33m'
+  C_RED=$'\033[31m'
+  C_BOLD=$'\033[1m'
+  C_DIM=$'\033[2m'
 else
-  C_RESET=''
-  C_CYAN=''
-  C_GREEN=''
-  C_YELLOW=''
-  C_RED=''
-  C_BOLD=''
-  C_DIM=''
+  C_RESET='' C_ACCENT='' C_REST='' C_GREEN='' C_YELLOW='' C_RED='' C_BOLD='' C_DIM=''
 fi
 
-step() { printf "${C_CYAN}[%s/4]${C_RESET} ${C_BOLD}%s${C_RESET}\n" "$1" "$2"; }
-ok()   { printf "      ${C_GREEN}✓${C_RESET} %s\n" "$1"; }
-info() { printf "${C_CYAN}==>${C_RESET} %s\n" "$1"; }
-warn() { printf "      ${C_YELLOW}!${C_RESET} %s\n" "$1"; }
-err()  { printf "${C_RED}Error:${C_RESET} %s\n" "$1" >&2; }
+ok()   { printf '  %s✓%s %s\n' "$C_GREEN" "$C_RESET" "$1"; }
+info() { printf '  %s\n' "$1"; }
+warn() { printf '  %s!%s %s\n' "$C_YELLOW" "$C_RESET" "$1"; }
+err()  { printf '  %sError:%s %s\n' "$C_RED" "$C_RESET" "$1" >&2; }
+
+# Read uv or git output on stdin, and print "phase percent finished_mb total_mb".
+# uv names each large download with its size, and says when each one finishes, so
+# the percentage is finished megabytes out of announced megabytes. Python comes
+# first and is a single file, so it shows its size instead of a percentage that
+# would sit at 0. The percent is -1 when there is nothing to measure.
+install_progress() {
+  tr '\r' '\n' | LC_ALL=C awk '
+    /Receiving objects:/ { match($0, /[0-9]+%/); git = substr($0, RSTART, RLENGTH - 1); has_git = 1 }
+    /^ *(Prepared|Installed) [0-9]+ package/ { finished = 1 }
+    $1 == "Downloading" {
+      size = $NF; gsub(/[()]/, "", size)
+      scale = size ~ /KiB$/ ? 1 / 1024 : size ~ /GiB$/ ? 1024 : 1
+      mb[$2] = size * scale
+    }
+    $1 == "Downloaded" { done[$2] = 1 }
+    END {
+      if (has_git) { print "step", git, 0, 0; exit }
+      if (finished) { print "step", -1, 0, 0; exit }
+      for (name in mb) {
+        if (name ~ /^cpython-/) { if (!(name in done)) python = mb[name]; continue }
+        total += mb[name]
+        if (name in done) got += mb[name]
+      }
+      if (python) { printf "python -1 0 %.1f\n", python; exit }
+      if (!total) { print "step", -1, 0, 0; exit }
+      # Smaller packages have no size line, so 100% waits for uv to say it is done.
+      percent = int(100 * got / total); if (percent > 99) percent = 99
+      printf "packages %d %.1f %.1f\n", percent, got, total
+    }'
+}
+
+STEP_LOG=""
+STEP_PID=""
+cleanup() {
+  # A background command ignores Ctrl+C, so stop it here.
+  if [ -n "$STEP_PID" ]; then kill "$STEP_PID" 2>/dev/null || true; fi
+  if [ -n "$STEP_LOG" ]; then rm -f "$STEP_LOG"; fi
+  if [ "$LIVE" -eq 1 ]; then printf '\033[?25h'; fi
+}
+trap cleanup EXIT
+trap 'printf "\n"; exit 130' INT TERM
+
+draw_progress() {
+  local label="$1" percent="$2" shown="$3" detail="$4" frame="$5"
+  local spin=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏') full='' rest='' i
+  printf '\r  %s%s%s %-20s' "$C_ACCENT" "${spin[$((frame % 10))]}" "$C_RESET" "$label"
+  if [ "$percent" -ge 0 ]; then
+    for ((i = 0; i < 28; i++)); do
+      if [ "$i" -lt $((shown * 28 / 100)) ]; then full+='━'; else rest+='━'; fi
+    done
+    printf '%s%s%s%s%s %3d%%  ' "$C_ACCENT" "$full" "$C_REST" "$rest" "$C_RESET" "$shown"
+  fi
+  printf '%s%s%s\033[K' "$C_DIM" "$detail" "$C_RESET"
+}
+
+# Run a command behind one progress line: run_step <label> <command...>
+# Its output goes to a log that is shown only on failure. Stdin is always
+# /dev/null: under `curl … | bash` stdin is the rest of this script, and a git or
+# uv that inherits it swallows every line that has not run yet.
+run_step() {
+  local label="$1" phase percent got total detail text last_text='' shown=0 frame=0 code=0
+  shift
+  if [ "$LIVE" -ne 1 ]; then
+    info "$label..."
+    "$@" </dev/null 2>&1
+    return
+  fi
+
+  STEP_LOG="$(mktemp)"
+  "$@" </dev/null >"$STEP_LOG" 2>&1 &
+  STEP_PID=$!
+  printf '\033[?25l'
+  while kill -0 "$STEP_PID" 2>/dev/null; do
+    read -r phase percent got total <<<"$(install_progress <"$STEP_LOG")"
+    case "$phase" in
+      python) text="Downloading Python" ;;
+      packages) text="Downloading Hachi" ;;
+      *) text="$label" ;;
+    esac
+    if [ "$text" != "$last_text" ]; then
+      if [ "$last_text" = "Downloading Hachi" ]; then
+        draw_progress "$last_text" 100 100 '' "$frame"
+        sleep 0.2
+      fi
+      shown=0
+      last_text="$text"
+    fi
+    # Ease toward the real value, and never run past it or backward.
+    if [ "$percent" -gt "$shown" ]; then shown=$((shown + (percent - shown + 2) / 3)); fi
+    case "$phase" in
+      python) detail="$total MB" ;;
+      packages) detail="$got / $total MB" ;;
+      *) detail='' ;;
+    esac
+    draw_progress "$text" "$percent" "$shown" "$detail" "$frame"
+    frame=$((frame + 1))
+    sleep 0.08
+  done
+  wait "$STEP_PID" || code=$?
+  STEP_PID=""
+  printf '\r\033[K\033[?25h'
+  INSTALLED_VERSION="$(sed -n 's/^ *[+~] hachi-og==\([^ ]*\).*/\1/p' "$STEP_LOG" | tail -n 1)"
+  if [ "$code" -ne 0 ]; then
+    tr '\r' '\n' <"$STEP_LOG" | grep -v '^ *$' | tail -n 12 | sed 's/^/    /' >&2 || true
+  fi
+  rm -f "$STEP_LOG"
+  STEP_LOG=""
+  return "$code"
+}
+INSTALLED_VERSION=""
 
 HAS_TTY=0
 if [ -t 1 ] && { : </dev/tty; } 2>/dev/null; then
   HAS_TTY=1
 fi
 
-printf "\n"
-printf "${C_CYAN}┌──────────────────────────────────────────────────────┐${C_RESET}\n"
-printf "${C_CYAN}│${C_RESET}  ${C_BOLD}Hachi installer${C_RESET}  ${C_DIM}· autonomous agent engine (.og)${C_RESET}    ${C_CYAN}│${C_RESET}\n"
-printf "${C_CYAN}└──────────────────────────────────────────────────────┘${C_RESET}\n\n"
+printf '\n  %s%shachi%s  %sinstaller%s\n\n' "$C_BOLD" "$C_ACCENT" "$C_RESET" "$C_DIM" "$C_RESET"
 
 # 1. Check preconditions first, so the installer doesn't set up a Python toolchain
 #    and only then find git missing (git is required for the source fallback).
-step 1 "Checking prerequisites"
 OS_NAME="$(uname -s 2>/dev/null || echo unknown)"
-ARCH_NAME="$(uname -m 2>/dev/null || echo unknown)"
-ok "Detected ${OS_NAME} (${ARCH_NAME})"
 
 if ! command -v git >/dev/null 2>&1; then
   err "git is required but not installed. Install git and re-run."
   exit 1
 fi
-ok "git found ($(git --version | awk '{print $3}'))"
 
 # 2. Ensure uv (it provisions a suitable Python 3.11+ automatically).
-step 2 "Setting up uv (Python toolchain manager)"
 if ! command -v uv >/dev/null 2>&1; then
-  info "Installing uv..."
-  curl -LsSf https://astral.sh/uv/install.sh </dev/null | sh
+  info "Getting uv, which manages Python for Hachi..."
+  curl -LsSf https://astral.sh/uv/install.sh </dev/null | sh -s -- --quiet
   # The upstream installer writes to ~/.local/bin but does NOT refresh this
   # shell's PATH, so `uv` would be "not found" on every later line.
   export PATH="$HOME/.local/bin:$PATH"
@@ -100,13 +200,11 @@ if ! command -v uv >/dev/null 2>&1; then
     exit 1
   fi
 fi
-ok "uv ready ($(uv --version))"
 
 # 3. Install Hachi. Prefer the published PyPI wheel via `uv tool install` unless
 #    the user pinned a git ref, custom repo, or HACHI_FROM_SOURCE=1.
 #    Automatically fall back to a git source checkout if the PyPI package isn't
 #    reachable yet.
-step 3 "Installing Hachi"
 INSTALLED_VIA="source"
 HACHI_BIN="$BIN_DIR/hachi"
 
@@ -115,8 +213,7 @@ install_from_pypi() {
   if [ -n "$HACHI_VERSION" ]; then
     pkg_spec="hachi-og==${HACHI_VERSION}"
   fi
-  info "Installing ${pkg_spec} from PyPI via uv tool..."
-  if uv tool install --upgrade --python ">=3.11" "$pkg_spec" </dev/null; then
+  if run_step "Installing Hachi" uv tool install --upgrade --python ">=3.11" "$pkg_spec"; then
     export PATH="$HOME/.local/bin:$PATH"
     if command -v hachi >/dev/null 2>&1; then
       HACHI_BIN="$(command -v hachi)"
@@ -128,25 +225,18 @@ install_from_pypi() {
 }
 
 install_from_source() {
-  # Every git call needs `< /dev/null`. Under `curl … | bash` the script's stdin
-  # is the pipe, so a git that inherits it swallows the rest of the script (no
-  # line after the clone runs, and nothing says so) and can block on a
-  # credential prompt forever. With GIT_TERMINAL_PROMPT=0 that hang becomes a
-  # clean, reportable failure instead.
   if [ -d "$INSTALL_DIR/.git" ]; then
-    info "Updating Hachi in $INSTALL_DIR..."
-    if ! git -C "$INSTALL_DIR" pull --ff-only </dev/null; then
+    if ! run_step "Updating the source" git -C "$INSTALL_DIR" pull --ff-only --progress; then
       err "Could not update $INSTALL_DIR (local changes, detached HEAD, or a rewritten history)."
       err "Remove that directory and re-run, or set HACHI_HOME to a fresh path."
       exit 1
     fi
   else
-    info "Cloning Hachi into $INSTALL_DIR..."
-    clone_args=(--depth 1)
+    clone_args=(--progress --depth 1)
     if [ -n "$HACHI_REF" ]; then
       clone_args+=(--branch "$HACHI_REF")
     fi
-    if ! git clone "${clone_args[@]}" "$REPO_URL" "$INSTALL_DIR" </dev/null; then
+    if ! run_step "Getting the source" git clone "${clone_args[@]}" "$REPO_URL" "$INSTALL_DIR"; then
       err "git clone failed. If the repository is private, this installer cannot fetch it."
       exit 1
     fi
@@ -155,8 +245,7 @@ install_from_source() {
   # Report a failure explicitly rather than letting `set -e` abort with a bare
   # uv error after claiming progress.
   cd "$INSTALL_DIR"
-  info "Installing dependencies (this can take a minute)..."
-  if ! uv sync </dev/null; then
+  if ! run_step "Installing Hachi" uv sync; then
     err "Dependency install failed. Run 'uv sync' in $INSTALL_DIR to see the full error."
     exit 1
   fi
@@ -173,21 +262,22 @@ EOF
 
 if [ "$HACHI_FROM_SOURCE" != "1" ] && [ -z "$HACHI_REF" ] && [ -z "${HACHI_REPO:-}" ]; then
   if ! install_from_pypi; then
-    warn "PyPI release unavailable. Falling back to source install."
+    warn "Could not install from PyPI. Installing from source instead."
     install_from_source
   fi
 else
   install_from_source
 fi
-ok "Hachi installed (${INSTALLED_VIA}) at ${HACHI_BIN}"
+if [ "$INSTALLED_VIA" = "source" ]; then
+  ok "Installed Hachi from source"
+else
+  ok "Installed Hachi${INSTALLED_VERSION:+ $INSTALLED_VERSION}"
+fi
 
 # 4. Wire PATH so `hachi` works in new shells without manual guesswork.
-step 4 "Configuring shell PATH"
 PATH_UPDATED=0
 PROFILE_FILE=""
-if [[ ":$PATH_AT_START:" == *":$BIN_DIR:"* ]]; then
-  ok "$BIN_DIR is already on PATH"
-else
+if [[ ":$PATH_AT_START:" != *":$BIN_DIR:"* ]]; then
   case "$(basename "${SHELL:-}")" in
     zsh)  PROFILE_FILE="$HOME/.zshrc" ;;
     bash)
@@ -203,7 +293,7 @@ else
 
   export PATH="$BIN_DIR:$PATH"
   if [ "$HAS_TTY" -eq 1 ] && [ -n "$PROFILE_FILE" ]; then
-    printf "      Add %s to %s automatically? [Y/n] " "$BIN_DIR" "$PROFILE_FILE"
+    printf '  Add hachi to your PATH in %s? [Y/n] ' "$PROFILE_FILE"
     read -r REPLY </dev/tty || REPLY="n"
     if [[ -z "$REPLY" || "$REPLY" =~ ^[Yy]$ ]]; then
       mkdir -p "$(dirname "$PROFILE_FILE")"
@@ -213,7 +303,7 @@ else
         printf '\n# Added by Hachi installer\nexport PATH="%s:$PATH"\n' "$BIN_DIR" >>"$PROFILE_FILE"
       fi
       PATH_UPDATED=1
-      ok "Updated $PROFILE_FILE (run 'source $PROFILE_FILE' or open a new terminal)"
+      ok "Added hachi to your PATH"
     else
       warn "Skipped profile update. Add $BIN_DIR to PATH manually."
     fi
@@ -227,30 +317,31 @@ fi
 #    invocation) fd0 is the pipe, so `-t 0` is always false. Reattach the real
 #    terminal from /dev/tty instead, and skip setup when there is no terminal
 #    (CI, Docker, cron) or HACHI_NO_SETUP=1.
+#    Setup says how it ended and what to type next, also when the person cancels it
+#    (exit code 130), so only a crash needs a message here.
+#    From here on, Ctrl+C belongs to setup and to what it starts. The closing lines
+#    below must still print after it.
+trap - INT TERM
+RAN_SETUP=0
 if [ "$HACHI_NO_SETUP" = "1" ]; then
   info "Skipping guided setup (HACHI_NO_SETUP=1). Run 'hachi quickstart' when ready."
 elif [ "$HAS_TTY" -eq 1 ]; then
-  printf "\n"
-  info "Launching interactive setup guide..."
-  "$HACHI_BIN" quickstart </dev/tty \
-    || info "Setup exited early. Run 'hachi quickstart' whenever you're ready."
+  RAN_SETUP=1
+  SETUP_CODE=0
+  "$HACHI_BIN" quickstart </dev/tty || SETUP_CODE=$?
+  if [ "$SETUP_CODE" -ne 0 ] && [ "$SETUP_CODE" -ne 130 ]; then
+    info "Setup did not finish. Run 'hachi quickstart' whenever you're ready."
+  fi
 else
   info "Installed. No terminal found, so guided setup was skipped. Run 'hachi quickstart' later."
 fi
 
-printf "\n"
-printf "────────────────────────────────────────────────────────\n"
-printf "Hachi is installed!\n"
-if [ "$PATH_UPDATED" -eq 1 ] && [ -n "$PROFILE_FILE" ]; then
-  printf "\nReload your shell so 'hachi' is available everywhere:\n"
-  printf "  source %s\n" "$PROFILE_FILE"
+printf '\n'
+if [ "$PATH_UPDATED" -eq 1 ]; then
+  info "Open a new terminal, or run 'source $PROFILE_FILE', before you type hachi."
 elif [[ ":$PATH_AT_START:" != *":$BIN_DIR:"* ]]; then
-  printf "\nIf 'hachi' isn't found, add this to your shell profile:\n"
-  printf '  export PATH="$HOME/.local/bin:$PATH"\n'
+  info "If 'hachi' isn't found, add this to your shell profile:"
+  info '  export PATH="$HOME/.local/bin:$PATH"'
+elif [ "$RAN_SETUP" -eq 0 ]; then
+  info "Type ${C_BOLD}hachi${C_RESET} to start it any time."
 fi
-printf "\nQuick commands:\n"
-printf "  hachi                  Start the terminal chat TUI\n"
-printf "  hachi quickstart       Re-run the interactive setup guide\n"
-printf "  hachi serve            Launch gateway + web UI\n"
-printf "  hachi doctor           Run environment diagnostics\n"
-printf "────────────────────────────────────────────────────────\n"

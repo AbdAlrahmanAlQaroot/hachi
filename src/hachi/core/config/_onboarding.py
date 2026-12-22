@@ -25,6 +25,7 @@ from hachi.core.config._paths import (
     ensure_directories,
     get_hachi_paths,
 )
+from hachi.core.config._provider_answers import apply_connection_answers
 from hachi.core.config._settings import PermissionTier, ProviderKind
 from hachi.core.security import generate_permissions_og
 from hachi.core.storage import atomic_write_json, quarantine_corrupt_file
@@ -840,9 +841,7 @@ class OnboardingService:
         if isinstance(provider, dict):
             kind = provider.get("kind")
             model = provider.get("model")
-            base_url = provider.get("base_url")
             api_key = provider.get("api_key")
-            api_key_env = provider.get("api_key_env")
             api_key_ref = provider.get("api_key_ref")
 
             if kind is not None:
@@ -872,8 +871,6 @@ class OnboardingService:
                     previous_kind=current_provider_kind,
                     previous_model=current_provider_model,
                 )
-            if base_url is not None:
-                config.provider.base_url = str(base_url).strip() or None
 
             # API key handling. The web wizard sends the raw key as `api_key`;
             # older clients sent it as `api_key_ref`. A raw secret must never land
@@ -882,10 +879,11 @@ class OnboardingService:
             raw_api_key = api_key
             if not raw_api_key and api_key_ref and not looks_like_env_var_name(str(api_key_ref)):
                 raw_api_key = api_key_ref
-                api_key_ref = None
+                provider = {**provider, "api_key_ref": None}
 
-            if api_key_env is not None:
-                config.provider.api_key_env = str(api_key_env).strip() or None
+            apply_connection_answers(
+                config.provider, provider, kind_changed=normalized_kind != current_provider_kind
+            )
 
             if raw_api_key:
                 env_name = persist_provider_api_key(
@@ -897,8 +895,6 @@ class OnboardingService:
                 if env_name:
                     config.provider.api_key_ref = env_name
                     config.provider.api_key_env = env_name
-            elif api_key_ref is not None:
-                config.provider.api_key_ref = str(api_key_ref).strip() or None
 
         safety_tier = plan.answers.get("permission_tier")
         previous_tier = str(config.permissions.tier).strip()

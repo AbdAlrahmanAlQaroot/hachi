@@ -36,6 +36,7 @@ if TYPE_CHECKING:
         resolve_provider_model,
     )
     from hachi.core.config._paths import HachiPaths, ensure_directories, get_hachi_paths
+    from hachi.core.config._provider_answers import apply_connection_answers, is_same_address
     from hachi.core.config._settings import (
         EvalReportSettings,
         EventsSettings,
@@ -62,6 +63,8 @@ _EXPORTS = {
     "set_env_default": "_loader",
     "unset_env": "_loader",
     "write_global_config": "_loader",
+    "apply_connection_answers": "_provider_answers",
+    "is_same_address": "_provider_answers",
     "OnboardingService": "_onboarding",
     "PROVIDER_KEY_URLS": "_onboarding",
     "ProviderProbeResult": "_onboarding",
@@ -117,12 +120,14 @@ __all__ = [
     "RoutingSettings",
     "SearchSettings",
     "VoiceSettings",
+    "apply_connection_answers",
     "chips_for_context",
     "default_api_key_env_for",
     "default_model_for",
     "ensure_directories",
     "forget_provider_api_key",
     "get_hachi_paths",
+    "is_same_address",
     "load_effective_config",
     "looks_like_env_var_name",
     "persist_provider_api_key",

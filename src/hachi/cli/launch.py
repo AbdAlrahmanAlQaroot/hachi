@@ -13,7 +13,11 @@ from rich.panel import Panel
 from rich.prompt import Prompt
 from rich.rule import Rule
 
-from hachi.cli.first_run import _apply_quick_setup_if_needed, _pre_flight_check
+from hachi.cli.first_run import (
+    _apply_quick_setup_if_needed,
+    _pre_flight_check,
+    _run_first_launch_setup,
+)
 from hachi.cli.gateway_server import _resolve_gateway_auth_token, _start_gateway_server
 from hachi.core.sessions import SessionStore
 from hachi.gateway.orchestrator import AgentSession, boot_agent
@@ -221,14 +225,19 @@ def _resolve_resume_target(*, resume: bool, continue_latest: bool) -> str | None
         store.shutdown()
 
 
-def _launch_assistant(*, repl: bool, resume: bool, continue_latest: bool) -> None:
+def _launch_assistant(
+    *, repl: bool, resume: bool, continue_latest: bool, offer_setup: bool = True
+) -> None:
     """Shared entry point for `hachi` and `hachi run`.
 
     REST-only: boots an in-process gateway HTTP server on loopback and launches
     the Hachi Cockpit (Textual TUI) against it over the typed REST/SSE API. This is
     the same gateway that serves the web UI. Pass ``--repl`` for the legacy Rich REPL.
+    ``offer_setup=False`` is for a caller that just ran the guided setup.
     """
     ensure_workspace()
+    if offer_setup:
+        _run_first_launch_setup()
     _apply_quick_setup_if_needed()
     if not _pre_flight_check():
         raise typer.Exit(1)

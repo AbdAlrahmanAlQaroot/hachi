@@ -532,3 +532,20 @@ class TestSecretStoreGatewayAPI:
         rt = _InProcessGatewayRuntime()
         rt.delete_secret("ANTHROPIC_API_KEY")  # targets cred:ANTHROPIC_API_KEY; no-op
         assert store.get("ANTHROPIC_API_KEY") == "sk-sys"
+
+
+def test_the_suite_never_reaches_the_developers_keyring() -> None:
+    """BB-333: a test saved a placeholder over the developer's real API key."""
+    import subprocess
+    import sys
+
+    import keyring
+
+    assert type(keyring.get_keyring()).__name__ == "_MemoryKeyring"
+    child = subprocess.run(
+        [sys.executable, "-c", "import keyring; print(type(keyring.get_keyring()).__module__)"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert child.stdout.strip() == "keyring.backends.fail"
