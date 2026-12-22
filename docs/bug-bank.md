@@ -3567,6 +3567,14 @@ for (const logo of logos) {
 - Avoid: Do not log a traceback for an expected state the user can resolve.
 - Locked by: `tests/unit/core/test_memory_provider.py::test_a_missing_model_warns_once_without_a_traceback`.
 
+### BB-340: Built-in provider kinds ignored their conventional API key env var when `api_key_env` was unset
+
+- Symptom: Setting `[provider] kind = "openrouter"` (or `groq`, `together`, `deepseek`) without `api_key_env` or `api_key_ref` built the LLM client with `api_key=None` even when `OPENROUTER_API_KEY` was exported or saved in the keyring, causing 401 errors while Settings "Test connection" reported OK.
+- Root cause: `create_llm_client` in `src/hachi/core/llm/_client.py` only looked up `api_key_env` from the config dict and never fell back to `default_api_key_env_for(kind)` when both `api_key_ref` and `api_key_env` were unset.
+- Fix: When both `api_key_ref` and `api_key_env` are unset and `base_url` is unset or matches the provider's own URL, `create_llm_client` falls back to `default_api_key_env_for(owner)` (mapping `openai` to `openai-compatible`) for both `_resolve_api_key` and `read_saved_key`.
+- Avoid: Fall back to `default_api_key_env_for(owner)` only when `api_key_ref` and `api_key_env` are both unset and the request still targets the provider's own server (BB-334).
+- Locked by: `tests/test_llm_env_resolution.py::test_builtin_kind_falls_back_to_default_api_key_env`, `tests/test_llm_env_resolution.py::test_builtin_kind_uses_saved_key_when_env_unset`, `tests/test_llm_env_resolution.py::test_custom_base_url_does_not_fall_back_to_default_env_key`, and `tests/test_llm_env_resolution.py::test_explicit_api_key_ref_does_not_fall_back_to_default_env_key`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

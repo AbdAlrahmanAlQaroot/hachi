@@ -948,7 +948,7 @@ def create_llm_client(
             read_env("OPENAI_BASE_URL") if owner == "openai-compatible" else None
         )
         same_server = not effective_base or str(effective_base).rstrip("/") == own_url.rstrip("/")
-        # BB-336: built-in kinds fall back to their default env var when unset.
+        # BB-340: built-in kinds fall back to their default env var when unset.
         effective_env = api_key_env or (
             default_api_key_env_for(owner) if not api_key_ref and same_server else None
         )
