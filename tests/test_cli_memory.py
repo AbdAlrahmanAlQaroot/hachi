@@ -13,6 +13,7 @@ import pytest
 from typer.testing import CliRunner
 
 from hachi.cli.main import app
+from hachi.core.config import HachiPaths
 from hachi.core.memory import FTS5MemoryProvider, MemoryIndex, MemoryWriter
 
 runner = CliRunner()
@@ -68,3 +69,23 @@ def test_memory_stats(memory: FTS5MemoryProvider) -> None:
     assert stats["core_memory"] == 1
     assert stats["user_profile"] == 1
     assert stats["delegation_log"] == 0
+
+
+def test_memory_download_model_announces_and_downloads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = HachiPaths(
+        config_dir=tmp_path / "config",
+        data_dir=tmp_path / "data",
+        cache_dir=tmp_path / "cache",
+        state_dir=tmp_path / "state",
+    )
+    calls: list[Path] = []
+    monkeypatch.setattr("hachi.core.config._paths.get_hachi_paths", lambda: paths)
+    monkeypatch.setattr("hachi.core.memory.download_minilm", calls.append)
+
+    result = runner.invoke(app, ["memory", "download-model"])
+
+    assert result.exit_code == 0, result.output
+    assert "90 MB" in result.output
+    assert calls == [paths.cache_dir / "models" / "all-MiniLM-L6-v2"]

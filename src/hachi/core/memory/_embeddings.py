@@ -5,8 +5,8 @@ protocol with ``all-MiniLM-L6-v2`` on ONNX Runtime. A provider's embedding API c
 implement the same protocol instead.
 
 The model files come from Hugging Face at a pinned revision, are checked against
-their SHA-256 hashes, and are kept in Hachi's cache folder. They are downloaded the
-first time text is embedded.
+their SHA-256 hashes, and are kept in Hachi's cache folder. They are downloaded
+only when the embedder is explicitly allowed to fetch them.
 """
 
 from __future__ import annotations
@@ -58,6 +58,10 @@ class EmbeddingError(HachiError):
         super().__init__(detail, code="memory.embedding_error")
 
 
+class EmbeddingModelNotDownloadedError(EmbeddingError):
+    """The embedding model is absent and automatic download is off."""
+
+
 def _file_matches(path: Path, sha256: str) -> bool:
     if not path.exists():
         return False
@@ -66,6 +70,13 @@ def _file_matches(path: Path, sha256: str) -> bool:
         for block in iter(lambda: handle.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest() == sha256
+
+
+def _model_files_ready(model_dir: Path) -> bool:
+    """Return True when every pinned model file exists with its expected SHA-256."""
+    return all(
+        _file_matches(model_dir / relative, sha256) for relative, sha256 in _MINILM_FILES.items()
+    )
 
 
 def download_minilm(model_dir: Path) -> None:
@@ -103,8 +114,10 @@ def download_minilm(model_dir: Path) -> None:
 class MiniLMEmbedder:
     """Embeds text with ``all-MiniLM-L6-v2`` on ONNX Runtime.
 
-    The model loads on the first call to :meth:`embed`, downloading its files if
-    needed. Loading is guarded by a lock, so threads can share one embedder.
+    The model loads on the first call to :meth:`embed`. It downloads its files
+    only when ``allow_download`` is true, and otherwise raises
+    :class:`EmbeddingModelNotDownloadedError` when files are missing. Loading is
+    guarded by a lock, so threads can share one embedder.
 
     Attributes:
         name: The model's name, stored with each vector.
@@ -114,13 +127,15 @@ class MiniLMEmbedder:
     name = MINILM_NAME
     dimensions = _MINILM_DIMENSIONS
 
-    def __init__(self, model_dir: Path) -> None:
+    def __init__(self, model_dir: Path, *, allow_download: bool = False) -> None:
         """Create an embedder that keeps its model files in ``model_dir``.
 
         Args:
             model_dir: The folder for the model files, usually in Hachi's cache.
+            allow_download: Download missing model files instead of raising.
         """
         self._model_dir = model_dir
+        self._allow_download = allow_download
         self._lock = threading.Lock()
         self._session: Any = None
         self._tokenizer: Any = None
@@ -133,10 +148,17 @@ class MiniLMEmbedder:
         with self._lock:
             if self._session is not None:
                 return
+            if self._allow_download:
+                download_minilm(self._model_dir)
+            elif not _model_files_ready(self._model_dir):
+                raise EmbeddingModelNotDownloadedError(
+                    "The semantic memory embedding model is not downloaded. "
+                    "Run `hachi memory download-model` or set "
+                    "memory.allow_embedding_download = true, then restart Hachi."
+                )
             import onnxruntime
             from tokenizers import Tokenizer
 
-            download_minilm(self._model_dir)
             tokenizer = Tokenizer.from_file(str(self._model_dir / "tokenizer.json"))
             tokenizer.enable_truncation(max_length=_MINILM_MAX_TOKENS)
             tokenizer.enable_padding(pad_id=0, pad_token="[PAD]")  # noqa: S106 (a padding token)

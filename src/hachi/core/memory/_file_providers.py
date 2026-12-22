@@ -13,7 +13,7 @@ import time
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
-from hachi.core.memory._embeddings import EmbeddingError
+from hachi.core.memory._embeddings import EmbeddingError, EmbeddingModelNotDownloadedError
 from hachi.core.memory._listing import MemoryListing, file_listing
 from hachi.core.memory._profiles import Profile, count_profile, profile_file, save_profile_fact
 from hachi.core.memory._provider import (
@@ -313,6 +313,10 @@ class SqliteMemoryProvider(FTS5MemoryProvider):
                     self._vectors.sync(index.read_node_texts(), index.read_episode_ids())
                     self._synced_at = refreshed_at
                 hits = self._vectors.search(query, top_k, episodes=episodes)
+        except EmbeddingModelNotDownloadedError as exc:
+            self._paused_until = float("inf")
+            logger.warning("%s Using keyword search instead.", exc)
+            return []
         except (EmbeddingError, sqlite3.Error):
             self._paused_until = time.monotonic() + self._PAUSE_AFTER_FAILURE_SECONDS
             logger.warning(
