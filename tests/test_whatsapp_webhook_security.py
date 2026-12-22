@@ -237,3 +237,57 @@ def test_invalid_or_oversized_content_length_rejected_cleanly() -> None:
         big_status = conn.getresponse().status
         conn.close()
         assert big_status == 413
+
+
+def test_non_ascii_meta_signature_returns_403_instead_of_type_error() -> None:
+    """Non-ASCII X-Hub-Signature-256 must return 403 cleanly rather than crashing."""
+    body = _meta_body()
+    with _running_server(app_secret="meta-secret", allowed_senders={"+14155551234"}) as srv:
+        conn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+        conn.request(
+            "POST",
+            "/",
+            body=body,
+            headers={
+                "Content-Type": "application/json",
+                "X-Hub-Signature-256": "sha256=\u00e9",
+            },
+        )
+        # Note: http.client encodes header values as latin-1, matching raw wire bytes.
+        resp = conn.getresponse()
+        resp.read()
+        conn.close()
+        assert resp.status == 403
+
+
+def test_non_ascii_twilio_signature_returns_403_instead_of_type_error() -> None:
+    """Non-ASCII X-Twilio-Signature must return 403 cleanly rather than crashing."""
+    body = _twilio_body()
+    with _running_server(
+        twilio_auth_token="twilio-token",
+        webhook_url="https://example.test/whatsapp",
+        allowed_senders={"+14155551234"},
+    ) as srv:
+        status, _ = _post(
+            srv,
+            body,
+            {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "X-Twilio-Signature": "\u00e9",
+            },
+        )
+        assert status == 403
+
+
+def test_non_ascii_verify_token_returns_403_instead_of_type_error() -> None:
+    """URL-encoded non-ASCII hub.verify_token must return 403 cleanly rather than crashing."""
+    with _running_server(verify_token="secret-token") as srv:
+        conn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+        conn.request(
+            "GET",
+            "/?hub.mode=subscribe&hub.verify_token=%C3%A9&hub.challenge=abc123",
+        )
+        resp = conn.getresponse()
+        resp.read()
+        conn.close()
+        assert resp.status == 403

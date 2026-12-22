@@ -157,7 +157,7 @@ def verify_meta_signature(raw_body: bytes, signature_header: str, app_secret: st
         return False
     provided = signature_header.removeprefix("sha256=").lower()
     expected = hmac.new(app_secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(provided, expected)
+    return hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8"))
 
 
 def verify_twilio_signature(
@@ -174,7 +174,7 @@ def verify_twilio_signature(
     payload = url + "".join(f"{key}{val}" for key, val in sorted_pairs)
     digest = hmac.new(auth_token.encode("utf-8"), payload.encode("utf-8"), hashlib.sha1).digest()
     expected = base64.b64encode(digest).decode("ascii")
-    return hmac.compare_digest(signature_header, expected)
+    return hmac.compare_digest(signature_header.encode("utf-8"), expected.encode("utf-8"))
 
 
 # Dispatcher: receives each allowed InboundMessage; its return value is ignored.
@@ -199,8 +199,12 @@ class _WhatsAppRequestHandler(http.server.BaseHTTPRequestHandler):
         challenge = params.get("hub.challenge", [""])[0]
 
         expected = self.server.verify_token
-        # BB-256: fail closed when no verify_token is configured.
-        if expected and mode == "subscribe" and hmac.compare_digest(token, expected):
+        # BB-336: fail closed when no verify_token is configured.
+        if (
+            expected
+            and mode == "subscribe"
+            and hmac.compare_digest(token.encode("utf-8"), expected.encode("utf-8"))
+        ):
             self._respond(200, challenge.encode())
         else:
             self._respond(403, b"Forbidden")

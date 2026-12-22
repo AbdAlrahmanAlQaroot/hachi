@@ -210,6 +210,11 @@ def channel_whatsapp(
             "[yellow]Warning:[/yellow] no META_WHATSAPP_APP_SECRET or TWILIO_AUTH_TOKEN set; "
             "inbound POSTs will fail closed with 403 until configured."
         )
+    if not allowlist:
+        console.print(
+            "[yellow]Warning:[/yellow] no --allow list set; "
+            "inbound messages will be dropped until allowed E.164 numbers are configured."
+        )
     try:
         server.serve_forever()
     except KeyboardInterrupt:
