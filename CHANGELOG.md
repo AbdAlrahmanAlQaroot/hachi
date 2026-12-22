@@ -4,7 +4,57 @@ This file records notable changes to Hachi.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 Until 1.0, a minor version can include breaking changes.
 
-## Unreleased
+## 0.3.0 - 2026-12-22
+
+### Added
+
+- The installers show one progress line with the download percentage and size, and print the full output only when a step fails.
+- The first `hachi` on a terminal runs the guided setup when no provider is set up.
+- GitHub and GitLab integrations read repositories, files, and pull or merge requests.
+  GitHub also has write tools, and each one asks for approval first.
+  `docs/guides/github-integration.md` explains the setup.
+- Bundled skills look up package details for Go modules, Hex, and RubyGems.
+- A request to wake a run goes through a durable job queue, so it survives a restart.
+- The web UI has provider logos and its own favicon.
+
+### Changed
+
+- `hachi quickstart` shows one step at a time on its own screen and asks only for a provider and a key.
+  Guided access and no spending limit are the starting values, and you can change both on the last screen before your settings are saved.
+- The key prompt in `hachi quickstart` shows a dot for each character and a count, so you can tell that a paste arrived.
+- `hachi serve` prints one short line for each message, tool, and error, and writes the full log to `gateway.log`.
+  It also says where the access token is saved instead of printing the token.
+- An MCP server that the agent adds starts only in the unrestricted tier or after you allow it in `[mcp_servers] allowed_servers`.
+- A saved key is used only for its own provider and address.
+  If you use a custom endpoint with a key saved by 0.2.3, enter the key again with `hachi quickstart`.
+- An installed Ollama no longer replaces the recommended provider as the preselected choice.
+
+### Fixed
+
+- Choosing no spending limit in `hachi quickstart` removes a limit saved earlier.
+- Hachi no longer reports every bundled skill as a node ID collision when a session starts.
+- Skills that Hachi learns are saved in your skills folder instead of the installed package, where an upgrade removed them.
+- A key that setup saved in the system keyring works after you close the terminal you ran setup in.
+- Ctrl+C stops `hachi serve` and `hachi gateway` at once on Windows, instead of after up to a minute.
+- Switching provider in setup no longer keeps the old provider's key name and server address, which could send its key to the new server.
+- Changing a provider's address in the web settings asks for its key again instead of sending the saved key to the new server.
+- Setup prompts no longer end with an empty `()`.
+- Gemini tool calls keep the data that Gemini needs on the next turn.
+- A model id such as `openai/gpt-4o-mini` stays on the gateway you configured, such as OpenRouter.
+- The agent stops when it repeats the same tool call or a tool runs too long, and a sub-agent that times out no longer holds up its caller.
+- Memory writes that happen at the same time no longer overwrite each other, and a failed edit keeps the saved fact.
+- Restoring a backup removes leftover SQLite files that could bring back old data.
+- Recovering the job queue no longer releases jobs that are still running.
+- File uploads are no longer held in memory twice, and an interrupted upload leaves nothing behind.
+- The session store opens again right after a crash on Windows.
+- The preview of `hachi session clean` counts every session it would remove.
+
+### Security
+
+- Sessions keep their owner across restarts, and reading a session's messages checks the owner.
+- `browser_screenshot`, terminal commands, file downloads, and blob storage follow the allowed and blocked paths.
+- Skill packs can no longer write or delete files outside their own folder through a crafted name, path, or link.
+- Invalid gateway limits and timeouts fall back to safe values instead of blocking the server.
 
 ## 0.2.3 - 2026-12-17
 

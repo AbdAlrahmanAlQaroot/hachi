@@ -33,40 +33,40 @@ class ProviderSpec:
 PROVIDER_CATALOG: tuple[ProviderSpec, ...] = (
     ProviderSpec(
         kind="anthropic",
-        label="Anthropic (Claude)",
-        tagline="Recommended. Most reliable tool use and .og skill following",
+        label="Anthropic",
+        tagline="Claude models",
         env_flag="anthropic_env",
     ),
     ProviderSpec(
         kind="openai-compatible",
-        label="OpenAI / Compatible",
-        tagline="GPT-4o / o-series or any OpenAI-compatible endpoint",
+        label="OpenAI",
+        tagline="GPT models",
         env_flag="openai_env",
     ),
     ProviderSpec(
         kind="gemini",
         label="Google Gemini",
-        tagline="Generous free tier via Google AI Studio",
+        tagline="Key from Google AI Studio",
         env_flag="gemini_env",
         free_hint=True,
     ),
     ProviderSpec(
         kind="openrouter",
         label="OpenRouter",
-        tagline="100+ models behind a single API key",
+        tagline="Many models behind one key",
         env_flag="openrouter_env",
     ),
     ProviderSpec(
         kind="groq",
         label="Groq",
-        tagline="Fast Llama inference, free developer tier",
+        tagline="Fast open-weight models",
         env_flag="groq_env",
         free_hint=True,
     ),
     ProviderSpec(
         kind="deepseek",
         label="DeepSeek",
-        tagline="Low-cost reasoning & coding models",
+        tagline="Low-cost reasoning and coding models",
         env_flag="deepseek_env",
     ),
     ProviderSpec(
@@ -77,18 +77,22 @@ PROVIDER_CATALOG: tuple[ProviderSpec, ...] = (
     ),
     ProviderSpec(
         kind="ollama",
-        label="Ollama (Local, Free)",
-        tagline="Private: runs locally on your machine, no API key",
+        label="Ollama",
+        tagline="Open models, no key needed",
         env_flag="ollama_cli",
         free_hint=True,
     ),
     ProviderSpec(
         kind="custom",
-        label="Custom / self-hosted endpoint",
-        tagline="Any OpenAI-compatible server over http (LM Studio, vLLM, llama.cpp)",
+        label="Custom endpoint",
+        tagline="Your own server over http: LM Studio, vLLM, llama.cpp",
         env_flag="",
     ),
 )
+
+
+_LOCAL_KINDS = frozenset({"ollama", "custom"})
+_COMMON_KINDS = frozenset({"anthropic", "openai-compatible", "gemini", "ollama"})
 
 
 # The "custom" entry above is a UI affordance, not a provider kind. It configures
@@ -154,6 +158,13 @@ def _configured_provider_for_quickstart(svc: OnboardingService, paths: HachiPath
     return None
 
 
+def _provider_label(kind: str, *, is_custom: bool = False) -> str:
+    """Return the name to show for a provider kind."""
+    if is_custom:
+        return "your endpoint"
+    return next((spec.label for spec in PROVIDER_CATALOG if spec.kind == kind), kind)
+
+
 def _normalize_base_url(raw: str) -> str:
     """Validate a user-supplied endpoint URL, defaulting a bare host to http.
 
@@ -185,6 +196,7 @@ def _prompt_custom_endpoint(console: Console) -> tuple[str, str]:
         raw = Prompt.ask(
             "  Base URL [dim](http:// is fine for a local service)[/dim]",
             default="",
+            show_default=False,
             console=console,
         ).strip()
         try:
@@ -197,6 +209,7 @@ def _prompt_custom_endpoint(console: Console) -> tuple[str, str]:
     model = Prompt.ask(
         "  Model id [dim](Enter to auto-detect from the server)[/dim]",
         default="",
+        show_default=False,
         console=console,
     ).strip()
     return base_url, model
@@ -222,7 +235,8 @@ def _build_provider_options(
                 value=KEEP_CURRENT_PROVIDER,
                 label=f"Keep current: {current_provider.kind} ({current_provider.model})",
                 description=endpoint,
-                badge="current ✓",
+                badge="in use",
+                group="Current",
             )
         )
         found_detected = True
@@ -231,10 +245,15 @@ def _build_provider_options(
         is_present = bool(detected.get(spec.env_flag))
         badge = ""
         if is_present:
-            badge = "detected ✓"
-            if not found_detected:
+            # An installed Ollama isn't a choice the user made, unlike a key they set, so
+            # it doesn't take the default from the recommended provider.
+            is_local = spec.kind == "ollama"
+            badge = "found" if is_local else "key found"
+            if not found_detected and not is_local:
                 default_idx = len(options)
                 found_detected = True
+        elif spec.kind == "anthropic":
+            badge = "recommended"
         elif spec.free_hint:
             badge = "free tier"
         options.append(
@@ -243,6 +262,8 @@ def _build_provider_options(
                 label=spec.label,
                 description=spec.tagline,
                 badge=badge,
+                less_common=not is_present and spec.kind not in _COMMON_KINDS,
+                group="On this computer" if spec.kind in _LOCAL_KINDS else "In the cloud",
             )
         )
     return options, default_idx

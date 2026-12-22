@@ -317,7 +317,7 @@ class ProcessSharedServices:
             logger.warning("ProcessSharedServices: workspace skill indexing failed", exc_info=True)
         try:
             if default_skills_dir.exists():
-                skill_engine.load_directory(default_skills_dir)
+                skill_engine.load_defaults(default_skills_dir, overrides_dir=paths.skills_dir)
         except OSError:
             logger.warning("ProcessSharedServices: default-skills indexing failed", exc_info=True)
 

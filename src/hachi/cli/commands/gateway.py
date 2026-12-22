@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import webbrowser
 from pathlib import Path
 from typing import Any
@@ -10,8 +11,10 @@ from urllib.parse import quote
 
 import typer
 from rich.console import Console
+from rich.padding import Padding
 from rich.panel import Panel
 
+from hachi.cli.activity_log import ActivityLog
 from hachi.cli.first_run import _apply_quick_setup_if_needed, _pre_flight_check
 from hachi.cli.frontend_build import find_frontend_dist
 from hachi.cli.gateway_runtime import _InProcessGatewayRuntime, set_active_runtime
@@ -21,6 +24,7 @@ from hachi.cli.gateway_server import (
     _mark_oauth_non_interactive,
     _resolve_gateway_auth_token,
     _run_gateway_http_server,
+    _start_log_file,
     _wait_for_gateway_readiness,
     _wait_until_interrupted,
 )
@@ -64,7 +68,7 @@ _BROWSER_OPT_OUT_VALUES = frozenset({"1", "true", "yes"})
 
 
 def _start_serve_gateway(
-    host: str, port: int, frontend_dist: Path | None
+    host: str, port: int, frontend_dist: Path | None, activity: ActivityLog
 ) -> tuple[GatewayHTTPServer, str, _InProcessGatewayRuntime, str]:
     """Start the server `hachi serve` prints the URL for, and wait until it answers.
 
@@ -72,6 +76,7 @@ def _start_serve_gateway(
         host: The interface to bind.
         port: The port to bind, or 0 to let the OS pick one.
         frontend_dist: The built web UI to mount, or None to serve the API only.
+        activity: Where to report what the sessions do.
 
     Returns:
         The running server, its base URL, the in-process runtime it serves, and the
@@ -81,7 +86,7 @@ def _start_serve_gateway(
         OSError: If the server cannot start or does not answer the readiness route.
     """
     auth_token = _resolve_gateway_auth_token(host)
-    runtime = _InProcessGatewayRuntime()
+    runtime = _InProcessGatewayRuntime(on_event=activity.on_event)
     # Publish the active runtime so resume.py can rehydrate cold-start sessions.
     set_active_runtime(runtime)
 
@@ -95,12 +100,20 @@ def _start_serve_gateway(
     try:
         base_url = f"http://{host}:{server.start()}"
         _wait_for_gateway_readiness(base_url, startup_timeout_seconds())
+        _send_server_logs_to_root()
     except OSError:
         server.stop()
         runtime.shutdown()
         set_active_runtime(None)
         raise
     return server, base_url, runtime, auth_token
+
+
+def _send_server_logs_to_root() -> None:
+    """Take uvicorn's own output off the terminal, so its records reach the log file."""
+    server_logger = logging.getLogger("uvicorn")
+    server_logger.handlers.clear()
+    server_logger.propagate = True
 
 
 def _web_ui_url(base_url: str, auth_token: str) -> str:
@@ -194,48 +207,55 @@ def serve(
     if not _pre_flight_check():
         raise typer.Exit(1)
 
-    runtime: _InProcessGatewayRuntime | None = None
-    server: GatewayHTTPServer | None = None
-    auth_token = ""
+    log_path = _start_log_file()
+    activity = ActivityLog(console)
     try:
-        server, base_url, runtime, auth_token = _start_serve_gateway(host, port, _frontend_dist)
+        with activity:
+            server, base_url, runtime, auth_token = _start_serve_gateway(
+                host, port, _frontend_dist, activity
+            )
     except OSError as exc:
         console.print(f"[bold red]Failed to start gateway:[/] {exc}")
         raise typer.Exit(1) from exc
 
-    # The gateway answers readiness by now, so the browser lands on a working page.
-    if open_browser and _frontend_dist is not None:
-        _open_web_ui(base_url, auth_token)
-
-    frontend_line = (
-        f"Web UI:     [cyan]{base_url}[/cyan]\n"
-        "Auth help:  open [cyan]hachi serve --open[/cyan] for an authenticated URL\n"
-        if _frontend_dist
-        else ""
-    )
-    console.print(
-        Panel(
-            "[bold green]Hachi is running.[/bold green]\n\n"
-            f"{frontend_line}"
-            f"API:        [cyan]{base_url}/docs[/cyan]\n"
-            f"Readiness:  [cyan]{base_url}/readiness[/cyan]\n"
-            f"Auth:       [cyan]Authorization: Bearer <token>[/cyan]\n"
-            f"Token file: [cyan]{_default_gateway_token_path()}[/cyan]\n\n"
-            "Press [bold]Ctrl+C[/bold] to stop.",
-            title="Hachi Serve",
-            border_style="green",
-        )
-    )
-
     try:
-        _wait_until_interrupted()
+        with activity:
+            _print_serve_summary(base_url, log_path, web_ui=_frontend_dist is not None)
+            # The gateway answers readiness by now, so the browser lands on a working page.
+            if open_browser and _frontend_dist is not None:
+                _open_web_ui(base_url, auth_token)
+            _wait_until_interrupted()
     except KeyboardInterrupt:
-        console.print("[dim]Stopping...[/dim]")
+        console.print("\n  [dim]Stopping...[/dim]")
     finally:
-        if runtime is not None:
-            runtime.shutdown()
-        if server is not None:
-            server.stop()
+        # The activity log is closed by now, so closing connections adds no lines to it.
+        runtime.shutdown()
+        server.stop()
+
+
+def _print_serve_summary(base_url: str, log_path: Path, *, web_ui: bool) -> None:
+    """Print where Hachi is running, above the activity lines."""
+    lines = [
+        f"[dim]API:[/dim]        {base_url}/docs",
+        f"[dim]Token file:[/dim] {_default_gateway_token_path()}",
+        f"[dim]Full log:[/dim]   {log_path}",
+    ]
+    if web_ui:
+        lines[:0] = [
+            f"[dim]Web UI:[/dim]     [cyan]{base_url}[/cyan]",
+            "            [dim]hachi serve --open signs you in and opens it[/dim]",
+        ]
+    panel = Panel(
+        "\n".join(lines),
+        title="[bold][green]●[/green] Hachi is running.[/bold]",
+        title_align="left",
+        border_style="dim",
+        padding=(1, 2),
+        expand=False,
+    )
+    console.print()
+    console.print(Padding(panel, (0, 2)), highlight=False)
+    console.print("\n  [bold]Activity[/bold]  [dim]Press Ctrl+C to stop[/dim]\n")
 
 
 def gateway_status(

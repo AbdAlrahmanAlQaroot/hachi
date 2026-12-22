@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from hachi.core.config import (
     RoutingSettings,
     default_api_key_env_for,
+    is_same_address,
     read_env,
     resolve_provider_model,
 )
@@ -34,15 +35,22 @@ def carry_provider_key_fields(
     previous: ProviderSettings | None,
     kind: str,
 ) -> None:
-    """Assign key refs for an updated provider without carrying stale kind refs."""
+    """Assign key refs for an updated provider, keeping old ones only for the same server.
+
+    A key belongs to the kind and address it was entered for (BB-335).
+    """
     if api_key_ref is not None:
         ps.api_key_ref = api_key_ref
         if fallback_env is not None:
             ps.api_key_env = fallback_env
-    elif previous is not None and str(previous.kind).lower() == kind:
+    elif previous is None:
+        return
+    elif str(previous.kind).lower() == kind:
+        if not is_same_address(kind, previous.base_url, ps.base_url):
+            return
         ps.api_key_ref = previous.api_key_ref
         ps.api_key_env = previous.api_key_env
-    elif previous is not None:
+    elif is_same_address(kind, ps.base_url, None):
         default_env = default_api_key_env_for(kind)
         if default_env and read_env(default_env):
             ps.api_key_env = default_env

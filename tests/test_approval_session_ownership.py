@@ -1,4 +1,4 @@
-"""Regression tests for session-bound approval ownership (BB-252)."""
+"""Regression tests for session-bound approval ownership (BB-336)."""
 
 from __future__ import annotations
 
@@ -263,9 +263,11 @@ class TestRuntimeBootPassesSessionId:
         captured: dict[str, Any] = {}
 
         def _boot_with_session(
+            on_event: Any = None,
             resume_session_id: str | None = None,
             session_id: str | None = None,
         ) -> Any:
+            del on_event
             captured["resume_session_id"] = resume_session_id
             captured["session_id"] = session_id
             return object()

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import io
 import os
+import re
 import sys
 import threading
 import time
@@ -21,6 +23,7 @@ from hachi.cli.wizard import _menu as wizard_menu
 from hachi.cli.wizard import _providers as wizard_providers
 from hachi.cli.wizard._context import _SetupInputs
 from hachi.cli.wizard._guided import _ask_next_action
+from hachi.cli.wizard._secret import read_secret
 from hachi.core.config import (
     HachiPaths,
     MemorySettings,
@@ -1053,3 +1056,272 @@ def test_the_wizard_confirms_a_received_key_and_where_it_went(
     assert "Saved ANTHROPIC_API_KEY" in output
     assert "sk-ant-live-key" not in output, "the raw key must never be echoed"
     assert result.key_storage == "keyring"
+
+
+# ── the full-screen flow with arrow keys ────────────────────────────────────
+
+
+def _press(monkeypatch: pytest.MonkeyPatch, keys: list[str]) -> io.StringIO:
+    """Feed *keys* to the arrow menus, and capture what the menus draw."""
+    pressed = iter(keys)
+    drawn = io.StringIO()
+    monkeypatch.setattr(wizard_menu, "_read_key", lambda _fd: next(pressed))
+    monkeypatch.setattr(wizard_menu, "_stdin_fd", lambda: 0)
+    monkeypatch.setattr(wizard_menu, "_menu_mode", lambda _fd: contextlib.nullcontext(True))
+    monkeypatch.setattr("hachi.cli.wizard._guided._supports_arrow_nav", lambda: True)
+    monkeypatch.setattr(sys, "stdout", drawn)
+    return drawn
+
+
+def _accepting_probe(**_kwargs: object) -> ProviderProbeResult:
+    return ProviderProbeResult(ok=True, status_code=200, latency_ms=9, message="Connected.")
+
+
+def test_arrow_setup_asks_only_for_a_provider_and_a_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Access and spending start at safe values instead of being two more questions."""
+    paths = _paths(tmp_path)
+    buf = StringIO()
+    console = Console(file=buf, force_terminal=True, legacy_windows=False, width=100)
+    stored: dict[str, str] = {}
+    _memory_secret_store(monkeypatch, stored)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr("hachi.cli.wizard._guided.find_frontend_dist", lambda: None)
+
+    def _unexpected_prompt(prompt: str = "", *_a: object, **_kw: object) -> str:
+        raise AssertionError(f"only the key is typed, but setup asked: {prompt}")
+
+    monkeypatch.setattr("rich.prompt.Prompt.ask", _unexpected_prompt)
+    # Enter takes Anthropic; the key; then down past "Change settings" to Finish.
+    _press(monkeypatch, ["enter", *"sk-ant-good", "enter", "down", "down", "enter"])
+
+    result = run_guided_setup(
+        console=console, paths=paths, probe_fn=_accepting_probe, interactive_arrows=True
+    )
+
+    assert stored == {"ANTHROPIC_API_KEY": "sk-ant-good"}
+    assert (result.provider_kind, result.permission_tier) == ("anthropic", "guided")
+    assert result.next_action == "exit"
+    assert load_effective_config(paths=paths).limits.max_session_cost_usd is None
+    output = buf.getvalue()
+    assert output.count("\x1b[?1049h") == output.count("\x1b[?1049l") == 1
+    summary = output.split("\x1b[?1049l")[1]
+    assert "Hachi is ready!" in summary, "the result must stay after the screen closes"
+    assert "sk-ant-good" not in output
+
+
+def test_arrow_setup_can_change_access_and_spending_before_saving(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = _paths(tmp_path)
+    console, _buf = _console()
+    _memory_secret_store(monkeypatch, {"ANTHROPIC_API_KEY": "sk-ant-saved"})
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-saved")
+    monkeypatch.setattr("hachi.cli.wizard._guided.find_frontend_dist", lambda: None)
+    monkeypatch.setattr("rich.prompt.Prompt.ask", lambda *_a, **_kw: "2.50")
+    # Provider; "Change settings"; Sandbox (one above Guided); Finish.
+    _press(monkeypatch, ["enter", "down", "enter", "up", "enter", "down", "down", "enter"])
+
+    result = run_guided_setup(
+        console=console, paths=paths, probe_fn=_accepting_probe, interactive_arrows=True
+    )
+
+    assert result.permission_tier == "sandbox"
+    assert result.next_action == "exit"
+    assert load_effective_config(paths=paths).limits.max_session_cost_usd == pytest.approx(2.5)
+
+
+def test_rerunning_setup_starts_from_the_saved_access_and_spending(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Accepting the last screen must not quietly loosen or reset saved limits."""
+    paths = _paths(tmp_path)
+    console, buf = _console()
+    paths.config_dir.mkdir(parents=True)
+    paths.global_config_toml.write_text(
+        '[provider]\nkind = "ollama"\nmodel = "llama3"\n\n'
+        '[permissions]\ntier = "sandbox"\n\n[limits]\nmax_session_cost_usd = 3.0\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("hachi.cli.wizard._guided.find_frontend_dist", lambda: None)
+    _press(monkeypatch, ["enter", "down", "down", "enter"])
+
+    result = run_guided_setup(console=console, paths=paths, interactive_arrows=True)
+
+    assert result.permission_tier == "sandbox"
+    assert load_effective_config(paths=paths).limits.max_session_cost_usd == pytest.approx(3.0)
+    assert "$3.00" in buf.getvalue()
+
+
+def test_choosing_no_limit_removes_a_saved_spending_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """BB-329: Enter means no limit, even when settings.toml already has one."""
+    paths = _paths(tmp_path)
+    console, _buf = _console()
+    paths.config_dir.mkdir(parents=True)
+    paths.global_config_toml.write_text(
+        '[provider]\nkind = "ollama"\nmodel = "llama3"\n\n'
+        '[permissions]\ntier = "sandbox"\n\n[limits]\nmax_session_cost_usd = 3.0\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr("hachi.cli.wizard._guided.find_frontend_dist", lambda: None)
+    monkeypatch.setattr("rich.prompt.Prompt.ask", lambda *_a, **_kw: "")
+    # Keep the provider; change limits; keep Sandbox; Enter at the limit; Finish.
+    _press(monkeypatch, ["enter", "down", "enter", "enter", "down", "down", "enter"])
+
+    run_guided_setup(console=console, paths=paths, interactive_arrows=True)
+
+    assert load_effective_config(paths=paths).limits.max_session_cost_usd is None
+
+
+def test_cancelling_the_full_screen_setup_restores_the_terminal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = _paths(tmp_path)
+    buf = StringIO()
+    console = Console(file=buf, force_terminal=True, legacy_windows=False, width=100)
+    drawn = _press(monkeypatch, ["ctrl_c"])
+
+    with pytest.raises(KeyboardInterrupt):
+        run_guided_setup(console=console, paths=paths, interactive_arrows=True)
+
+    assert "\x1b[?1049l" in buf.getvalue(), "the alternate screen must close"
+    assert drawn.getvalue().endswith("\x1b[?25h"), "the cursor must come back"
+    assert not paths.global_config_toml.exists()
+
+
+def test_a_long_menu_opens_from_its_more_row(monkeypatch: pytest.MonkeyPatch) -> None:
+    drawn = _press(monkeypatch, ["down", "down", "enter", "enter"])
+    options = [
+        SelectOption("alpha", "Alpha"),
+        SelectOption("beta", "Beta"),
+        SelectOption("gamma", "Gamma", less_common=True),
+        SelectOption("delta", "Delta", less_common=True),
+    ]
+
+    picked = select_option(Console(file=StringIO()), "Pick", options, interactive_arrows=True)
+
+    assert picked == "gamma", "opening the row lands on the first option it hid"
+    before_opening = drawn.getvalue().split("More…")[0]
+    assert "Gamma" not in before_opening
+
+
+def test_menu_rows_never_wrap_in_a_narrow_terminal() -> None:
+    """A wrapped row breaks the redraw, which counts one line per option."""
+    options = [SelectOption("a", "Anthropic", "a long description " * 5, badge="key found")]
+    ansi = re.compile(r"\x1b\[[0-9;]*m")
+
+    for width in (24, 40, 80):
+        rows = wizard_menu._render_rows(options, 0, width)
+        assert all(len(ansi.sub("", row)) < width for row in rows), (width, rows)
+
+
+def test_an_installed_ollama_does_not_replace_the_recommended_default() -> None:
+    options, default = wizard_providers._build_provider_options({"ollama_cli": True})
+    assert options[default].value == "anthropic"
+    options, default = wizard_providers._build_provider_options(
+        {"ollama_cli": True, "groq_env": True}
+    )
+    assert options[default].value == "groq", "a key the user set is a choice"
+
+
+# ── the first `hachi` before any setup ──────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("is_terminal", "env_key", "expect_setup"),
+    [(True, None, True), (False, None, False), (True, "sk-ant-env", False)],
+)
+def test_first_launch_runs_the_guided_setup_only_for_a_person_without_a_key(
+    monkeypatch: pytest.MonkeyPatch, is_terminal: bool, env_key: str | None, expect_setup: bool
+) -> None:
+    from hachi.cli import first_run
+
+    ran: list[tuple[object, ...]] = []
+    monkeypatch.setattr("hachi.cli.wizard.run_setup_before_start", lambda *args: ran.append(args))
+    monkeypatch.setattr(
+        first_run,
+        "OnboardingService",
+        lambda: SimpleNamespace(
+            needs_setup=lambda: True,
+            best_provider_from_env=lambda: {"kind": "anthropic"} if env_key else None,
+        ),
+    )
+    tty = SimpleNamespace(isatty=lambda: is_terminal)
+    monkeypatch.setattr(first_run, "sys", SimpleNamespace(stdin=tty, stdout=tty))
+
+    first_run._run_first_launch_setup()
+
+    assert bool(ran) is expect_setup
+
+
+# ── masked key entry ────────────────────────────────────────────────────────
+
+
+def test_a_pasted_key_shows_dots_and_a_count_but_never_itself(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    buf = StringIO()
+    key = "sk-ant-" + "x" * 99
+    drawn = _press(monkeypatch, [*key, "enter"])
+
+    entered = read_secret(Console(file=buf, width=100), "API key")
+
+    assert entered == key
+    shown = buf.getvalue() + drawn.getvalue()
+    assert "•" * 32 in shown
+    assert "106 characters" in shown
+    assert "sk-ant" not in shown and "xx" not in shown
+
+
+@pytest.mark.parametrize("width", [40, 80])
+def test_the_key_prompt_stays_on_one_line(monkeypatch: pytest.MonkeyPatch, width: int) -> None:
+    """A wrapped line can't be redrawn in place, so each key would leave a copy."""
+    buf = StringIO()
+    _press(monkeypatch, [*"x" * 100, "enter"])
+
+    read_secret(Console(file=buf, width=width), "API key")
+
+    assert buf.getvalue().count("\n") == 1
+
+
+def test_a_typed_key_can_be_corrected(monkeypatch: pytest.MonkeyPatch) -> None:
+    _press(monkeypatch, [*"wrong", "\x15", *"goodd", "\x7f", "up", "enter"])
+    assert read_secret(Console(file=StringIO()), "API key") == "good"
+
+
+def test_the_menu_groups_rows_under_headings() -> None:
+    options = [
+        SelectOption("a", "Alpha", group="First"),
+        SelectOption("b", "Beta", group="First"),
+        SelectOption("c", "Gamma", group="Second"),
+    ]
+    ansi = re.compile(r"\x1b\[[0-9;]*m")
+    rows = [ansi.sub("", row).strip() for row in wizard_menu._render_rows(options, 1, 80)]
+    assert rows == ["First", "Alpha", "❯ Beta", "", "Second", "Gamma"]
+
+
+def test_a_rejected_key_names_the_provider_as_the_menu_does(monkeypatch, tmp_path: Path) -> None:
+    paths = _paths(tmp_path)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    buf = StringIO()
+    answers = iter(["", "sk-wrong"])
+    monkeypatch.setattr("rich.prompt.Prompt.ask", lambda *_a, **_k: next(answers))
+
+    def _reject(**_kw: object) -> ProviderProbeResult:
+        return ProviderProbeResult(
+            ok=False, message="API key rejected by openai-compatible (HTTP 401)."
+        )
+
+    with pytest.raises(StopIteration):
+        run_guided_setup(
+            console=Console(file=buf, width=100),
+            paths=paths,
+            provider="openai-compatible",
+            probe_fn=_reject,
+            interactive_arrows=False,
+        )
+
+    assert "API key rejected by OpenAI (HTTP 401)." in buf.getvalue()

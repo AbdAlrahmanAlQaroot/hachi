@@ -464,3 +464,68 @@ def test_forget_provider_api_key_reports_nothing_when_absent(
         get=lambda _k: None, delete=lambda _k: None, set=lambda _k, _v: None
     )
     assert forget_provider_api_key("groq", paths=paths, secret_store=fake_store) == []
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        (
+            {"kind": "openai-compatible", "model": "gpt-4o-mini", "api_key_env": "OPENAI_API_KEY"},
+            {
+                "kind": "openai-compatible",
+                "model": "local",
+                "base_url": "http://127.0.0.1:1234/v1",
+                "api_key_env": None,
+                "api_key_ref": None,
+            },
+        ),
+        (
+            {
+                "kind": "anthropic",
+                "model": "claude-haiku-4-5",
+                "api_key_env": "ANTHROPIC_API_KEY",
+                "api_key_ref": "ANTHROPIC_API_KEY",
+            },
+            {"kind": "ollama", "model": "llama3.1"},
+        ),
+        (
+            {
+                "kind": "openai-compatible",
+                "model": "local",
+                "base_url": "http://127.0.0.1:1234/v1",
+            },
+            {"kind": "groq", "model": "m", "api_key_env": "GROQ_API_KEY"},
+        ),
+    ],
+)
+def test_switching_provider_forgets_the_old_key_name_and_address(
+    tmp_path: Path, before: dict[str, str], after: dict[str, str | None]
+) -> None:
+    """BB-334: one provider's key must not be sent to the next one's server."""
+    service = OnboardingService(paths=_paths(tmp_path))
+    for provider in (before, after):
+        service.apply_setup(service.build_tier_plan("recommended", {"provider": provider}))
+
+    saved = load_effective_config(paths=_paths(tmp_path)).provider
+
+    assert saved.kind == after["kind"]
+    assert saved.base_url == after.get("base_url")
+    assert saved.api_key_env == after.get("api_key_env")
+    assert saved.api_key_ref is None
+
+
+def test_a_setup_answer_left_out_keeps_the_saved_connection(tmp_path: Path) -> None:
+    service = OnboardingService(paths=_paths(tmp_path))
+    first = {
+        "kind": "openai-compatible",
+        "model": "local",
+        "base_url": "http://127.0.0.1:1234/v1",
+        "api_key_env": "OPENAI_API_KEY",
+    }
+    for provider in (first, {"kind": "openai-compatible", "model": "other"}):
+        service.apply_setup(service.build_tier_plan("recommended", {"provider": provider}))
+
+    saved = load_effective_config(paths=_paths(tmp_path)).provider
+
+    assert (saved.model, saved.base_url) == ("other", first["base_url"])
+    assert saved.api_key_env == "OPENAI_API_KEY"

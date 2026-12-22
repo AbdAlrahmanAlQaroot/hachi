@@ -97,7 +97,7 @@ class _SkillsMixin(_RuntimeBase):
         return {"nodes": [], "count": 0}
 
     def _standalone_og_engine(self) -> object | None:
-        """Build (once, cached) a SkillEngine from the bundled default skills.
+        """Build (once, cached) a SkillEngine from the user's and the bundled skills.
 
         The process-shared services are initialized lazily on first session
         boot, so before any conversation exists ``ProcessSharedServices.instance``
@@ -112,15 +112,16 @@ class _SkillsMixin(_RuntimeBase):
             from hachi.og_engine.engine import SkillEngine
 
             engine = SkillEngine(agent_role="orchestrator")
-            default_skills_dir = Path(__file__).parents[2] / "default_skills"
-            if default_skills_dir.exists():
-                engine.load_directory(default_skills_dir)
+            skills_dir = get_hachi_paths().skills_dir
             try:
-                engine.load_directory(get_hachi_paths().skills_dir)
+                engine.load_directory(skills_dir)
             except OSError:
                 logging.getLogger(__name__).debug(
                     "standalone OG engine: workspace load skipped", exc_info=True
                 )
+            default_skills_dir = Path(__file__).parents[2] / "default_skills"
+            if default_skills_dir.exists():
+                engine.load_defaults(default_skills_dir, overrides_dir=skills_dir)
             self._og_engine_cache = engine
             return engine
         except Exception:

@@ -16,8 +16,6 @@ Implements:
 from __future__ import annotations
 
 import contextlib
-import hashlib
-import io
 import logging
 import os
 import sqlite3
@@ -29,6 +27,8 @@ from typing import IO, Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from hachi.core.events import FILE_UPLOADED, RuntimeEvent, now_iso
+from hachi.core.storage._file_lifecycle import IngestCandidate, commit_ingested_file
+from hachi.core.storage._file_spool import spool_and_hash
 from hachi.core.storage._migrations import apply_migrations
 
 logger = logging.getLogger(__name__)
@@ -197,21 +197,28 @@ class LocalStorageProvider:
         """
         dest = self._blob_path(file_id)
         self._dir.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(
-            dir=self._dir, prefix=".tmp_", delete=False, suffix=".part"
-        ) as tmp:
-            tmp_path = Path(tmp.name)
-            written = 0
-            while True:
-                chunk = data.read(_CHUNK)
-                if not chunk:
-                    break
-                if written + len(chunk) > self._max_size:
-                    tmp_path.unlink(missing_ok=True)
-                    raise ValueError(f"File exceeds maximum allowed size ({self._max_size} bytes)")
-                tmp.write(chunk)
-                written += len(chunk)
-        os.replace(tmp_path, dest)
+        tmp_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                dir=self._dir, prefix=".tmp_", delete=False, suffix=".part"
+            ) as tmp:
+                tmp_path = Path(tmp.name)
+                written = 0
+                while True:
+                    chunk = data.read(_CHUNK)
+                    if not chunk:
+                        break
+                    if written + len(chunk) > self._max_size:
+                        raise ValueError(
+                            f"File exceeds maximum allowed size ({self._max_size} bytes)"
+                        )
+                    tmp.write(chunk)
+                    written += len(chunk)
+            os.replace(tmp_path, dest)
+        except BaseException:
+            if tmp_path is not None:
+                tmp_path.unlink(missing_ok=True)
+            raise
         logger.debug("LocalStorageProvider.put: %s (%d bytes)", file_id, written)
 
     def open(self, file_id: str) -> IO[bytes]:
@@ -513,31 +520,6 @@ class FilePipeline:
         self._max_size = max_size_bytes
 
     # ------------------------------------------------------------------
-    # Helpers
-    # ------------------------------------------------------------------
-
-    def _sha256_stream(self, data: IO[bytes]) -> tuple[str, int, bytes]:
-        """Hash *data* in streaming chunks.
-
-        Returns (hex_digest, byte_count, raw_bytes).  This is the only place
-        where bytes accumulate in memory, but we enforce the size cap here so
-        unbounded files are rejected before growing large.
-        """
-        h = hashlib.sha256()
-        size = 0
-        buf = io.BytesIO()
-        while True:
-            chunk = data.read(_CHUNK)
-            if not chunk:
-                break
-            size += len(chunk)
-            if size > self._max_size:
-                raise ValueError(f"File exceeds maximum allowed size ({self._max_size} bytes)")
-            h.update(chunk)
-            buf.write(chunk)
-        return h.hexdigest(), size, buf.getvalue()
-
-    # ------------------------------------------------------------------
     # Public
     # ------------------------------------------------------------------
 
@@ -568,39 +550,19 @@ class FilePipeline:
                 f"Media type not allowed: {base_type!r}. Allowed: {sorted(self._allowed_types)}"
             )
 
-        # 2. Hash + size check (streams once; size cap enforced in _sha256_stream).
-        file_id, size, raw = self._sha256_stream(data)
-
-        # 3. Build preliminary metadata at 'received'.
-        meta = FileMeta(
-            file_id=file_id,
-            name=name,
-            media_type=base_type,
-            size=size,
-            status="received",
-        )
-        self._meta.save(meta)
-
-        # 4. Virus / malware scan.
-        scan_stream = io.BytesIO(raw)
-        result = self._scanner.scan(file_id, scan_stream)
-        if not result.safe:
-            meta = meta.model_copy(update={"status": "quarantined"})
-            self._meta.save(meta)
-            logger.warning(
-                "FilePipeline: quarantined %r: threat=%r scanner=%r",
-                file_id,
-                result.threat,
-                result.scanner,
+        # 2. Bounded streaming hash + size check (never copies full payload into RAM).
+        with spool_and_hash(data, max_size_bytes=self._max_size) as (file_id, size, stream):
+            # 3-5. Scan, store atomically, and commit metadata with rollback on failure.
+            candidate = IngestCandidate(
+                file_id=file_id,
+                name=name,
+                base_type=base_type,
+                size=size,
+                stream=stream,
             )
-            return meta
-
-        # 5. Store bytes atomically.
-        self._meta.update_status(file_id, "validated")
-        store_stream = io.BytesIO(raw)
-        self._storage.put(file_id, store_stream)
-        meta = meta.model_copy(update={"status": "stored"})
-        self._meta.update_status(file_id, "stored")
+            meta = commit_ingested_file(self._meta, self._storage, self._scanner, candidate)
+            if meta.status == "quarantined":
+                return meta
 
         # 6. Emit file.uploaded (triggers reactive extraction via JobRegistry).
         if self._bus is not None:

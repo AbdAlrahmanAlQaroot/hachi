@@ -151,7 +151,21 @@ class _EngineBase:
         for og_file in skills_dir.glob("**/*.og"):
             self.load_file(og_file)
 
-    def load_file(self, filepath: Path) -> None:
+    def load_defaults(self, defaults_dir: Path, *, overrides_dir: Path) -> None:
+        """Add the bundled skills that the user's folder does not already provide.
+
+        Setup copies bundled skills into the user's folder, so most nodes exist in
+        both. The user's copy wins, which is expected and not a collision. New skills
+        still go to the folder from :meth:`load_directory`.
+
+        Args:
+            defaults_dir: The bundled skills.
+            overrides_dir: The user's folder, already loaded with :meth:`load_directory`.
+        """
+        for og_file in defaults_dir.glob("**/*.og"):
+            self.load_file(og_file, user_copy=overrides_dir / og_file.relative_to(defaults_dir))
+
+    def load_file(self, filepath: Path, *, user_copy: Path | None = None) -> None:
         """Parse a single .og file and add its nodes and file-level metadata to the index.
 
         Stores the full OGFile object (with ::meta, ::index, ::schema, ::changelog)
@@ -168,6 +182,8 @@ class _EngineBase:
 
         Args:
             filepath: Absolute path to the .og file.
+            user_copy: Where the user's own copy of a bundled file would be. Nodes
+                already loaded from there are kept without reporting a collision.
         """
         og_file = self._parse_for_load(filepath)
         if og_file is None:
@@ -177,6 +193,9 @@ class _EngineBase:
         file_stem = filepath.stem
         for node in og_file.nodes:
             qualified_id = f"{file_stem}:{node.name}"
+            existing = self._nodes.get(qualified_id)
+            if existing and user_copy and existing.source_file == str(user_copy):
+                continue
             if not self._rejected_node(filepath, qualified_id, node):
                 self._index_node(qualified_id, node)
         self._index_entry_keywords(og_file, file_stem)
@@ -400,9 +419,7 @@ class _EngineBase:
         """Load the usage database from disk. Returns empty dict on error."""
         try:
             if self._usage_path.exists():
-                raw = json.loads(
-                    self._usage_path.read_text(encoding="utf-8")
-                )
+                raw = json.loads(self._usage_path.read_text(encoding="utf-8"))
                 if not isinstance(raw, dict):
                     raise ValueError("skill usage DB must be a JSON object")
                 return raw

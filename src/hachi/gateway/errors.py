@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
@@ -9,6 +10,7 @@ import httpx
 from fastapi.responses import JSONResponse
 
 from hachi.core.llm import LLMNotConfiguredError
+from hachi.core.security import redact_secrets
 from hachi.gateway.schemas.errors import ErrorResponse
 
 if TYPE_CHECKING:
@@ -16,6 +18,8 @@ if TYPE_CHECKING:
 
     from fastapi import FastAPI, Request
     from starlette.exceptions import HTTPException as StarletteHTTPException
+
+logger = logging.getLogger(__name__)
 
 _HTTP_ERROR_CODES: dict[int, str] = {
     400: "bad_request",
@@ -95,6 +99,12 @@ _UPSTREAM_TRANSIENT_STATUSES: frozenset[int] = frozenset({500, 502, 503, 504, 52
 _CLIENT_FORWARDED_STATUSES: frozenset[int] = frozenset({400, 401, 403, 404, 409, 422, 429})
 
 
+def _failed_turn_response(*, status_code: int, code: str, message: str) -> JSONResponse:
+    """Answer a request the model provider failed, and log why, with secrets removed."""
+    logger.error("Model error: %s", redact_secrets(message)[0])
+    return error_response(status_code=status_code, code=code, message=message)
+
+
 def _extract_httpx_error_message(response: httpx.Response) -> str:
     """Pull a human-readable error message from an upstream provider HTTP response."""
     try:
@@ -131,13 +141,13 @@ def _anthropic_error_response(exc: BaseException) -> JSONResponse:
     if not message:
         message = getattr(exc, "message", None) or "AI provider request failed."
     if status_code in _UPSTREAM_TRANSIENT_STATUSES:
-        return error_response(
+        return _failed_turn_response(
             status_code=503,
             code="provider_unavailable",
             message=f"AI provider temporarily unavailable: {message}",
         )
     client_status = status_code if status_code in _CLIENT_FORWARDED_STATUSES else 400
-    return error_response(status_code=client_status, code="provider_error", message=message)
+    return _failed_turn_response(status_code=client_status, code="provider_error", message=message)
 
 
 def register_provider_error_handlers(app: FastAPI) -> None:
@@ -159,7 +169,7 @@ def register_provider_error_handlers(app: FastAPI) -> None:
     async def _llm_not_configured_handler(
         _request: Request, exc: LLMNotConfiguredError
     ) -> JSONResponse:
-        return error_response(
+        return _failed_turn_response(
             status_code=503,
             code="provider_not_configured",
             message=str(exc) or "No LLM provider is configured.",
@@ -172,13 +182,13 @@ def register_provider_error_handlers(app: FastAPI) -> None:
         status_code = exc.response.status_code
         message = _extract_httpx_error_message(exc.response)
         if status_code in _UPSTREAM_TRANSIENT_STATUSES:
-            return error_response(
+            return _failed_turn_response(
                 status_code=503,
                 code="provider_unavailable",
                 message=f"AI provider temporarily unavailable: {message}",
             )
         client_status = status_code if status_code in _CLIENT_FORWARDED_STATUSES else 400
-        return error_response(
+        return _failed_turn_response(
             status_code=client_status,
             code="provider_error",
             message=message,
@@ -189,7 +199,7 @@ def register_provider_error_handlers(app: FastAPI) -> None:
         _request: Request, exc: httpx.RequestError
     ) -> JSONResponse:
         detail = str(exc).strip() or type(exc).__name__
-        return error_response(
+        return _failed_turn_response(
             status_code=503,
             code="provider_unavailable",
             message=f"AI provider unreachable: {detail}",

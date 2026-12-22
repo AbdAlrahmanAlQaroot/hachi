@@ -21,7 +21,8 @@ def _filter_pending_approvals(
     pending: list[dict[str, Any]],
     caller_hash: str,
 ) -> list[dict[str, Any]]:
-    """Filter *pending* approvals using one owner lookup per unique session (BB-252)."""
+    """Hydrate session owners once and filter *pending* approvals per unique session (BB-336)."""
+    control_plane.refresh_session_owners()
     owners: dict[str, str | None] = {}
     visible: list[dict[str, Any]] = []
     for item in pending:
@@ -145,7 +146,7 @@ def build_approvals_router(
     # These endpoints expose the pending-permission queue so that the web
     # companion and other clients can approve/deny agent actions.
     # Both routes are protected by the same auth dependency and C1 ownership checks
-    # as sessions, runs, and interactions (BB-252).
+    # as sessions, runs, and interactions (BB-336).
     approvals_router = APIRouter(
         prefix="/approvals", tags=["approvals"], dependencies=protected_dependencies
     )

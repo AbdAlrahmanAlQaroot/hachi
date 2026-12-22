@@ -360,7 +360,7 @@ export function AddProviderDialog({
           {meta.needsKey && (
             <div>
               <label className={panelStyles.label} htmlFor="provider-api-key">
-                API key{isEditing ? ' (leave blank to keep existing)' : ''}
+                API key{isEditing ? ' (leave blank to keep it, unless the address changes)' : ''}
               </label>
               <div className={styles.keyField}>
                 <input
