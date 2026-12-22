@@ -155,7 +155,7 @@ class TestCrossPlatformDaemonGeneration:
     def test_windows_task_xml_wraps_redirection_with_cmd_and_matches_utf16(
         self, tmp_path: Path
     ) -> None:
-        log = tmp_path / "gateway.log"
+        log = tmp_path / "my logs" / "gateway.log"
         xml = _build_windows_task_xml(
             ["C:\\Program Files\\Hachi\\hachi.exe", "gateway"],
             "Hachi Gateway",
@@ -166,9 +166,8 @@ class TestCrossPlatformDaemonGeneration:
         command_el = root.find(".//t:Exec/t:Command", ns)
         args_el = root.find(".//t:Exec/t:Arguments", ns)
         assert command_el is not None and command_el.text == "cmd.exe"
-        assert args_el is not None and args_el.text is not None
-        assert args_el.text.startswith("/c ")
-        assert ">>" in args_el.text and "2>&1" in args_el.text
+        expected = f'/s /c ""C:\\Program Files\\Hachi\\hachi.exe" gateway >> "{log}" 2>&1"'
+        assert args_el is not None and args_el.text == expected
 
     def test_install_windows_writes_utf16_matching_xml_declaration(self, tmp_path: Path) -> None:
         captured: dict[str, bytes] = {}

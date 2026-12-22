@@ -2829,10 +2829,10 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 
 ### BB-254: Daemon installers produced broken Windows task scheduler XML and unescaped plist/systemd units
 
-- Symptom: Windows Task Scheduler installation failed because `_build_windows_task_xml` declared `UTF-16` while `_install_windows` wrote `UTF-8` and passed `>> ... 2>&1` directly as program arguments instead of wrapping `cmd.exe /c`; macOS plists did not escape XML characters and Linux systemd units did not quote paths with spaces.
-- Root cause: `src/hachi/daemon.py` mismatched XML encoding, omitted `cmd.exe /c`, interpolated raw paths into launchd XML, and joined systemd `ExecStart` with spaces.
-- Fix: wrapped Windows Task Scheduler commands with `cmd.exe /c`, wrote temporary XML with `encoding="utf-16"`, escaped launchd plist values with `xml.sax.saxutils.escape`, and quoted systemd `ExecStart` with `shlex.join`.
-- Avoid: match declared XML encodings to file write encodings, escape all XML strings, and quote shell/systemd command vectors safely.
+- Symptom: Windows Task Scheduler installation failed because `_build_windows_task_xml` declared `UTF-16` while `_install_windows` wrote `UTF-8` and passed `>> ... 2>&1` directly as program arguments instead of wrapping `cmd.exe /s /c "..."`; macOS plists did not escape XML characters and Linux systemd units did not quote paths with spaces.
+- Root cause: `src/hachi/daemon.py` mismatched XML encoding, omitted `cmd.exe /s /c` outer-quote wrapping, interpolated raw paths into launchd XML, and joined systemd `ExecStart` with spaces.
+- Fix: wrapped Windows Task Scheduler commands with `cmd.exe /s /c "..."`, wrote temporary XML with `encoding="utf-16"`, escaped launchd plist values with `xml.sax.saxutils.escape`, and quoted systemd `ExecStart` with `shlex.join`.
+- Avoid: match declared XML encodings to file write encodings, escape all XML strings, wrap multi-quoted `cmd.exe` commands with `/s /c "..."`, and quote shell/systemd command vectors safely.
 - Locked by: `tests/test_dx_crossplatform_validation.py::TestCrossPlatformDaemonGeneration`.
 
 ### BB-255: Gateway status hardcoded version 1.0.0 and JSON logging skipped existing root handlers

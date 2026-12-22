@@ -211,15 +211,18 @@ def _build_windows_task_xml(argv: list[str], task_name: str, log_path: Path) -> 
     Args:
         argv: Full command list (program + arguments).
         task_name: Display name shown in Task Scheduler.
-        log_path: Redirects stdout/stderr in the command via ``cmd /c``.
+        log_path: Redirects stdout/stderr in the command via ``cmd.exe /s /c``.
 
     Returns:
-        UTF-8 XML string suitable for a temporary file.
+        XML string declaring ``UTF-16`` encoding, to be written as UTF-16 for
+        ``schtasks /Create /XML``.
     """
     import xml.sax.saxutils as saxutils
 
-    cmdline = saxutils.escape(subprocess.list2cmdline(argv))
-    log_escaped = saxutils.escape(str(log_path))
+    # cmd.exe /s /c strips the outer pair of quotes verbatim, preserving both
+    # quoted executable and quoted log paths when either contains spaces (BB-254).
+    inner_cmd = f'{subprocess.list2cmdline(argv)} >> "{log_path}" 2>&1'
+    arguments_escaped = saxutils.escape(f'/s /c "{inner_cmd}"')
     name_escaped = saxutils.escape(task_name)
 
     return f"""\
@@ -246,7 +249,7 @@ def _build_windows_task_xml(argv: list[str], task_name: str, log_path: Path) -> 
   <Actions Context="Author">
     <Exec>
       <Command>cmd.exe</Command>
-      <Arguments>/c {cmdline} &gt;&gt; "{log_escaped}" 2&gt;&amp;1</Arguments>
+      <Arguments>{arguments_escaped}</Arguments>
     </Exec>
   </Actions>
 </Task>
