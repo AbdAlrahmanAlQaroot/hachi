@@ -18,7 +18,7 @@
 }
 
 .saves {
-  color: var(--hachi-success);
+  color: var(--hachi-success-fg);
 }
 
 .noSaving {
@@ -45,12 +45,12 @@
 .fullText {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--hachi-muted);
+  color: var(--hachi-ink);
 }
 
 .fill {
   height: 100%;
-  background: var(--hachi-brand);
+  background: var(--hachi-trust);
   display: grid;
   place-items: center;
   min-width: 52px;

@@ -97,12 +97,12 @@ describe('Authoring page', () => {
   it('shows the heading, the .og explainer, and the lead copy', () => {
     show();
     expect(screen.getByRole('heading', { level: 1, name: 'Authoring' })).toBeTruthy();
-    expect(screen.getByText("edit Hachi's own brain, and review every change first")).toBeTruthy();
+    expect(screen.getByText('Edit skills and configuration')).toBeTruthy();
     expect(screen.getByRole('note', { name: 'ObjectGraph explainer' }).textContent).toContain(
-      'a 3-pass graph that cuts token usage by up to 70 %',
+      '3-pass reading lets Hachi check the index and summary before loading the full skill.',
     );
     expect(
-      screen.getByText(/Nothing is written silently\. You hold the leash here too\./),
+      screen.getByText('Generate a patch, review the diff, then choose whether to apply it.'),
     ).toBeTruthy();
   });
 
@@ -350,11 +350,13 @@ describe('Authoring generate patch', () => {
     ]);
   });
 
-  it('generates on Enter but not on Shift+Enter', () => {
+  it('generates on Enter but not on Shift+Enter or during composition', () => {
     show();
     typePrompt('raise the budget');
     const input = screen.getByLabelText('Describe the change you want');
     fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
+    expect(data.generateAuthoring).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
     expect(data.generateAuthoring).not.toHaveBeenCalled();
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(data.generateAuthoring).toHaveBeenCalledTimes(1);

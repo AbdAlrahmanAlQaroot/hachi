@@ -43,7 +43,7 @@ export function RunCard({
         <div style={{
           width: (pct * 100) + "%",
           height: "100%",
-          background: "var(--hachi-brand)",
+          background: "var(--hachi-trust)",
           borderRadius: 999,
           transition: "width var(--dur-slow) var(--ease)",
         }} />

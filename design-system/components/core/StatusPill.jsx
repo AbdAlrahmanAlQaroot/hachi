@@ -5,10 +5,10 @@ import React from "react";
  */
 export function StatusPill({ status = "working", label, style = {}, ...rest }) {
   const map = {
-    working: { bg: "var(--hachi-working-tint)", fg: "#A8651A", dot: "var(--hachi-working)", text: "working" },
+    working: { bg: "var(--hachi-working-tint)", fg: "var(--hachi-working-fg)", dot: "var(--hachi-working)", text: "working" },
     "on-watch": { bg: "var(--hachi-trust-tint)", fg: "var(--hachi-trust)", dot: "var(--hachi-trust)", text: "on watch" },
-    done: { bg: "var(--hachi-success-tint)", fg: "#2C7A50", dot: "var(--hachi-success)", text: "done" },
-    blocked: { bg: "var(--hachi-danger-tint)", fg: "#9E2D21", dot: "var(--hachi-danger)", text: "blocked" },
+    done: { bg: "var(--hachi-success-tint)", fg: "var(--hachi-success-fg)", dot: "var(--hachi-success)", text: "done" },
+    blocked: { bg: "var(--hachi-danger-tint)", fg: "var(--hachi-danger-fg)", dot: "var(--hachi-danger)", text: "blocked" },
   };
   const s = map[status] || map.working;
   return (

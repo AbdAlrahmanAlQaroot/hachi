@@ -37,7 +37,7 @@ export function PassCard({ dn }: PassCardProps) {
           label="1 · Index"
           tokens={dn.index}
           note="Signature + summary. Loaded first, for routing."
-          color="var(--hachi-brand)"
+          color="var(--hachi-trust)"
           first
         />
 
@@ -46,7 +46,7 @@ export function PassCard({ dn }: PassCardProps) {
           label="2 · Dense"
           tokens={dn.dense}
           note="Compressed body. Loaded when the node is selected."
-          color="var(--hachi-working)"
+          color="var(--hachi-working-fg)"
         />
 
         {/* pass 3: full */}
