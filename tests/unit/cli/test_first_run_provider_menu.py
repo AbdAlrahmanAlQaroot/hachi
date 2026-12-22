@@ -143,7 +143,7 @@ def test_menu_does_not_offer_the_provider_that_is_already_configured(
 def test_switch_uses_the_provider_you_picked_not_another_key_in_the_environment(
     kind: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """BB-252: the switch re-derived the provider from the environment and picked Groq."""
+    """BB-344: the switch re-derived the provider from the environment and picked Groq."""
     monkeypatch.setenv("GROQ_API_KEY", "groq-key-from-another-tool")
 
     ready, _ = _run_menu(monkeypatch, capsys, label=f"Switch to: {_LABELS[kind]}")
@@ -155,7 +155,7 @@ def test_switch_uses_the_provider_you_picked_not_another_key_in_the_environment(
 def test_switch_to_ollama_uses_the_local_endpoint(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """BB-252: a key for another provider in the environment overrode the Ollama pick."""
+    """BB-344: a key for another provider in the environment overrode the Ollama pick."""
     monkeypatch.setattr(
         "hachi.core.config._onboarding.shutil.which", lambda _name: "/usr/bin/ollama"
     )

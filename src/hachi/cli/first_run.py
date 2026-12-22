@@ -132,7 +132,7 @@ def _switch_provider(service: OnboardingService, spec: ProviderSpec) -> bool:
     """Make *spec* the configured provider, asking for its key when it needs one.
 
     The provider comes from the user's pick, not from the keys in the environment,
-    so a key for another provider can't override the choice (BB-252).
+    so a key for another provider can't override the choice (BB-344).
     ``apply_setup`` keeps every provider field a plan doesn't mention, so the plan
     resets the endpoint, headers, and key references itself. Otherwise the previous
     provider's would carry over and the new key could go to the old endpoint.
