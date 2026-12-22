@@ -199,7 +199,7 @@ class _WhatsAppRequestHandler(http.server.BaseHTTPRequestHandler):
         challenge = params.get("hub.challenge", [""])[0]
 
         expected = self.server.verify_token
-        # BB-336: fail closed when no verify_token is configured.
+        # BB-342: fail closed when no verify_token is configured.
         if (
             expected
             and mode == "subscribe"
