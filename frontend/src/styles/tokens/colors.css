@@ -10,11 +10,19 @@
   --hachi-brand-hover: #c23e2c; /* primary button default bg (passes WCAG AA 4.84:1 on canvas) */
   --hachi-brand-active: #a8351e; /* primary button hover/pressed bg */
   --hachi-brand-tint: #fbe7e0; /* subtle red bg / focus ring */
+  --hachi-brand-fg: #a8351e; /* brand text on --hachi-cream or --hachi-brand-tint bg (5.4:1) */
+
+  /* The illustration keeps its cream markings and dark features in both themes. */
+  --hachi-mark-red: #d64933;
+  --hachi-mark-cream: #f3e9d2;
+  --hachi-mark-ink: #1c1a20;
+  --hachi-fur-shade: #a8351e;
 
   /* ink + neutrals */
   --hachi-ink: #1c1a20; /* text, the dog's eyes */
   --hachi-muted: #696460; /* secondary text: darkened from #8A8580 for WCAG AA contrast (was ~3.4:1, now ~5.6:1 on canvas/surface) */
   --hachi-line: #e2d9c9; /* 0.5px hairline borders */
+  --hachi-line-strong: #d3c8b4; /* hairline on hover */
 
   /* surfaces (light) */
   --hachi-canvas: #fbf7ef; /* bone: page canvas */
@@ -27,8 +35,8 @@
   --hachi-success: #3f9d6b; /* green: done */
   --hachi-danger: #c0392b; /* destructive dot/border: distinct from brand red */
   --hachi-danger-fg: #922b21; /* danger text on --hachi-danger-tint bg (passes WCAG AA) */
-  --hachi-success-fg: #2c7a50; /* success/"done" text on --hachi-success-tint bg */
-  --hachi-working-fg: #a8651a; /* working/"needs care" text on --hachi-working-tint bg */
+  --hachi-success-fg: #276b46; /* success/"done" text on --hachi-success-tint bg (5.4:1) */
+  --hachi-working-fg: #8f540f; /* working/"needs care" text on --hachi-working-tint bg (5.2:1) */
 
   /* status pill tints (tinted bg / same-family text) */
   --hachi-working-tint: #fbebd6;
@@ -64,13 +72,17 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --hachi-brand: #e25a44; /* red lifts on dark */
-    --hachi-brand-hover: #d64933;
-    --hachi-brand-active: #c23e2c;
+    /* Primary button text is the dark canvas, so the fill lifts on hover to keep
+     * 4.5:1: rest 5.0:1, hover 5.6:1. */
+    --hachi-brand-hover: #e25a44;
+    --hachi-brand-active: #e86753;
     --hachi-brand-tint: #3a211c;
+    --hachi-brand-fg: #ee7f6c; /* brand text on dark cream or brand-tint bg (5.5:1) */
 
     --hachi-ink: #fbf7ef; /* ink becomes bone */
     --hachi-muted: #9c968c;
     --hachi-line: #322f38;
+    --hachi-line-strong: #4a4652;
 
     --hachi-canvas: #16151a;
     --hachi-surface: #201e25;
@@ -110,29 +122,40 @@
   --hachi-brand-hover: #c23e2c;
   --hachi-brand-active: #a8351e;
   --hachi-brand-tint: #fbe7e0;
+  --hachi-brand-fg: #a8351e;
   --hachi-ink: #1c1a20;
   --hachi-muted: #696460;
   --hachi-line: #e2d9c9;
+  --hachi-line-strong: #d3c8b4;
   --hachi-canvas: #fbf7ef;
   --hachi-surface: #fffdf8;
   --hachi-cream: #f3e9d2;
+  /* state colors: reset here too, or the OS dark values show on cream (BB-264) */
+  --hachi-trust: #2f4b7c;
+  --hachi-working: #e0922e;
+  --hachi-success: #3f9d6b;
+  --hachi-danger: #c0392b;
   --hachi-working-tint: #fbebd6;
   --hachi-trust-tint: #e4eaf3;
   --hachi-success-tint: #def0e6;
   --hachi-danger-tint: #f6dedb;
   --hachi-danger-fg: #922b21;
-  --hachi-success-fg: #2c7a50;
-  --hachi-working-fg: #a8651a;
+  --hachi-success-fg: #276b46;
+  --hachi-working-fg: #8f540f;
+  --hachi-code-copied: #22c55e;
+  --hachi-code-copied-bg: rgba(34, 197, 94, 0.15);
   color-scheme: light;
 }
 [data-theme="dark"] {
   --hachi-brand: #e25a44;
-  --hachi-brand-hover: #d64933;
-  --hachi-brand-active: #c23e2c;
+  --hachi-brand-hover: #e25a44;
+  --hachi-brand-active: #e86753;
   --hachi-brand-tint: #3a211c;
+  --hachi-brand-fg: #ee7f6c;
   --hachi-ink: #fbf7ef;
   --hachi-muted: #9c968c;
   --hachi-line: #322f38;
+  --hachi-line-strong: #4a4652;
   --hachi-canvas: #16151a;
   --hachi-surface: #201e25;
   --hachi-cream: #2a2730;

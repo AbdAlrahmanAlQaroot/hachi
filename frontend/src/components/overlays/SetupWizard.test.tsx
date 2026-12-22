@@ -1,7 +1,7 @@
 // T6 / BB-82: Setup wizard key gate, Skip semantics, and openSetup step preservation.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { SetupWizard } from './SetupWizard';
 import { useStore } from '../../lib/store/store';
 
@@ -82,6 +82,17 @@ afterEach(() => {
       completed: false,
     },
   } as Parameters<typeof useStore.setState>[0]);
+});
+
+it('moves keyboard focus with the selected safety option during setup', () => {
+  setupAt({ step: 2 });
+  render(<SetupWizard />);
+  const current = screen.getByRole('radio', { checked: true });
+  current.focus();
+  fireEvent.keyDown(current, { key: 'ArrowUp' });
+  const next = screen.getByRole('radio', { checked: true });
+  expect(next).not.toBe(current);
+  expect(document.activeElement).toBe(next);
 });
 
 // ---- T6 / BB-82: Next gate on key step ----

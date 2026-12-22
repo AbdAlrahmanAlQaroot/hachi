@@ -5,6 +5,12 @@ import { ConfirmButton } from '../ui/ConfirmButton';
 /** localStorage key that suppresses the leash explanation after the first interaction. */
 const LEASH_EXPLAIN_KEY = 'hachi.leash-explain-dismissed';
 
+/**
+ * Each decision takes an equal share of the row but never less than its label,
+ * so on a narrow card the row wraps instead of clipping a button (BB-267).
+ */
+const ACTION_SIZE: CSSProperties = { flex: '1 1 30%', minWidth: 'max-content' };
+
 export interface LeashPromptProps {
   /** Plain-language request headline, e.g. "Hachi wants to run a command". */
   request: string;
@@ -32,6 +38,8 @@ export interface LeashPromptProps {
   countdown?: string | null;
   /** Progress bar for timed approvals: 0–100 percent remaining + bar color. */
   countdownBar?: { pct: number; color: string };
+  /** Whether the card may show the leash explanation. False where the screen already carries it. Defaults to true. */
+  explain?: boolean;
   /** data-testid for the header region (for regression tests). */
   headerTestId?: string;
   /** data-testid for the action-buttons region (for regression tests). */
@@ -65,6 +73,7 @@ export function LeashPrompt({
   onDecline,
   countdown,
   countdownBar,
+  explain = true,
   headerTestId,
   actionsTestId,
   style,
@@ -192,7 +201,7 @@ export function LeashPrompt({
       </div>
 
       {/* Leash explanation: shown once on first encounter, suppressed after any interaction */}
-      {showExplain && (
+      {explain && showExplain && (
         <div
           style={{
             fontSize: 12,
@@ -224,7 +233,7 @@ export function LeashPrompt({
             wordBreak: 'break-word',
           }}
         >
-          <span style={{ color: 'var(--hachi-brand, #C94230)' }}>{'hachi ▸'}</span> {action}
+          <span style={{ color: 'var(--hachi-brand-fg)' }}>{'hachi ▸'}</span> {action}
         </div>
       )}
 
@@ -343,13 +352,13 @@ export function LeashPrompt({
           low/medium: both outlined. high: Decline is solid trust (dominant safe default).
           Always allow is always the quiet ghost option (arm-then-confirm via ConfirmButton).
           Resting backgrounds live in interactive.css classes (BB-76). */}
-      <div data-testid={actionsTestId} style={{ display: 'flex', gap: 8 }}>
+      <div data-testid={actionsTestId} style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <button
           type="button"
           className={isHighRisk ? 'hachi-leash-decline-high-btn' : 'hachi-leash-decline-btn'}
           onClick={handleDecline}
           style={{
-            flex: 1,
+            ...ACTION_SIZE,
             height: 44,
             padding: '0 14px',
             borderRadius: 'var(--radius-md, 10px)',
@@ -373,7 +382,7 @@ export function LeashPrompt({
           className="hachi-leash-allow-once-btn"
           onClick={handleAllowOnce}
           style={{
-            flex: 1,
+            ...ACTION_SIZE,
             height: 44,
             padding: '0 14px',
             borderRadius: 'var(--radius-md, 10px)',
@@ -390,7 +399,7 @@ export function LeashPrompt({
         </button>
         <ConfirmButton
           label="Always allow"
-          confirmLabel="Confirm always allow"
+          confirmLabel="Confirm"
           onConfirm={() => {
             markSeen();
             onAlwaysAllow();
@@ -398,7 +407,7 @@ export function LeashPrompt({
           tone="neutral"
           ariaLabel="Always allow (grants a standing permission)"
           style={{
-            flex: 1,
+            ...ACTION_SIZE,
             height: 44,
             borderRadius: 'var(--radius-md, 10px)',
             fontFamily: 'var(--font-body, Inter, system-ui, sans-serif)',

@@ -71,7 +71,7 @@ describe('Approvals: loading and empty states', () => {
     render(<Approvals />);
 
     await screen.findByText('Nothing pending');
-    expect(screen.getByText(/you hold it · 0 things waiting/)).toBeTruthy();
+    expect(screen.getByText('you hold it · nothing waiting')).toBeTruthy();
     expect(screen.getByText(/No decisions yet/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Decline all' })).toBeNull();
   });
@@ -133,12 +133,25 @@ describe('Approvals: pending queue', () => {
     );
   });
 
-  it('denies every pending request when Decline all is clicked', async () => {
+  it('asks for a second click before Decline all denies every pending request (BB-275)', async () => {
     serve([SHELL, READ]);
     render(<Approvals />);
 
     await screen.findByRole('group', { name: 'run_command' });
-    fireEvent.click(screen.getByRole('button', { name: 'Decline all' }));
+    const declineAll = screen.getByRole('button', { name: 'Decline all' });
+    const armedAt = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(armedAt);
+    fireEvent.click(declineAll);
+
+    expect(declineAll.textContent).toBe('Decline all, confirm');
+    expect(declineAll.getAttribute('aria-pressed')).toBe('true');
+    expect(apiSendMock).not.toHaveBeenCalled();
+    expect(screen.getByRole('group', { name: 'read_file' })).toBeTruthy();
+
+    // The button ignores a second click that lands right after the first.
+    clock.mockReturnValue(armedAt + 1000);
+    fireEvent.click(declineAll);
+    clock.mockRestore();
 
     await waitFor(() => expect(apiSendMock).toHaveBeenCalledTimes(2));
     expect(apiSendMock).toHaveBeenCalledWith('POST', '/approvals/req-a', {
@@ -160,7 +173,10 @@ describe('Approvals: info band', () => {
     await screen.findByText('Nothing pending');
     expect(screen.getByRole('status', { name: 'What is the leash?' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss: What is the leash?' }));
+    const dismiss = screen.getByRole('button', { name: 'Dismiss: What is the leash?' });
+    expect(dismiss.textContent).toBe('');
+    expect(dismiss.querySelector('svg')).not.toBeNull();
+    fireEvent.click(dismiss);
     expect(screen.queryByRole('status', { name: 'What is the leash?' })).toBeNull();
     expect(localStorage.getItem('hachi.leash-info-dismissed')).toBe('1');
   });
@@ -196,13 +212,13 @@ describe('Approvals: runs without a leash check', () => {
     expect(screen.getByText('Sending drafts you pre-approved')).toBeTruthy();
   });
 
-  it('opens settings from the tighten link', async () => {
+  it('opens permission settings from the tighten link', async () => {
     serve([]);
     render(<Approvals />);
 
     await screen.findByText('Nothing pending');
     fireEvent.click(screen.getByRole('button', { name: 'Tighten the leash in settings →' }));
-    expect(navigateMock).toHaveBeenCalledWith({ to: '/settings' });
+    expect(navigateMock).toHaveBeenCalledWith({ to: '/settings', hash: 'permissions' });
   });
 });
 

@@ -14,3 +14,10 @@
 @keyframes hachi-loop-dash {
   to { stroke-dashoffset: -240; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hachi-loop-trace {
+    stroke-dasharray: 90 150;
+    animation: hachi-loop-dash linear infinite;
+  }
+}

@@ -4,7 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiGet, authHeaders, captureTokenFromUrlHash } from './client';
+import { apiGet, authHeaders, captureTokenFromUrlHash, registerReconnectCallback } from './client';
 
 const TOKEN_FRAGMENT = '#token=tab-token';
 
@@ -94,5 +94,41 @@ describe('API requests', () => {
     const client = await import('./client');
 
     expect(client.authHeaders()).toEqual({ Authorization: 'Bearer build-token' });
+  });
+});
+
+describe('connection state', () => {
+  async function reconnectingAfter(response: Response): Promise<boolean | undefined> {
+    const flag = vi.fn<(reconnecting: boolean) => void>();
+    registerReconnectCallback(flag);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => response),
+    );
+
+    await apiGet('/config').catch(() => undefined);
+
+    return flag.mock.lastCall?.[0];
+  }
+
+  it.each([502, 503, 504])('reports the gateway as unreachable on a proxy %i', async (status) => {
+    // A reverse proxy answers with these when the gateway behind it is down (BB-263).
+    expect(await reconnectingAfter(new Response('', { status }))).toBe(true);
+  });
+
+  it.each([
+    [500, 'internal'],
+    [503, 'provider_unavailable'],
+  ])(
+    'reports the gateway as reachable when it answers %i with its own error',
+    async (status, code) => {
+      const body = JSON.stringify({ code, message: 'boom' });
+
+      expect(await reconnectingAfter(new Response(body, { status }))).toBe(false);
+    },
+  );
+
+  it('reports the gateway as reachable on success', async () => {
+    expect(await reconnectingAfter(new Response('{"ok":true}', { status: 200 }))).toBe(false);
   });
 });
