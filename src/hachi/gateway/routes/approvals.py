@@ -6,6 +6,7 @@ import secrets
 from collections.abc import Callable, Sequence
 from typing import Any, Literal, cast
 
+import anyio
 from fastapi import APIRouter, HTTPException, Request, params
 
 from hachi.core.security import PermissionDecision, get_approval_registry
@@ -15,16 +16,25 @@ from hachi.gateway.schemas.approvals import ApprovalActionRequest
 _APPROVALS_AVAILABLE = True
 
 
-def _is_approval_visible(
+def _filter_pending_approvals(
     control_plane: GatewayControlPlane,
-    session_id: object,
+    pending: list[dict[str, Any]],
     caller_hash: str,
-) -> bool:
-    """Return True when the caller may view a pending approval (BB-252)."""
-    if not isinstance(session_id, str) or not session_id:
-        return True
-    owner = control_plane.get_session_owner(session_id)
-    return owner is None or secrets.compare_digest(owner, caller_hash)
+) -> list[dict[str, Any]]:
+    """Filter *pending* approvals using one owner lookup per unique session (BB-252)."""
+    owners: dict[str, str | None] = {}
+    visible: list[dict[str, Any]] = []
+    for item in pending:
+        sid = item.get("session_id")
+        if not isinstance(sid, str) or not sid:
+            visible.append(item)
+            continue
+        if sid not in owners:
+            owners[sid] = control_plane.get_session_owner(sid)
+        owner = owners[sid]
+        if owner is None or secrets.compare_digest(owner, caller_hash):
+            visible.append(item)
+    return visible
 
 
 def _add_list_route(
@@ -60,12 +70,11 @@ def _add_list_route(
         _now = _dt.datetime.now(_dt.UTC)
         _expires_at = (_now + _dt.timedelta(seconds=_default_ttl_s)).isoformat()
         pending = get_approval_registry().list_pending()
-        if caller_hash is not None:
-            pending = [
-                item
-                for item in pending
-                if _is_approval_visible(control_plane, item.get("session_id"), caller_hash)
-            ]
+        if caller_hash is not None and pending:
+            # Offload owner lookups so durable SQLite cache hydration never blocks the loop.
+            pending = await anyio.to_thread.run_sync(
+                _filter_pending_approvals, control_plane, pending, caller_hash
+            )
         for item in pending:
             if "expiresAt" not in item:
                 item["expiresAt"] = _expires_at
@@ -109,7 +118,7 @@ def _add_decision_route(
         registry = get_approval_registry()
         session_id = registry.get_session_id(request_id)
         if isinstance(session_id, str) and session_id:
-            _check_session_ownership(session_id, caller_hash)
+            await anyio.to_thread.run_sync(_check_session_ownership, session_id, caller_hash)
         valid_actions = {"approve", "deny", "allow_once"}
         if payload.action not in valid_actions:
             raise HTTPException(

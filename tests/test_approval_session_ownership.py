@@ -203,6 +203,56 @@ class TestApprovalsOwnershipRoutes:
         assert resolve_resp.status_code == 200
         assert resolve_resp.json() == {"resolved": True}
 
+    def test_approval_routes_offload_owner_lookups_and_deduplicate_per_session(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        cp = GatewayControlPlane()
+        sess_a = cp.create_session(client_id="client-a", surface="web")["session_id"]
+        cp.set_session_owner(sess_a, _HASH_A)
+
+        registry = _new_registry()
+        registry.create(_make_request("req-a1", session_id=sess_a))
+        registry.create(_make_request("req-a2", session_id=sess_a))
+
+        monkeypatch.setattr(
+            "hachi.gateway.routes.approvals.get_approval_registry", lambda: registry
+        )
+
+        orig_get_owner = cp.get_session_owner
+        lookups: list[tuple[str, int]] = []
+
+        def _spy_get_owner(sid: str) -> str | None:
+            lookups.append((sid, threading.get_ident()))
+            return orig_get_owner(sid)
+
+        monkeypatch.setattr(cp, "get_session_owner", _spy_get_owner)
+
+        app = create_gateway_app(cp, auth_token=_TOKEN_A)
+        loop_threads: list[int] = []
+
+        @app.middleware("http")
+        async def _capture_loop_thread(request: Any, call_next: Any) -> Any:
+            loop_threads.append(threading.get_ident())
+            return await call_next(request)
+
+        with TestClient(app) as client:
+            list_resp = client.get("/approvals", headers={"Authorization": f"Bearer {_TOKEN_A}"})
+            assert list_resp.status_code == 200
+            assert len(list_resp.json()["pending"]) == 2
+            # Two approvals in the same session trigger only one owner lookup, off the loop thread.
+            assert len(lookups) == 1
+            assert lookups[0][0] == sess_a
+            assert lookups[0][1] != loop_threads[-1]
+
+            resolve_resp = client.post(
+                "/approvals/req-a1",
+                json={"action": "approve"},
+                headers={"Authorization": f"Bearer {_TOKEN_A}"},
+            )
+            assert resolve_resp.status_code == 200
+            assert len(lookups) == 2
+            assert lookups[1][1] != loop_threads[-1]
+
 
 class TestRuntimeBootPassesSessionId:
     """Gateway runtime forwards session_id to boot_agent when supported."""

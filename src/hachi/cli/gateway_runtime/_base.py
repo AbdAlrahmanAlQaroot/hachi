@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import inspect
 import logging
 import threading
 from dataclasses import asdict
@@ -170,13 +169,7 @@ class _RuntimeBase:
         Returns:
             A booted :class:`AgentSession` ready to receive user input.
         """
-        boot_params = inspect.signature(boot_agent).parameters
-        if "session_id" in boot_params or any(
-            p.kind is inspect.Parameter.VAR_KEYWORD for p in boot_params.values()
-        ):
-            agent = boot_agent(resume_session_id=resume_session_id, session_id=session_id)
-        else:
-            agent = boot_agent(resume_session_id=resume_session_id)
+        agent = boot_agent(resume_session_id=resume_session_id, session_id=session_id)
         # Expose the resident worker to the module-level readiness probe so it
         # can check worker liveness without coupling probe ↔ runtime instance.
         global _GATEWAY_RESIDENT_WORKER  # noqa: PLW0603
