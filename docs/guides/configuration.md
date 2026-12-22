@@ -159,6 +159,7 @@ All values default to `null` (no cap).
 |-----|------|---------|--------|
 | `enable_session_history` | bool | `true` | Persist transcripts in SQLite |
 | `enable_semantic_memory` | bool | `true` | Set to `false` for keyword-only memory: `"sqlite"` then searches like `"fts5_only"` and never downloads the embedding model |
+| `allow_embedding_download` | bool | `false` | Allow semantic memory to download the about 90 MB embedding model on first use. When false, keyword search stays active until you run `hachi memory download-model`. |
 | `backend` | str | `"sqlite"` | Memory backend: `"sqlite"` \| `"fts5_only"` \| `"in_memory"`. `"sqlite"` needs the `memory` extra; without it, Hachi uses `"fts5_only"`. The removed `"chroma"` reads as `"sqlite"`. |
 
 ### [voice]
