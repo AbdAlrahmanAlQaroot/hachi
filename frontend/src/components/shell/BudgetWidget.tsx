@@ -1,4 +1,3 @@
-import { Icon } from '../icons/Icon';
 import { HachiMark } from '../brand/HachiMark';
 
 export interface BudgetWidgetProps {
@@ -22,7 +21,7 @@ export function BudgetWidget({ spent, budget, onClick }: BudgetWidgetProps) {
         textAlign: 'left',
         background: 'var(--hachi-cream)',
         borderRadius: '10px',
-        padding: '14px',
+        padding: '12px 14px',
         cursor: 'pointer',
         font: 'inherit',
         width: '100%',
@@ -32,22 +31,9 @@ export function BudgetWidget({ spent, budget, onClick }: BudgetWidgetProps) {
       <div
         style={{
           display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          fontSize: '13px',
-          color: 'var(--hachi-muted)',
-          marginBottom: '8px',
-        }}
-      >
-        <Icon name="dollar" size={14} />
-        today's budget
-      </div>
-      <div
-        style={{
-          display: 'flex',
           alignItems: 'baseline',
           gap: '6px',
-          marginBottom: '10px',
+          marginBottom: '8px',
         }}
       >
         <span
@@ -61,7 +47,7 @@ export function BudgetWidget({ spent, budget, onClick }: BudgetWidgetProps) {
         >
           {spentStr}
         </span>
-        <span style={{ fontSize: '13px', color: 'var(--hachi-muted)' }}>of {budgetStr}</span>
+        <span style={{ fontSize: '13px', color: 'var(--hachi-muted)' }}>of {budgetStr} today</span>
       </div>
       <div
         role="progressbar"
@@ -80,7 +66,7 @@ export function BudgetWidget({ spent, budget, onClick }: BudgetWidgetProps) {
           style={{
             width: `${pct}%`,
             height: '100%',
-            background: 'var(--hachi-brand)',
+            background: 'var(--hachi-trust)',
             borderRadius: '999px',
             transition: 'width var(--dur-slow) var(--ease)',
           }}
@@ -91,7 +77,7 @@ export function BudgetWidget({ spent, budget, onClick }: BudgetWidgetProps) {
           display: 'flex',
           alignItems: 'center',
           gap: '7px',
-          marginTop: '12px',
+          marginTop: '10px',
           fontSize: '13px',
           color: 'var(--hachi-muted)',
         }}

@@ -1,9 +1,13 @@
+.strip {
+  scroll-padding-inline: var(--space-4);
+}
+
 .navIcon {
   display: inline-flex;
 }
 
 .navIconActive {
-  color: var(--hachi-brand);
+  color: var(--hachi-trust);
 }
 
 .navIconInactive {

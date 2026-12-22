@@ -8,13 +8,31 @@
 //   • Focuses the first focusable child when `active` becomes true.
 //   • Tab / Shift-Tab cycles within the container (wraps at edges).
 //   • On deactivation / unmount, restores focus to the element that was
-//     active before the trap opened (guarded by document.contains).
+//     active before the trap opened (guarded by document.contains), also
+//     when the page behind the dialog was inert while it was open.
 
 import { useEffect, useRef } from 'react';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
   'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Return focus to the element that had it before the trap opened.
+ *
+ * A page-level overlay makes the app behind it `inert`, and that is cleared by an
+ * effect that runs after this hook's cleanup. focus() does nothing on an inert
+ * element, so when the first attempt fails this tries once more after the current
+ * effects have run (BB-268).
+ */
+function restoreFocus(target: HTMLElement | null): void {
+  if (!target || !document.contains(target)) return;
+  target.focus();
+  if (document.activeElement === target) return;
+  queueMicrotask(() => {
+    if (document.contains(target)) target.focus();
+  });
+}
 
 export function useFocusTrap<T extends HTMLElement = HTMLElement>(active: boolean) {
   const containerRef = useRef<T>(null);
@@ -63,7 +81,7 @@ export function useFocusTrap<T extends HTMLElement = HTMLElement>(active: boolea
     return () => {
       el.removeEventListener('keydown', onKeyDown);
       // Restore focus on deactivation OR unmount (whichever comes first).
-      if (prev && document.contains(prev)) prev.focus();
+      restoreFocus(prev);
     };
   }, [active]);
 

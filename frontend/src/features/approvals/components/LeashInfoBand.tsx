@@ -30,9 +30,8 @@ export function LeashInfoBand() {
       <div className={styles.text}>
         <div className={styles.title}>What is the leash?</div>
         <div className={styles.body}>
-          The leash is how you stay in control. Before Hachi runs anything risky or irreversible, it
-          pauses here and asks. You decide: allow once, always allow, or decline. Hachi never acts
-          without your say-so on gated actions.
+          Hachi pauses here when an action needs your approval. Check what it affects, then decline,
+          allow it once, or always allow it.
         </div>
       </div>
       <button
@@ -41,7 +40,7 @@ export function LeashInfoBand() {
         onClick={dismiss}
         className={styles.dismiss}
       >
-        ×
+        <Icon name="x" size={14} />
       </button>
     </div>
   );

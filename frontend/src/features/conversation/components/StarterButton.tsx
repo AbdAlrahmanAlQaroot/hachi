@@ -15,7 +15,6 @@ export function StarterButton({ label, icon, onClick }: StarterButtonProps) {
       type="button"
       className={['hachi-starter-pill', styles.pill].filter(Boolean).join(' ')}
       onClick={onClick}
-      style={{ background: 'var(--hachi-surface)' }}
     >
       <span className={styles.icon}>
         <Icon name={icon} size={14} />

@@ -1,4 +1,4 @@
-import { CSSProperties, ReactNode, AriaAttributes, forwardRef } from 'react';
+import { type CSSProperties, type ReactNode, type AriaAttributes, forwardRef } from 'react';
 import { LoyalLoop } from './LoyalLoop';
 
 export interface ButtonProps extends AriaAttributes {
@@ -84,7 +84,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       style={baseStyles}
       {...ariaProps}
     >
-      {loading ? <LoyalLoop size={14} label="Loading…" /> : children}
+      {loading ? <LoyalLoop size={14} label="Loading…" tone="inherit" /> : children}
     </button>
   );
 });

@@ -1,0 +1,102 @@
+.mascot {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  fill: var(--hachi-brand);
+}
+
+.sprite {
+  overflow: visible;
+}
+
+.cream {
+  fill: var(--hachi-mark-cream);
+}
+
+.shade {
+  fill: var(--hachi-fur-shade);
+}
+
+.ink {
+  fill: var(--hachi-mark-ink);
+}
+
+.tongue {
+  fill: var(--hachi-mark-red);
+}
+
+.collar {
+  fill: var(--hachi-trust);
+}
+
+.tag {
+  fill: var(--hachi-working);
+}
+
+.sleep {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  color: var(--hachi-muted);
+  font-family: var(--font-mono);
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot[data-motion] .sprite {
+    animation: breathe 4s ease-in-out infinite;
+  }
+
+  .mascot[data-motion="working"] .sprite {
+    animation-duration: 1.6s;
+  }
+
+  .mascot[data-motion="on-watch"] .sprite {
+    animation-duration: 3.6s;
+  }
+
+  .mascot[data-motion="resting"] .sprite {
+    animation-duration: 5.4s;
+  }
+
+  .mascot[data-motion="on-watch"] .eyes {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: blink 4.6s steps(1) infinite;
+  }
+
+  .mascot[data-motion="resting"] .sleep {
+    animation: drift 2.8s ease-in-out infinite;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: translateY(calc(var(--space-1) / -4));
+  }
+}
+
+@keyframes blink {
+  94% {
+    transform: scaleY(0.33);
+  }
+  97% {
+    transform: none;
+  }
+}
+
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--space-1)) scale(0.9);
+  }
+  35% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-3))) scale(1.1);
+  }
+}

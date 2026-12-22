@@ -35,6 +35,13 @@ export default defineConfig(({ mode }) => {
                 proxyReq.setHeader('Authorization', `Bearer ${gatewayToken}`);
               }
             });
+            // Answer 502 when the gateway is down, as nginx does, so the app
+            // shows "reconnecting" instead of Vite's bare 500 (BB-263).
+            proxy.on('error', (_err, _req, res) => {
+              if ('writeHead' in res && !res.headersSent) {
+                res.writeHead(502, { 'Content-Type': 'text/plain' }).end();
+              }
+            });
           },
         },
       },

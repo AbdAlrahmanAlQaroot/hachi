@@ -10,13 +10,12 @@
 // Submit delegates to the parent via onSave(name, spec), the same contract the
 // previous inline form used.
 
-import type React from 'react';
-import { useState, useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Icon } from '../../../components/icons/Icon';
 import { ProviderLogo } from '../../../components/icons/ProviderLogo';
-import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
-import { probeProvider, type ProviderSpec } from '../data';
+import { Modal } from '../../../components/ui/Modal';
+import { type ProviderSpec, probeProvider } from '../data';
 import styles from './AddProviderDialog.module.css';
 import panelStyles from './panel.module.css';
 
@@ -29,6 +28,8 @@ interface ProviderKind {
   modelPlaceholder: string;
   defaultBaseUrl: string;
 }
+
+export const PRIMARY_PROVIDER = '__primary__';
 
 export const PROVIDER_KINDS: ProviderKind[] = [
   {
@@ -240,17 +241,7 @@ export function AddProviderDialog({
   }
 
   const showModelSelect = models.length > 0 && !manualModel;
-
-  const linkBtn: React.CSSProperties = {
-    alignSelf: 'flex-start',
-    background: 'transparent',
-    border: 'none',
-    color: 'var(--hachi-trust)',
-    cursor: 'pointer',
-    font: '500 12px var(--font-body)',
-    padding: 0,
-    marginTop: 6,
-  };
+  const isPrimary = isEditing && name === PRIMARY_PROVIDER;
 
   return (
     <Modal onClose={onClose} titleId="add-provider-title" dirtyGuard={!!apiKey} width={500}>
@@ -258,7 +249,7 @@ export function AddProviderDialog({
       <div className={styles.header}>
         <div>
           <h2 id="add-provider-title" className={styles.title}>
-            {isEditing ? `Edit ${name}` : 'Add a provider'}
+            {isPrimary ? 'Edit primary provider' : isEditing ? `Edit ${name}` : 'Add a provider'}
           </h2>
           {!isEditing && (
             <div className={styles.subtitle}>
@@ -276,40 +267,20 @@ export function AddProviderDialog({
       <div className={styles.body}>
         <div className={styles.kindPicker}>
           <div className={styles.kindGrid}>
-            {PROVIDER_KINDS.map((pk) => {
-              const sel = pk.value === kind;
-              return (
-                <button
-                  key={pk.value}
-                  type="button"
-                  onClick={() => selectKind(pk.value)}
-                  className={[
-                    styles.kindOption,
-                    sel ? styles.kindOptionSelected : styles.kindOptionUnselected,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  style={{
-                    borderRadius: 10,
-                    border: `1px solid ${sel ? 'var(--hachi-brand)' : 'var(--hachi-line)'}`,
-                  }}
-                >
-                  <span className={styles.logoTile}>
-                    <ProviderLogo kind={pk.value} size={18} />
-                  </span>
-                  <span
-                    className={[
-                      styles.kindLabel,
-                      sel ? styles.kindLabelSelected : styles.kindLabelUnselected,
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                  >
-                    {pk.label}
-                  </span>
-                </button>
-              );
-            })}
+            {PROVIDER_KINDS.map((pk) => (
+              <button
+                key={pk.value}
+                type="button"
+                onClick={() => selectKind(pk.value)}
+                aria-pressed={pk.value === kind}
+                className={styles.kindOption}
+              >
+                <span className={styles.logoTile}>
+                  <ProviderLogo kind={pk.value} size={18} />
+                </span>
+                <span className={styles.kindLabel}>{pk.label}</span>
+              </button>
+            ))}
           </div>
         </div>
 
@@ -327,7 +298,7 @@ export function AddProviderDialog({
               ]
                 .filter(Boolean)
                 .join(' ')}
-              value={name}
+              value={isPrimary ? 'Primary provider' : name}
               disabled={isEditing}
               onChange={(e) => {
                 setName(e.target.value);
@@ -386,7 +357,7 @@ export function AddProviderDialog({
           )}
 
           {/* Test connection */}
-          <div className={styles.testRow}>
+          <div className={styles.testRow} aria-live="polite">
             <button
               type="button"
               onClick={() => void handleTest()}
@@ -436,7 +407,11 @@ export function AddProviderDialog({
                     </option>
                   ))}
                 </select>
-                <button type="button" style={linkBtn} onClick={() => setManualModel(true)}>
+                <button
+                  type="button"
+                  className={styles.modelToggle}
+                  onClick={() => setManualModel(true)}
+                >
                   Enter a model id manually
                 </button>
               </>
@@ -450,7 +425,11 @@ export function AddProviderDialog({
                   placeholder={meta.modelPlaceholder}
                 />
                 {models.length > 0 ? (
-                  <button type="button" style={linkBtn} onClick={() => setManualModel(false)}>
+                  <button
+                    type="button"
+                    className={styles.modelToggle}
+                    onClick={() => setManualModel(false)}
+                  >
                     Pick from {models.length} available models
                   </button>
                 ) : (
@@ -467,6 +446,7 @@ export function AddProviderDialog({
           <button
             type="button"
             onClick={() => setAdvancedOpen((v) => !v)}
+            aria-expanded={advancedOpen}
             className={styles.advancedToggle}
           >
             <Icon name={advancedOpen ? 'chevron-down' : 'chevron-right'} size={14} />
@@ -514,12 +494,13 @@ export function AddProviderDialog({
                           aria-label="Remove header"
                           className={styles.removeHeaderButton}
                         >
-                          ×
+                          <Icon name="x" size={16} />
                         </button>
                       </div>
                     ))}
                     <button type="button" onClick={addHeader} className={styles.addHeaderButton}>
-                      + Add header
+                      <Icon name="plus" size={16} />
+                      Add header
                     </button>
                   </div>
                 </div>

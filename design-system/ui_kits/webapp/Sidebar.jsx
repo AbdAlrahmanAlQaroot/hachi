@@ -18,7 +18,7 @@ function NavItem({ icon, label, active, hint, onClick }) {
         transition: "background var(--dur) var(--ease)",
       }}
     >
-      <window.Icon name={icon} size={18} style={{ color: active ? "var(--hachi-brand)" : "currentColor" }} />
+      <window.Icon name={icon} size={18} style={{ color: active ? "var(--hachi-trust)" : "currentColor" }} />
       <span style={{ flex: 1 }}>{label}</span>
       {hint != null && (
         <span style={{ font: "var(--text-small)", color: "var(--text-muted)", fontVariantNumeric: "tabular-nums" }}>{hint}</span>
@@ -59,7 +59,7 @@ function Sidebar({ active = "runs", onNavigate = () => {} }) {
           <span style={{ font: "var(--text-small)", color: "var(--text-muted)" }}>of $5.00</span>
         </div>
         <div style={{ height: 4, borderRadius: 999, background: "var(--hachi-line)", overflow: "hidden" }}>
-          <div style={{ width: "8%", height: "100%", background: "var(--hachi-brand)", borderRadius: 999 }} />
+          <div style={{ width: "8%", height: "100%", background: "var(--hachi-trust)", borderRadius: 999 }} />
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 7, marginTop: 12, font: "var(--text-small)", color: "var(--text-muted)" }}>
           <HachiMark size={15} variant="knockout" style={{ color: "var(--hachi-muted)" }} />

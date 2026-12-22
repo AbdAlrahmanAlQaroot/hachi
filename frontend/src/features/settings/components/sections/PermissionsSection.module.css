@@ -22,7 +22,7 @@
   border-radius: 8px;
   border: none;
   background: var(--hachi-trust);
-  color: #fff;
+  color: var(--hachi-canvas);
   font: 500 12px var(--font-body);
 }
 
@@ -95,7 +95,7 @@
 }
 
 .leashIcon {
-  color: var(--hachi-brand);
+  color: var(--hachi-ink);
   display: inline-flex;
 }
 
@@ -135,7 +135,7 @@
 
 .leashOptionSelected {
   border-radius: 12px;
-  border: 1px solid var(--hachi-brand);
+  border: 1px solid var(--hachi-trust);
 }
 
 .leashOptionUnselected {
@@ -151,7 +151,7 @@
 }
 
 .radioDotSelected {
-  background: var(--hachi-brand);
+  background: var(--hachi-trust);
 }
 
 .radioDotUnselected {
