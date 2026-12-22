@@ -126,3 +126,72 @@ def test_the_saved_anthropic_key_wins_over_an_old_reference(monkeypatch, tmp_pat
     )
 
     assert client.api_key == "right"
+
+
+@pytest.mark.parametrize(
+    ("kind", "env_var"),
+    [
+        ("openrouter", "OPENROUTER_API_KEY"),
+        ("groq", "GROQ_API_KEY"),
+        ("together", "TOGETHER_API_KEY"),
+        ("deepseek", "DEEPSEEK_API_KEY"),
+    ],
+)
+def test_builtin_kind_falls_back_to_default_api_key_env(
+    monkeypatch, tmp_path: Path, kind: str, env_var: str
+) -> None:
+    """When api_key_env and api_key_ref are unset, built-in kinds read their default env var."""
+    monkeypatch.setenv(env_var, f"key-for-{kind}")
+    monkeypatch.chdir(tmp_path)
+
+    client = create_llm_client({"kind": kind, "model": "test-model"})
+
+    assert client.api_key == f"key-for-{kind}"
+
+
+def test_builtin_kind_uses_saved_key_when_env_unset(monkeypatch, tmp_path: Path) -> None:
+    """When env, api_key_env, and api_key_ref are unset, openrouter reads its saved key."""
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.chdir(tmp_path)
+
+    client = create_llm_client(
+        {"kind": "openrouter", "model": "meta-llama/llama-3.3-70b-instruct"},
+        secret_store=_SavedKeys(OPENROUTER_API_KEY="saved-openrouter-key"),
+    )
+
+    assert client.api_key == "saved-openrouter-key"
+
+
+def test_custom_base_url_does_not_fall_back_to_default_env_key(monkeypatch, tmp_path: Path) -> None:
+    """BB-334: do not send a built-in provider env key to an unrelated custom base_url."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "should-not-leak")
+    monkeypatch.chdir(tmp_path)
+
+    client = create_llm_client(
+        {
+            "kind": "openrouter",
+            "model": "m",
+            "base_url": "http://127.0.0.1:9999/v1",
+        }
+    )
+
+    assert not client.api_key
+
+
+def test_explicit_api_key_ref_does_not_fall_back_to_default_env_key(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """When api_key_ref is explicitly set, do not silently fall back to OPENROUTER_API_KEY."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "env-openrouter-key")
+    monkeypatch.chdir(tmp_path)
+
+    client = create_llm_client(
+        {
+            "kind": "openrouter",
+            "model": "m",
+            "api_key_ref": "MISSING_REF",
+        },
+        secret_store=_SavedKeys(),
+    )
+
+    assert not client.api_key
