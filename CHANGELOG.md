@@ -56,6 +56,12 @@ Until 1.0, a minor version can include breaking changes.
 - Skill packs can no longer write or delete files outside their own folder through a crafted name, path, or link.
 - Invalid gateway limits and timeouts fall back to safe values instead of blocking the server.
 
+### Fixed
+
+- The first-run key prompt offers every provider that `hachi quickstart` does except a custom endpoint, and points to `hachi quickstart` for the rest.
+- Switching provider from the first-run key prompt configures the provider you pick, even when the environment holds a key for another one.
+- Switching provider from the first-run key prompt drops the previous provider's endpoint, headers, and key reference, so the new key can't go to the old endpoint.
+
 ## 0.2.3 - 2026-12-17
 
 ### Fixed
