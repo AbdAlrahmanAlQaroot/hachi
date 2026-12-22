@@ -3542,6 +3542,14 @@ for (const logo of logos) {
 - Avoid: Never call synchronous SQLite, file, keyring, or engine control-plane methods directly inside an `async def` FastAPI route handler or async generator; wrap them in `anyio.to_thread.run_sync`.
 - Locked by: `tests/test_gateway_async_event_loop_offload.py`.
 
+### BB-337: The missing-key recovery command stored the placeholder as the secret name and failed without a TTY
+
+- Symptom: Every missing-key panel suggested `hachi secrets --set ANTHROPIC_API_KEY=<your-key>`, which stored the whole string as the secret name and exited with a terminal error in CI or Docker.
+- Root cause: `secrets --set` always treated its argument as a name and required an interactive prompt, so it never split `NAME=VALUE` or accepted an inline value without a TTY.
+- Fix: `secrets --set` splits `NAME=VALUE`, stores the value without prompting, accepts it without a TTY, and tells a non-interactive caller to use `NAME=VALUE` when no value is given.
+- Avoid: Every recovery command printed to a user must run in the context where it is shown.
+- Locked by: `tests/test_cli_secrets.py::test_inline_value_is_stored_without_a_terminal`, `tests/test_cli_secrets.py::test_name_without_value_reports_inline_form_without_a_terminal`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
