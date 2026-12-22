@@ -2942,6 +2942,14 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Compare the address as well as the kind before you reuse a saved key.
 - Locked by: `tests/test_provider_admin.py::TestAddOrUpdateProvider::test_a_new_address_does_not_get_the_old_key`, `tests/test_gateway_config_mutations.py::test_update_provider_keeps_a_key_only_for_its_own_server`.
 
+### BB-336: File uploads ignored files.scan_hook and omitted explicit unscanned status
+
+- Symptom: `_get_file_pipeline` in `src/hachi/gateway/routes/files.py` always constructed `NoOpScanner()` regardless of `FileSettings.scan_hook`, and `FileMeta` did not distinguish verified clean scans from unscanned `NoOpScanner` uploads.
+- Root cause: `FileSettings.scan_hook` had no runtime resolver and `FileMeta` lacked a persisted `scan_status` field.
+- Fix: Added `src/hachi/core/storage/_file_scanner.py` (`resolve_scanner`, `ClamAVCommandScanner`, `RejectAllScanner`, `ScannerConfigurationError`, `derive_scan_status`), persisted `scan_status` (`unscanned`, `clean`, `quarantined`) via additive SQLite migration on `FileMeta`/`FileMetaStore`, wired `_files_scan_hook()` into `_get_file_pipeline`, and returned HTTP 503 on misconfigured scanner hooks.
+- Avoid: Resolve `FileSettings.scan_hook` fail-closed (never silently fall back to `NoOpScanner` for unknown or unavailable hooks) and record explicit `scan_status` on every ingested `FileMeta`.
+- Locked by: `tests/test_file_scanner_config_status.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
