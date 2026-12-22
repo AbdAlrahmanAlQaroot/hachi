@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import subprocess
 import sys
@@ -12,15 +13,17 @@ from typing import Any
 
 import pytest
 
-from hachi.core.config import MemorySettings
+from hachi.core.config import HachiPaths, MemorySettings
 from hachi.core.memory import (
     EmbeddingError,
+    EmbeddingModelNotDownloadedError,
     MemoryIndex,
     MemoryWriter,
     SqliteMemoryProvider,
     _vectors,
     describe_backend,
     effective_backend,
+    resolve_provider,
     vector_search_supported,
 )
 from hachi.core.testing import FixedEmbedder
@@ -100,8 +103,59 @@ def test_a_failing_model_leaves_keyword_results_and_is_not_retried_at_once(
 
 
 @needs_vector_search
+def test_a_missing_model_warns_once_without_a_traceback(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    embedder = _embedder(
+        error=EmbeddingModelNotDownloadedError("Run `hachi memory download-model`.")
+    )
+    provider, _ = _provider(tmp_path, embedder)
+    provider.upsert(BILLING)
+    with caplog.at_level(logging.WARNING, logger="hachi.core.memory._file_providers"):
+        assert [r["content"] for r in provider.search("billing service")] == [BILLING]
+        assert [r["content"] for r in provider.search("billing service")] == [BILLING]
+    warnings = [
+        record
+        for record in caplog.records
+        if record.getMessage().endswith("Using keyword search instead.")
+    ]
+    assert len(warnings) == 1
+    assert "hachi memory download-model" in warnings[0].getMessage()
+    assert warnings[0].exc_info is None
+    assert embedder.calls == 1
+
+
+@needs_vector_search
 def test_sqlite_backend_is_used_when_its_packages_are_installed() -> None:
     assert effective_backend(MemorySettings(backend="sqlite")) == "sqlite"
+
+
+@needs_vector_search
+def test_resolve_provider_passes_the_embedding_download_opt_in(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import hachi.core.memory._backends as backends
+
+    seen: dict[str, object] = {}
+
+    def fake_embedder(model_dir: Path, *, allow_download: bool = False) -> object:
+        seen["model_dir"] = model_dir
+        seen["allow_download"] = allow_download
+        return object()
+
+    paths = HachiPaths(
+        config_dir=tmp_path / "config",
+        data_dir=tmp_path / "data",
+        cache_dir=tmp_path / "cache",
+        state_dir=tmp_path / "state",
+    )
+    monkeypatch.setattr(backends, "get_hachi_paths", lambda: paths)
+    monkeypatch.setattr(backends, "MiniLMEmbedder", fake_embedder)
+
+    resolve_provider(MemorySettings(backend="sqlite", allow_embedding_download=True))
+
+    assert seen["allow_download"] is True
+    assert seen["model_dir"] == paths.cache_dir / "models" / "all-MiniLM-L6-v2"
 
 
 def test_sqlite_backend_explains_a_python_without_extension_loading(

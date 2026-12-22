@@ -3542,18 +3542,62 @@ for (const logo of logos) {
 - Avoid: Never call synchronous SQLite, file, keyring, or engine control-plane methods directly inside an `async def` FastAPI route handler or async generator; wrap them in `anyio.to_thread.run_sync`.
 - Locked by: `tests/test_gateway_async_event_loop_offload.py`.
 
-### BB-252: The first-run provider switch ignored the provider you picked
+### BB-337: The missing-key recovery command stored the placeholder as the secret name and failed without a TTY
 
-- Symptom: picking Ollama or Gemini in the first-run recovery menu configured a different provider when a key for one was already in the environment.
-  With `GROQ_API_KEY` set, picking Ollama ended on Groq.
-  The menu also offered only those two, so an OpenRouter user had to edit `settings.toml` (#782).
-  The switch also kept the previous provider's `base_url`, `headers`, and `api_key_ref`, so a key for the new provider could go to the old endpoint.
-- Root cause: the switch built the provider with `OnboardingService.best_provider_from_env()`, which returns the first provider in its priority order that has a key, not the one the user chose.
-  The hard-coded fallback ran only when no key was set.
-  `apply_setup` also leaves any provider field the plan doesn't mention untouched, so the stale endpoint, headers, and key reference stayed.
-- Avoid: build the provider from what the user chose, and use `best_provider_from_env()` only to pick a default when nobody chose.
-  When a plan changes the provider kind, have it reset `base_url`, `headers`, `api_key_env`, and `api_key_ref` instead of relying on defaults.
-- Locked by: `tests/unit/cli/test_first_run_provider_menu.py` and `tests/unit/core/test_onboarding_provider_headers.py`.
+- Symptom: Every missing-key panel suggested `hachi secrets --set ANTHROPIC_API_KEY=<your-key>`, which stored the whole string as the secret name and exited with a terminal error in CI or Docker.
+- Root cause: `secrets --set` always treated its argument as a name and required an interactive prompt, so it never split `NAME=VALUE` or accepted an inline value without a TTY.
+- Fix: `secrets --set` splits `NAME=VALUE`, stores the value without prompting, accepts it without a TTY, and tells a non-interactive caller to use `NAME=VALUE` when no value is given.
+- Avoid: Every recovery command printed to a user must run in the context where it is shown.
+- Locked by: `tests/test_cli_secrets.py::test_inline_value_is_stored_without_a_terminal`, `tests/test_cli_secrets.py::test_name_without_value_reports_inline_form_without_a_terminal`.
+
+### BB-338: Semantic memory downloaded a 90 MB model without asking
+
+- Symptom: The first turn or memory search on the default `sqlite` backend fetched the `all-MiniLM-L6-v2` model files into the cache without disclosure, which broke the local-first promise on a fresh install.
+- Root cause: `MiniLMEmbedder._load` always called `download_minilm` when the model was missing, and the only way to prevent the download was to disable semantic memory entirely.
+- Fix: `MiniLMEmbedder` downloads only when `memory.allow_embedding_download` is true and otherwise raises an `EmbeddingError` with the opt-in command, so `SqliteMemoryProvider` keeps keyword results.
+  `hachi memory download-model` performs the announced download explicitly.
+- Avoid: Never let a first-run or background path start a large network download without explicit user opt-in.
+- Locked by: `tests/unit/core/test_memory_embeddings.py::test_embedder_refuses_to_download_without_opt_in`, `tests/test_cli_memory.py::test_memory_download_model_announces_and_downloads`.
+
+### BB-339: A missing embedding model printed a traceback on every memory search
+
+- Symptom: Searching memory before downloading the embedding model printed a full Python traceback before the keyword results.
+- Root cause: `SqliteMemoryProvider` logged every `EmbeddingError` with `exc_info=True`, so the expected not-downloaded state looked like an internal crash.
+- Fix: `EmbeddingModelNotDownloadedError` is caught separately and logs one concise warning with the opt-in command, without a traceback, then uses keyword search for the provider's lifetime.
+- Avoid: Do not log a traceback for an expected state the user can resolve.
+- Locked by: `tests/unit/core/test_memory_provider.py::test_a_missing_model_warns_once_without_a_traceback`.
+
+### BB-340: Built-in provider kinds ignored their conventional API key env var when `api_key_env` was unset
+
+- Symptom: Setting `[provider] kind = "openrouter"` (or `groq`, `together`, `deepseek`) without `api_key_env` or `api_key_ref` built the LLM client with `api_key=None` even when `OPENROUTER_API_KEY` was exported or saved in the keyring, causing 401 errors while Settings "Test connection" reported OK.
+- Root cause: `create_llm_client` in `src/hachi/core/llm/_client.py` only looked up `api_key_env` from the config dict and never fell back to `default_api_key_env_for(kind)` when both `api_key_ref` and `api_key_env` were unset.
+- Fix: When both `api_key_ref` and `api_key_env` are unset and `base_url` is unset or matches the provider's own URL, `create_llm_client` falls back to `default_api_key_env_for(owner)` (mapping `openai` to `openai-compatible`) for both `_resolve_api_key` and `read_saved_key`.
+- Avoid: Fall back to `default_api_key_env_for(owner)` only when `api_key_ref` and `api_key_env` are both unset and the request still targets the provider's own server (BB-334).
+- Locked by: `tests/test_llm_env_resolution.py::test_builtin_kind_falls_back_to_default_api_key_env`, `tests/test_llm_env_resolution.py::test_builtin_kind_uses_saved_key_when_env_unset`, `tests/test_llm_env_resolution.py::test_custom_base_url_does_not_fall_back_to_default_env_key`, and `tests/test_llm_env_resolution.py::test_explicit_api_key_ref_does_not_fall_back_to_default_env_key`.
+
+### BB-341: Terminal path guard skipped `cwd`, disagreed on relative builtin paths, and missed git delete flags
+
+- Symptom: `run_terminal_command` could run commands with `cwd` inside a blocked directory or outside `allowed_paths`, invoke `git` with `-C`, `--git-dir`, or `--work-tree` targeting restricted paths, copy/move from multiple restricted sources, resolve relative `ls`/`mkdir` paths against the host process cwd instead of `cwd`, or allow `git branch --delete` and `git tag -d`/`--delete` when `allow_delete=false`.
+- Root cause: `PermissionGate.check_command` ignores `cwd` and only enforces `blocked_paths` against `Path.cwd()`, `check_terminal_paths` inspected only a small set of file command stems and only the first source of `cp`/`mv`, `_raw_run_terminal_command` passed relative `ls`/`dir`/`mkdir`/`md` args to `_normalize_user_path` (which resolves against the host process cwd), and `_git_required_op` only recognized `-d`/`-D` on `branch`.
+- Fix: Validate `cwd` (and resolve relative command arguments against it in both the guard and `_raw_run_terminal_command`), inspect all copy/move sources, classify `git branch -d/-D/--delete` and `git tag -d/--delete` as `"delete"`, and check non-inline path arguments for other allowed commands against `PermissionGate`.
+- Avoid: Enforce both `cwd` and command path arguments in `_terminal_path_guard.py` before running terminal commands, always resolve relative paths against the effective `target_cwd` in both guard and executor, and classify delete subcommand flags as `"delete"`.
+- Locked by: `tests/test_terminal_cwd_security.py::TestTerminalCwdEnforcement`, `tests/test_terminal_cwd_security.py::TestGitPermissionBoundaries::test_ls_and_mkdir_resolve_relative_paths_against_cwd_not_process_cwd`, and `tests/test_terminal_cwd_security.py::TestGitPermissionBoundaries::test_denies_git_branch_and_tag_delete_when_allow_delete_false`.
+
+### BB-342: `WhatsAppWebhookServer` accepted unsigned POST webhooks and failed open on empty allowlists or verify tokens
+
+- Symptom: Any unauthenticated caller could forge a Meta JSON or Twilio form `POST` with an allowlisted phone number and dispatch agent turns without `X-Hub-Signature-256` or `X-Twilio-Signature`, `do_GET` approved any `hub.verify_token` when `verify_token` was empty, empty `allowed_senders` admitted all callers, non-ASCII signature/token strings raised `TypeError` in `hmac.compare_digest`, and unbounded `Content-Length` values crashed on non-integer headers or risked memory exhaustion.
+- Root cause: `WhatsAppWebhookServer` had no webhook signature verification or body ceiling, `do_GET` treated an empty `verify_token` as wildcard acceptance, `do_POST` only enforced `allowed_senders` when non-empty, and `hmac.compare_digest` was called on raw `str` values.
+- Fix: Added `verify_meta_signature` (`X-Hub-Signature-256`) and `verify_twilio_signature` (`X-Twilio-Signature`) to `src/hachi/channels/whatsapp.py` with fail-closed defaults (`allow_unsigned=False`, `allow_all_when_no_allowlist=False`), UTF-8 byte comparison via `hmac.compare_digest` that rejects empty verify tokens, bounded/validated `Content-Length` reading, and CLI wiring (with empty-allowlist warning) in `src/hachi/cli/commands/channel.py`.
+- Avoid: Always verify webhook signatures and non-empty verification tokens on UTF-8 bytes before parsing payloads, and fail closed when `allowed_senders` is empty unless explicitly opted in.
+- Locked by: `tests/test_whatsapp_webhook_security.py::test_unsigned_meta_post_rejected_with_and_without_secret`, `tests/test_whatsapp_webhook_security.py::test_twilio_signature_enforced_when_form_encoded`, `tests/test_whatsapp_webhook_security.py::test_get_challenge_rejects_empty_verify_token`, `tests/test_whatsapp_webhook_security.py::test_non_ascii_meta_signature_returns_403_instead_of_type_error`, `tests/test_whatsapp_webhook_security.py::test_non_ascii_twilio_signature_returns_403_instead_of_type_error`, and `tests/test_whatsapp_webhook_security.py::test_non_ascii_verify_token_returns_403_instead_of_type_error`.
+
+### BB-343: `probe_provider` leaked saved API keys to arbitrary `base_url`s and outbound callers skipped DNS pinning
+
+- Symptom: Calling `POST /config/providers/probe` (`probe_provider`) with a saved provider's `name` and blank `api_key` sent the saved provider's bearer token to any caller-supplied `base_url`; gateway provider probes, scheduler webhook delivery, and voice STT/TTS HTTP calls also re-resolved hostnames inside `httpx` after DNS validation, leaving a DNS-rebinding TOCTOU window.
+- Root cause: `probe_provider` called `_resolve_saved_key(name)` without checking whether `base_url` matched the saved provider's configured URL, `is_safe_outbound_url` discarded resolved IPs (and dropped malformed-URL error handling), `deliver_result` and `_voice.py` ignored `ValidationResult.resolved_ips`, and `rest_adapter._pin_to_resolved_ip` picked an unordered IP from a `frozenset` without non-default port in `Host`.
+- Fix: Added deterministic `pin_url_candidates` (IPv4 before IPv6, non-default port in `Host`, `sni_hostname` preserved) and `pin_url_to_resolved_ip` in `src/hachi/core/security/_net_guard.py`; reused them across `rest_adapter._send_pinned`, `provider_admin` / `_provider_probe_guard.pinned_get_capped`, `jobs/scheduler/_delivery.py`, and `core/devices/_voice_http.py` with fallback on connect errors; restored malformed-URL handling in `validate_gateway_outbound_url`; and restricted saved-key fallback in `probe_provider` via `saved_provider_if_base_url_matches`.
+- Avoid: Never reuse a saved provider secret when probing a different `base_url`, always catch `ValueError` around URL parsing in URL guards, and pin outbound requests deterministically via `pin_url_candidates` with `Host` (including non-default ports) and `sni_hostname` preserved.
+- Locked by: `tests/test_probe_and_pinning_security.py` and `tests/unit/integrations/test_rest_pinning.py`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

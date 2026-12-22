@@ -99,6 +99,9 @@ class MemorySettings(BaseModel):
 
     enable_session_history: bool = True
     enable_semantic_memory: bool = True
+    # Download the ~90 MB embedding model when semantic memory first embeds text.
+    # Off by default so first run stays local; keyword search works until opt-in.
+    allow_embedding_download: bool = False
     backend: MemoryBackend = "sqlite"
     # Issue 10: cosine-distance ceiling in [0, 2] for the sqlite backend's vector
     #   results; ones above it are dropped so unrelated facts are never injected into

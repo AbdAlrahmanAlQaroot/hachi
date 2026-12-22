@@ -67,6 +67,29 @@ def memory_search(
         )
 
 
+@memory_app.command("download-model")
+def memory_download_model() -> None:
+    """Download the about 90 MB embedding model used by semantic memory.
+
+    Run this once to opt in, or set ``memory.allow_embedding_download = true`` in
+    ``settings.toml`` before starting Hachi.
+    """
+    from hachi.core.config import get_hachi_paths
+    from hachi.core.memory import MINILM_NAME, EmbeddingError, download_minilm
+
+    model_dir = get_hachi_paths().cache_dir / "models" / MINILM_NAME
+    console.print(
+        f"Downloading [bold]{MINILM_NAME}[/bold] (about 90 MB) to "
+        f"[cyan]{model_dir}[/cyan]..."
+    )
+    try:
+        download_minilm(model_dir)
+    except EmbeddingError as exc:
+        console.print(f"[red]Couldn't download the embedding model:[/red] {exc}")
+        raise typer.Exit(1) from exc
+    console.print("[green]Embedding model ready.[/green]")
+
+
 @memory_app.command("stats")
 def memory_stats(
     as_json: bool = typer.Option(False, "--json", help="Emit counts as JSON."),

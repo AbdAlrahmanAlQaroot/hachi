@@ -20,6 +20,7 @@ from hachi.core.memory._conversation import ConversationMemory, IterationState
 from hachi.core.memory._embeddings import (
     MINILM_NAME,
     EmbeddingError,
+    EmbeddingModelNotDownloadedError,
     MiniLMEmbedder,
     download_minilm,
 )
@@ -72,6 +73,7 @@ __all__ = [
     "ConversationMemory",
     "Delegation",
     "EmbeddingError",
+    "EmbeddingModelNotDownloadedError",
     "FTS5MemoryProvider",
     "GardeningProposal",
     "GardeningResult",
