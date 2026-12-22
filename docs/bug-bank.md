@@ -3550,6 +3550,23 @@ for (const logo of logos) {
 - Avoid: Every recovery command printed to a user must run in the context where it is shown.
 - Locked by: `tests/test_cli_secrets.py::test_inline_value_is_stored_without_a_terminal`, `tests/test_cli_secrets.py::test_name_without_value_reports_inline_form_without_a_terminal`.
 
+### BB-338: Semantic memory downloaded a 90 MB model without asking
+
+- Symptom: The first turn or memory search on the default `sqlite` backend fetched the `all-MiniLM-L6-v2` model files into the cache without disclosure, which broke the local-first promise on a fresh install.
+- Root cause: `MiniLMEmbedder._load` always called `download_minilm` when the model was missing, and the only way to prevent the download was to disable semantic memory entirely.
+- Fix: `MiniLMEmbedder` downloads only when `memory.allow_embedding_download` is true and otherwise raises an `EmbeddingError` with the opt-in command, so `SqliteMemoryProvider` keeps keyword results.
+  `hachi memory download-model` performs the announced download explicitly.
+- Avoid: Never let a first-run or background path start a large network download without explicit user opt-in.
+- Locked by: `tests/unit/core/test_memory_embeddings.py::test_embedder_refuses_to_download_without_opt_in`, `tests/test_cli_memory.py::test_memory_download_model_announces_and_downloads`.
+
+### BB-339: A missing embedding model printed a traceback on every memory search
+
+- Symptom: Searching memory before downloading the embedding model printed a full Python traceback before the keyword results.
+- Root cause: `SqliteMemoryProvider` logged every `EmbeddingError` with `exc_info=True`, so the expected not-downloaded state looked like an internal crash.
+- Fix: `EmbeddingModelNotDownloadedError` is caught separately and logs one concise warning with the opt-in command, without a traceback, then uses keyword search for the provider's lifetime.
+- Avoid: Do not log a traceback for an expected state the user can resolve.
+- Locked by: `tests/unit/core/test_memory_provider.py::test_a_missing_model_warns_once_without_a_traceback`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
