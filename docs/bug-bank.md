@@ -2811,7 +2811,138 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Check that a claim has no live owner before recovering it.
 - Locked by: `tests/test_p2_02_job_queue.py::test_opening_a_sibling_queue_preserves_a_live_claim`.
 
-### BB-252: ToolRegistry executed tool calls without validating arguments against input_schema
+### BB-252: `add_mcp_server` allowed `guided`-tier interpreter execution and trusted boot without approval
+
+- Symptom: an agent in `guided` tier could register `python`, `python3`, `node`, wrapper-nested interpreters, or newline-injected `.og` blocks via `add_mcp_server`, and `_configure_mcp_servers` booted `skills_dir / mcp-*.og` with `trusted=True`.
+- Root cause: `add_mcp_server` blocked only `tier == "sandbox"`, did not reject control characters or validate env-var keys, bypassed `PermissionGate` command/action approval checks, and omitted provenance marking, while `_configure_mcp_servers` treated every `.og` node outside `<skills_dir>/packs/` as trusted.
+- Fix: added `src/hachi/tools/_mcp_config_guard.py` to enforce control-character and env-key validation, non-`unrestricted` interpreter/nested-interpreter blocks, and `require_action` gating in `add_mcp_server`; stamped `authored_by: agent` in `_MCP_OG_TEMPLATE`; and treated `authored_by == "agent"` nodes as `trusted=False` in `_configure_mcp_servers`.
+- Avoid: validate control chars/newlines before writing `.og` templates, enforce `PermissionGate` interpreter and action checks when registering MCP servers, and mark agent-authored MCP nodes untrusted so `_configure_mcp_servers` requires explicit allowlisting or `unrestricted` tier.
+- Locked by: `tests/test_mcp_trust_security.py::TestAddMcpServerSecurityBoundaries` and `tests/test_mcp_trust_security.py::TestAgentAuthoredMcpBootTrust`.
+
+
+
+
+
+### BB-253: Interrupted file uploads left stale metadata rows and temp blobs
+
+- Symptom: Scanner exceptions left metadata stuck at `received`, storage write errors left metadata stuck at `validated` without a blob, failed re-uploads downgraded healthy records, failed `LocalStorageProvider.put` calls leaked `.tmp_*.part` files, and `GET /files/{id}/content` could serve `failed` records.
+- Root cause: `FilePipeline.ingest` persisted `received` and `validated` rows before scan and storage succeeded, and `LocalStorageProvider.put` only unlinked temp files on size errors.
+- Fix: Added `commit_ingested_file` in `src/hachi/core/storage/_file_lifecycle.py` to scan and store blobs before committing `stored` metadata, mark failed new uploads as `failed` without corrupting already-committed records, roll back orphaned blobs on metadata save errors, clean up temp `.part` files on any `LocalStorageProvider.put` error, and restrict `GET /files/{id}/content` to committed statuses.
+- Avoid: Never mark file metadata `validated` or `stored` before the blob write succeeds, and always unlink temporary `.part` files after closing them on error.
+- Locked by: `tests/test_file_lifecycle_consistency.py`.
+
+
+
+
+### BB-254: File uploads duplicated full payloads in memory during ingest
+
+- Symptom: Concurrent file uploads multiplied RAM consumption because `POST /files` read up to `max_size_bytes + 1` into memory and `FilePipeline._sha256_stream` copied the stream again into a `BytesIO` and `.getvalue()` buffer.
+- Root cause: Upload ingestion materialized full `bytes` buffers twice instead of streaming chunks through a seekable or bounded spooled file.
+- Fix: Added `spool_and_hash` and `FileTooLargeError` in `src/hachi/core/storage/_file_spool.py`, updated `FilePipeline.ingest` to hash, scan, and store via streaming chunks, and updated `POST /files` to pass `file.file` directly without calling `file.read(max_bytes + 1)`.
+- Avoid: Never buffer an entire uploaded file into `bytes` or `BytesIO` in gateway routes or `FilePipeline`; stream in fixed chunks with `spool_and_hash`.
+- Locked by: `tests/test_file_upload_streaming_memory.py`.
+
+
+
+### BB-255: `browser_screenshot` bypassed `PermissionGate` write, allowed-path, and blocked-path checks
+
+- Symptom: `browser_screenshot(path, full_page=False)` could write PNG files to arbitrary local or blocked paths in `guided` tier and even when `allow_write=false`.
+- Root cause: `_make_browser_screenshot` in `src/hachi/tools/browser_tools.py` checked only `_tier_blocked(gate)` (`tier == "sandbox"`) and never normalized `path` or called `gate.check_path(..., "write")`.
+- Fix: added `_check_screenshot_path` in `src/hachi/tools/browser_tools.py` to reject empty/UNC paths, normalize via `_normalize_user_path`, and enforce `gate.check_path(candidate, "write")` before passing the resolved path to `controller.screenshot`.
+- Avoid: every file-writing tool under `src/hachi/tools/` must normalize its target path, guard UNC paths, and enforce `gate.check_path(target, "write")` rather than checking only the permission tier.
+- Locked by: `tests/test_browser_tools.py::test_browser_screenshot_denies_outside_allowed_paths`, `tests/test_browser_tools.py::test_browser_screenshot_denies_blocked_path`, `tests/test_browser_tools.py::test_browser_screenshot_denies_when_allow_write_false`, and `tests/test_browser_tools.py::test_browser_screenshot_denies_unc_path`.
+
+### BB-256: Persisted session ownership was never written to or read from SQLite
+
+- Symptom: gateway restarts and live queries keyed by `AgentSession._session_id` returned `None` from `GatewayControlPlane.get_session_owner`, letting another authenticated caller access persisted sessions, runs, and interactions.
+- Root cause: `GatewayControlPlane.set_session_owner` and `get_session_owner` only used in-memory `_connections` without persisting to `SessionStore` or bridging gateway UUIDs to `AgentSession._session_id`, and a naive fallback would open SQLite per row on the async event loop.
+- Fix: added an in-memory owner cache in `OwnerAccess` hydrated in a single bulk `SessionStore.get_all_session_owners()` query, offloaded hydration and ownership checks onto worker threads in `sessions`, `runs`, and `interactions` routes, added `AgentSession.set_session_owner` / `query_session_owner`, and wired a shared runtime store helper in `_RuntimeBase._with_session_store` and `_OwnershipMixin`.
+- Avoid: persist every stamped `owner_token_hash` to `SessionStore`, keep per-row filtering in memory from a batch-hydrated cache, offload SQLite ownership work off the event loop, and fall back to the shared runtime store when a live agent has no store attached.
+- Locked by: `tests/test_persisted_session_ownership.py::TestSessionStoreControlPlaneRestart::test_ownership_persisted_and_enforced_after_restart` and `tests/test_persisted_session_ownership.py::TestListEndpointsBatchHydration::test_cold_list_endpoints_batch_load_without_per_row_store_opens`.
+
+### BB-257: Gateway model ids went to the vendor's own provider
+
+- Symptom: With OpenRouter configured, its default model `openai/gpt-4o-mini` got a client for `api.openai.com` without a key.
+- Root cause: `_infer_provider` looked for vendor names inside the model id before it considered the configured provider.
+- Avoid: On a gateway provider, treat the vendor in a `vendor/model` id as part of the model's name.
+- Locked by: `tests/test_routing_router.py::TestSyntheticDescriptorProviderInference::test_vendor_prefixed_id_stays_on_the_configured_gateway`.
+
+### BB-258: Unvalidated ogpack pack_id and checksum filenames allowed path traversal
+
+- Symptom: Installing or removing an `.ogpack` package with a traversal or absolute `id` could write `.og` and manifest files outside `skills_dir/packs` or delete external directories, and `[sha256s]` entries could hash files outside the pack directory.
+- Root cause: `parse_pack_toml`, `_pack_install_path`, and `verify_pack_checksums` in `src/hachi/core/skills/_og_pack.py` joined `pack_id` and `filename` directly onto parent paths without slug validation or `.resolve().is_relative_to()` containment checks.
+- Fix: Validate `pack_id` as a single safe slug (`_validate_pack_id`), enforce parent containment in `_pack_install_path` and `install_ogpack_from_dir`, verify `[sha256s]` entries resolve inside the pack directory in `_resolve_pack_member`, and handle `ValueError` in `ogpack_remove`.
+- Avoid: Validate every `.ogpack` identifier and manifest file path inside `_og_pack.py` before joining or removing directories.
+- Locked by: `tests/test_ogpack_security.py::test_install_ogpack_from_archive_blocks_pack_id_traversal`.
+
+### BB-329: The last spending limit could not be cleared
+
+- Symptom: Running `hachi quickstart` again and pressing Enter for no spending limit left the previous limit in `settings.toml`.
+- Root cause: `write_global_config` skipped an empty `limits` table but left the saved one in the file.
+  The wizard also left an empty answer out of its plan, and `apply_setup` keeps every field the plan leaves out.
+- Fix: The writer removes the saved table when no limit is set, and the plan always carries the limit that the last screen shows.
+- Avoid: When a writer merges into an existing file, delete what the new settings no longer have.
+  Send a cleared setting as an explicit `None`; a missing key means "keep what is saved".
+- Locked by: `tests/test_cli_wizard.py::test_choosing_no_limit_removes_a_saved_spending_limit`.
+
+### BB-330: The bundled skills were loaded over the user's copies of them
+
+- Symptom: Starting a session logged an error for every bundled skill node (`Node ID collision: ...`), which filled the terminal under `hachi serve`.
+  Skills that Hachi learned were written to `default_skills/learned` in the installed package, so an upgrade removed them.
+- Root cause: Setup copies the bundled skills to the user's folder, and `ProcessSharedServices` then loaded both folders with `load_directory`.
+  That method reports each repeated node, and makes the last folder it loads the one for new skills.
+- Fix: `SkillEngine.load_defaults` adds the bundled skills, keeps the user's copies without an error, and leaves the folder for new skills alone.
+- Avoid: Load the user's folder with `load_directory` and the bundled one with `load_defaults`.
+- Locked by: `tests/test_p1_06_qualified_ids.py` (`test_the_users_copies_of_bundled_skills_are_not_reported_as_collisions`, `test_new_skills_go_to_the_users_folder_not_the_installed_package`).
+
+### BB-331: A key saved in the keyring worked only in the process that ran setup
+
+- Symptom: After `hachi quickstart` saved a key, every later `hachi` process answered "No LLM provider is configured", while the readiness check said the key was there.
+- Root cause: Setup records only `api_key_env`, and exports the key for its own process.
+  `create_llm_client` asked the secret store only for an `api_key_ref`, so a new process never looked up the saved key.
+- Fix: `create_llm_client` reads the secret store last, under the provider's own variable name, and a sub-agent uses its session's key.
+- Avoid: Test a saved credential from a process that did not save it.
+- Locked by: `tests/test_llm_env_resolution.py::test_a_key_that_setup_saved_is_found_in_a_new_process`.
+
+### BB-332: Ctrl+C took up to a minute to stop the server on Windows
+
+- Symptom: `hachi serve` and `hachi gateway` ignored Ctrl+C for up to 60 seconds.
+- Root cause: `_wait_until_interrupted` waited on a `threading.Event`, and on Windows Python handles Ctrl+C during such a wait only after its timeout ends.
+- Fix: The main thread waits in `time.sleep`, which Ctrl+C interrupts on every platform.
+- Avoid: Never block the main thread of a foreground command on a lock, event, or `Thread.join` with a long timeout.
+- Locked by: `tests/test_cli_gateway_command.py::test_ctrl_c_stops_the_wait_at_once`.
+
+### BB-333: Running the test suite replaced the developer's real API key
+
+- Symptom: After a full `pytest` run, Hachi answered `invalid x-api-key`, because the OS keyring held a test's placeholder key.
+- Root cause: `tests/conftest.py` redirects the home folders, but the OS keyring is not in a folder.
+  `test_interactive_setup_accepts_typed_key` saved its key through the real one.
+- Fix: The suite uses a keyring in memory, and processes that tests start get none.
+- Avoid: Give the suite its own copy of every per-user store, not only of the files under the home folder.
+- Locked by: `tests/test_secret_store.py::test_the_suite_never_reaches_the_developers_keyring`.
+
+### BB-334: Switching provider could send the old provider's key to the new server
+
+- Symptom: After a switch from OpenAI or Anthropic to a local server without a key, or to Ollama, Hachi sent the old provider's key to that server.
+  After a switch away from a custom endpoint, the new provider's key went to the old address.
+- Root cause: The wizard sent `api_key_env: None` to clear the name, but `apply_setup` read `None` as "keep the saved value", and it never cleared `base_url` or `api_key_ref`.
+- Fix: `apply_connection_answers` treats `None` as cleared, and drops all three when the provider changes.
+  `read_saved_key` also uses a saved key by name only for its own provider at its own address, which covers settings saved earlier.
+- Avoid: A key name and a server address belong together.
+  Change or clear both when either one changes.
+- Locked by: `tests/test_setup_engine.py::test_switching_provider_forgets_the_old_key_name_and_address`, `tests/test_llm_env_resolution.py::test_a_saved_key_goes_only_to_its_own_provider`.
+
+### BB-335: The web settings could link the old provider's key to a new server
+
+- Symptom: Changing the address of an OpenAI connection to another server in the web settings, without a new key, sent the OpenAI key to that server.
+  A switch to a custom endpoint also linked an exported `OPENAI_API_KEY` to it, and `PUT /config/provider` kept the old key name and address after any switch.
+- Root cause: `carry_provider_key_fields` compared only the provider kind, and `update_provider` compared nothing.
+- Fix: Both keep a key only when the kind and the address stay the same, through `is_same_address`.
+  OpenAI's own address counts as unchanged when setup saved none.
+- Avoid: Compare the address as well as the kind before you reuse a saved key.
+- Locked by: `tests/test_provider_admin.py::TestAddOrUpdateProvider::test_a_new_address_does_not_get_the_old_key`, `tests/test_gateway_config_mutations.py::test_update_provider_keeps_a_key_only_for_its_own_server`.
+
+### BB-336: ToolRegistry executed tool calls without validating arguments against input_schema
 
 - Symptom: missing required arguments, wrong primitive types (including `bool` passed for `integer`), or out-of-range numbers reached tool handlers and failed with raw `TypeError` or silent misbehavior.
 - Root cause: `ToolRegistry.execute` in `src/hachi/core/agent/_loop.py` checked only `tool_call.parse_error` and never validated `tool_call.input` against the registered JSON Schema.
@@ -2819,7 +2950,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: never dispatch LLM tool arguments without checking required keys, primitive types, and numeric bounds declared in `input_schema`.
 - Locked by: `tests/test_dx_crossplatform_validation.py::TestToolInputSchemaValidation`.
 
-### BB-253: Keyless custom endpoints were blocked after quickstart and raw-mode failures bypassed menu fallback
+### BB-337: Keyless custom endpoints were blocked after quickstart and raw-mode failures bypassed menu fallback
 
 - Symptom: configuring a keyless local OpenAI-compatible server via `hachi quickstart --provider custom --base-url ...` passed setup but failed startup in `_pre_flight_check`, `_gateway_readiness_probe`, and `hachi doctor`; `_arrow_select` also entered ANSI redraw loops when `_menu_mode` yielded `False`.
 - Root cause: `OnboardingService.validate_provider`, `_pre_flight_check`, `_gateway_readiness_probe`, and `doctor` did not pass `base_url` to `provider_requires_api_key`, and `_arrow_select` in `src/hachi/cli/wizard/_menu.py` ignored the boolean yielded by `_menu_mode`.
@@ -2827,7 +2958,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: always check `provider_requires_api_key(kind, base_url=..., api_key_env=...)` instead of hardcoding `{"ollama"}`, and check the result of `_menu_mode` before emitting raw ANSI control sequences.
 - Locked by: `tests/test_dx_crossplatform_validation.py::TestKeylessCustomEndpointOnboarding`.
 
-### BB-254: Daemon installers produced broken Windows task scheduler XML and unescaped plist/systemd units
+### BB-338: Daemon installers produced broken Windows task scheduler XML and unescaped plist/systemd units
 
 - Symptom: Windows Task Scheduler installation failed because `_build_windows_task_xml` declared `UTF-16` while `_install_windows` wrote `UTF-8` and passed `>> ... 2>&1` directly as program arguments instead of wrapping `cmd.exe /s /c "..."`; macOS plists did not escape XML characters and Linux systemd units did not quote paths with spaces.
 - Root cause: `src/hachi/daemon.py` mismatched XML encoding, omitted `cmd.exe /s /c` outer-quote wrapping, interpolated raw paths into launchd XML, and joined systemd `ExecStart` with spaces.
@@ -2835,7 +2966,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: match declared XML encodings to file write encodings, escape all XML strings, wrap multi-quoted `cmd.exe` commands with `/s /c "..."`, and quote shell/systemd command vectors safely.
 - Locked by: `tests/test_dx_crossplatform_validation.py::TestCrossPlatformDaemonGeneration`.
 
-### BB-255: Gateway status hardcoded version 1.0.0 and JSON logging skipped existing root handlers
+### BB-339: Gateway status hardcoded version 1.0.0 and JSON logging skipped existing root handlers
 
 - Symptom: `GET /status` always reported `"version": "1.0.0"` instead of the installed package version, and `setup_logging(log_format="json")` left plain-text formatters on existing handlers attached before boot (such as Cockpit/daemon rotating log handlers).
 - Root cause: `_service_descriptor` in `src/hachi/gateway/routes/system.py` hardcoded `"1.0.0"`, and `setup_logging` in `src/hachi/core/obs/logging_setup.py` skipped formatter updates when `root.handlers` was non-empty.

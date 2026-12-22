@@ -692,7 +692,11 @@ class SubAgentRuntime:
 
         # Default: Anthropic (preserves back-compat for Anthropic sessions and when
         # session_client is None or an AnthropicClient).
-        return AnthropicClient(model=model, max_tokens=4096)
+        # Only an Anthropic session's key may be reused here, never another provider's.
+        session_key = None
+        if isinstance(session_client, AnthropicClient):
+            session_key = getattr(session_client, "api_key", None)
+        return AnthropicClient(api_key=session_key, model=model, max_tokens=4096)
 
     def run(self) -> SubAgentReport:
         """Execute the sub-agent and return a structured report.

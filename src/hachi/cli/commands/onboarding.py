@@ -72,8 +72,7 @@ def _run_quickstart_wizard(
         )
     except KeyboardInterrupt:
         console.print(
-            "\n[yellow]Setup cancelled. Nothing was saved.[/yellow] Run "
-            "[bold]hachi quickstart[/bold] to start over."
+            "  Your settings weren't changed. Type [bold]hachi quickstart[/bold] to start over."
         )
         raise typer.Exit(130) from None
     except ValueError as e:
@@ -81,7 +80,7 @@ def _run_quickstart_wizard(
         raise typer.Exit(1) from e
 
     if result.next_action == "run":
-        _launch_assistant(repl=False, resume=False, continue_latest=False)
+        _launch_assistant(repl=False, resume=False, continue_latest=False, offer_setup=False)
     elif result.next_action == "serve":
         # Pass the defaults explicitly: ``serve`` is a Typer command, so calling it
         # bare hands its ``OptionInfo`` sentinels to the gateway as real values

@@ -397,8 +397,10 @@ def write_global_config(config: ResolvedConfig, paths: HachiPaths | None = None)
     if not channels.get("telegram", {}).get("allowlist"):
         payload.pop("channels", None)
     # Same for limits: only persist once a cap is actually set, else it's an empty table.
+    # Drop the saved table too, or the last cap could never be cleared (BB-329).
     if not payload.get("limits"):
         payload.pop("limits", None)
+        doc.pop("limits", None)
     for key, value in payload.items():
         doc[key] = value
 
