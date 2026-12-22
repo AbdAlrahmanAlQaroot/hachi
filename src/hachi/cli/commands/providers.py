@@ -208,7 +208,10 @@ def secrets(
     delete: str | None = typer.Option(None, "--delete", help="Delete a secret by logical name."),
     check: bool = typer.Option(False, "--check", help="Run secret backend health check."),
     set_key: str | None = typer.Option(
-        None, "--set", metavar="KEY", help="Store a secret (prompts for the value)."
+        None,
+        "--set",
+        metavar="NAME[=VALUE]",
+        help="Store a secret. NAME=VALUE works without a terminal; NAME prompts for the value.",
     ),
 ) -> None:
     """Inspect or manage secure secrets."""
@@ -228,15 +231,35 @@ def secrets(
     if set_key:
         import sys
 
-        if not sys.stdin.isatty():
-            console.print("[red]--set requires an interactive terminal (stdin is not a TTY).[/red]")
+        name, separator, inline_value = set_key.partition("=")
+        name = name.strip()
+        if not name:
+            console.print(
+                "[red]Error:[/red] --set needs a secret name, such as ANTHROPIC_API_KEY=..."
+            )
             raise typer.Exit(1)
-        value = typer.prompt(f"Value for '{set_key}'", hide_input=True, confirmation_prompt=True)
-        if not value:
-            console.print("[red]No value provided. The secret was not saved.[/red]")
-            raise typer.Exit(1)
-        store.set(set_key, value, metadata={"name": set_key, "labels": {"source": "cli"}})
-        console.print(f"[green]Saved[/green] secret: [cyan]{set_key}[/cyan]")
+        if separator:
+            value = inline_value.strip()
+            if not value:
+                console.print(
+                    f"[red]No value provided for '{name}'. The secret was not saved.[/red]"
+                )
+                raise typer.Exit(1)
+        else:
+            if not sys.stdin.isatty():
+                console.print(
+                    "[red]--set needs NAME=VALUE when stdin is not a terminal.[/red]"
+                )
+                console.print(f"Run: hachi secrets --set {name}=<your-key>")
+                raise typer.Exit(1)
+            value = typer.prompt(
+                f"Value for '{name}'", hide_input=True, confirmation_prompt=True
+            )
+            if not value:
+                console.print("[red]No value provided. The secret was not saved.[/red]")
+                raise typer.Exit(1)
+        store.set(name, value, metadata={"name": name, "labels": {"source": "cli"}})
+        console.print(f"[green]Saved[/green] secret: [cyan]{name}[/cyan]")
         return
 
     if list_only:
