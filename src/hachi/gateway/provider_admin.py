@@ -464,7 +464,7 @@ def probe_provider(spec: dict[str, Any]) -> dict[str, Any]:
     name = str(spec.get("name") or "").strip()
     extra_headers = {str(k): str(v) for k, v in (spec.get("headers") or {}).items()}
 
-    # BB-336: reuse a saved provider's key only when probing its configured base_url.
+    # BB-343: reuse a saved provider's key only when probing its configured base_url.
     api_key = raw_key or resolve_saved_key_for_probe(
         ProbeTarget(name=name, kind=kind, base_url=base_url),
         load_config=load_effective_config,

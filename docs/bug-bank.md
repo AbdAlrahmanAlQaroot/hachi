@@ -3575,6 +3575,14 @@ for (const logo of logos) {
 - Avoid: Fall back to `default_api_key_env_for(owner)` only when `api_key_ref` and `api_key_env` are both unset and the request still targets the provider's own server (BB-334).
 - Locked by: `tests/test_llm_env_resolution.py::test_builtin_kind_falls_back_to_default_api_key_env`, `tests/test_llm_env_resolution.py::test_builtin_kind_uses_saved_key_when_env_unset`, `tests/test_llm_env_resolution.py::test_custom_base_url_does_not_fall_back_to_default_env_key`, and `tests/test_llm_env_resolution.py::test_explicit_api_key_ref_does_not_fall_back_to_default_env_key`.
 
+### BB-343: `probe_provider` leaked saved API keys to arbitrary `base_url`s and outbound callers skipped DNS pinning
+
+- Symptom: Calling `POST /config/providers/probe` (`probe_provider`) with a saved provider's `name` and blank `api_key` sent the saved provider's bearer token to any caller-supplied `base_url`; gateway provider probes, scheduler webhook delivery, and voice STT/TTS HTTP calls also re-resolved hostnames inside `httpx` after DNS validation, leaving a DNS-rebinding TOCTOU window.
+- Root cause: `probe_provider` called `_resolve_saved_key(name)` without checking whether `base_url` matched the saved provider's configured URL, `is_safe_outbound_url` discarded resolved IPs (and dropped malformed-URL error handling), `deliver_result` and `_voice.py` ignored `ValidationResult.resolved_ips`, and `rest_adapter._pin_to_resolved_ip` picked an unordered IP from a `frozenset` without non-default port in `Host`.
+- Fix: Added deterministic `pin_url_candidates` (IPv4 before IPv6, non-default port in `Host`, `sni_hostname` preserved) and `pin_url_to_resolved_ip` in `src/hachi/core/security/_net_guard.py`; reused them across `rest_adapter._send_pinned`, `provider_admin` / `_provider_probe_guard.pinned_get_capped`, `jobs/scheduler/_delivery.py`, and `core/devices/_voice_http.py` with fallback on connect errors; restored malformed-URL handling in `validate_gateway_outbound_url`; and restricted saved-key fallback in `probe_provider` via `saved_provider_if_base_url_matches`.
+- Avoid: Never reuse a saved provider secret when probing a different `base_url`, always catch `ValueError` around URL parsing in URL guards, and pin outbound requests deterministically via `pin_url_candidates` with `Host` (including non-default ports) and `sni_hostname` preserved.
+- Locked by: `tests/test_probe_and_pinning_security.py` and `tests/unit/integrations/test_rest_pinning.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

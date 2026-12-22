@@ -194,7 +194,7 @@ def pin_url_candidates(
     IPv4 addresses are ordered before IPv6 so dual-stack hosts like ``localhost``
     do not fluctuate with hash randomization. Sets ``Host`` (including any
     non-default port) for virtual hosting and ``sni_hostname`` for TLS checks
-    against the original hostname (BB-190, BB-336).
+    against the original hostname (BB-190, BB-343).
     """
     base_headers = dict(headers) if headers else {}
     if net_result is None or not net_result.resolved_ips:

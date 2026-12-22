@@ -53,7 +53,7 @@ def saved_provider_if_base_url_matches(
     """Return the saved provider only when the probe targets its configured URL.
 
     Prevents ``POST /config/providers/probe`` from sending a saved provider's
-    API key to an attacker-supplied ``base_url`` (BB-336).
+    API key to an attacker-supplied ``base_url`` (BB-343).
     """
     if not target.name:
         return None
