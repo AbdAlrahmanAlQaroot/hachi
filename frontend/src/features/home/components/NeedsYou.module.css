@@ -1,29 +1,42 @@
 .heading {
   display: flex;
   align-items: center;
-  gap: 9px;
-  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-3);
 }
 
 .leashIcon {
-  color: var(--hachi-brand);
+  color: var(--hachi-ink);
   display: inline-flex;
 }
 
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 16px;
+  font-weight: var(--weight-medium);
+  font-size: var(--type-body-size);
 }
 
 .count {
-  font-size: 13px;
+  font: var(--text-small);
   color: var(--hachi-muted);
 }
 
 .list {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.list > [role="group"] {
+  flex-grow: 1;
+  overflow-wrap: anywhere;
+}
+
+/* The "more waiting" link takes its own row under the cards. */
+.list > button {
+  width: 100%;
+  min-height: calc(var(--space-7) - var(--space-1));
+  text-align: left;
 }

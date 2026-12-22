@@ -24,10 +24,10 @@
 .code {
   flex: 1;
   padding-left: 12px;
+  padding-right: var(--space-3);
   font-family: var(--font-mono);
   font-size: 12.5px;
   line-height: 22px;
   color: var(--hachi-ink);
   white-space: pre;
-  overflow: hidden;
 }

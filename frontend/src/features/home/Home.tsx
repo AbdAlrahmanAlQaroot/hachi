@@ -5,7 +5,10 @@
 // Sub-components live in ./components (no entrance animation per contract §2).
 // ============================================================
 
-import { useStore } from '../../lib/store/store';
+import { useNavigate } from '@tanstack/react-router';
+import { Icon } from '../../components/icons/Icon';
+import { useHachiStatus } from '../../lib/hooks/useHachiStatus';
+import { statusMeta } from '../../lib/ui/status';
 import { DoingNow } from './components/DoingNow';
 import { FinishedRecently } from './components/FinishedRecently';
 import { NeedsYou } from './components/NeedsYou';
@@ -17,21 +20,43 @@ import styles from './Home.module.css';
 // Home component
 // ============================================================
 
-export function Home() {
-  // store slices
-  const runs = useStore((s) => s.runs);
-  const streaming = useStore((s) => s.streaming);
+export interface HomeProps {
+  /** Decisions on a waiting approval, by its id. The route supplies them. */
+  onAllowOnce: (id: number) => void;
+  onAlwaysAllow: (id: number) => void;
+  onDecline: (id: number) => void;
+}
 
-  // computed
-  const working = runs.some((r) => r.status === 'working') || streaming;
-  const hachiText = working ? 'Hachi is working' : 'Hachi is on watch';
+export function Home({ onAllowOnce, onAlwaysAllow, onDecline }: HomeProps) {
+  const navigate = useNavigate();
+  const { state, label, pendingApprovals } = useHachiStatus();
+  const status = (
+    <span className={styles.statusText}>
+      <span className={styles.dot} style={{ background: statusMeta(state).dot }} />
+      {label}
+    </span>
+  );
 
   return (
     <div className={styles.root}>
       {/* header */}
       <div className={styles.header}>
         <h1 className={styles.title}>Today</h1>
-        <span className={styles.statusText}>{hachiText}</span>
+        <div aria-live="polite">
+          {pendingApprovals > 0 ? (
+            <button
+              type="button"
+              className={styles.review}
+              onClick={() => navigate({ to: '/approvals' })}
+            >
+              {status}
+              <span className="hachi-sr-only">Review requests</span>
+              <Icon name="arrow-right" size={16} />
+            </button>
+          ) : (
+            status
+          )}
+        </div>
       </div>
 
       {/* scrollable body */}
@@ -41,7 +66,7 @@ export function Home() {
           <StartCard />
 
           {/* ---- What needs you ---- */}
-          <NeedsYou />
+          <NeedsYou onAllowOnce={onAllowOnce} onAlwaysAllow={onAlwaysAllow} onDecline={onDecline} />
 
           {/* ---- Doing now ---- */}
           <DoingNow />

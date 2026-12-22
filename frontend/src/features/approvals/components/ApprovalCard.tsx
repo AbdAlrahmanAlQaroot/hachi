@@ -78,6 +78,7 @@ export function ApprovalCard({
         why={approval.why}
         action={approval.action}
         riskPill={rm}
+        explain={false}
         touches={approval.touches}
         countdown={approval.totalMs > 0 ? countdownLabel : null}
         countdownBar={approval.totalMs > 0 ? { pct: cdPct, color: rm.cd } : undefined}

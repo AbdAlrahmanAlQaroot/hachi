@@ -39,7 +39,7 @@ Status words, always lowercase: **working · on watch · done · blocked**.
   Expanded into `tokens/` here.
 - `uploads/hachi.svg` — the primary mark (geometric two-tone Shiba/Akita head). Copied to
   `assets/hachi-mark.svg`; variants derived in `assets/`.
-- `uploads/hachi logo.png` — the logo-system reference board. Copied to `assets/hachi-logo-system.png`.
+- The original logo reference board is not included in this repository.
 - No codebase or Figma was provided — components and UI kits here are built to the written brand spec.
 
 ---
@@ -80,13 +80,20 @@ is the single accent, used *rarely and intentionally* — the mark and primary a
 text or large fills.
 
 ### Color
-- **One accent.** Torii red `#D64933` (lifts to `#E25A44` on dark). If a screen has more than a few
+- **One accent.** Torii red `#C94230` (lifts to `#E25A44` on dark). If a screen has more than a few
   red pixels, it's wrong. Cream `#F3E9D2` / bone `#FBF7EF` / surface `#FFFDF8` do the heavy lifting.
-- **Navy `#2F4B7C`** is the workhorse secondary — links, secondary buttons, the idle "listening" state.
+- **Where red goes:** the mark, primary buttons, the "Allow once" outline, the leash count badge,
+  the `hachi ▸` prompt, recording and streaming indicators, and the focus ring. Nothing else.
+- **Red as text on a tint** (cream or the red tint) uses `--hachi-brand-fg`, which holds 4.5:1.
+- **Navy `#2F4B7C`** (lifts to `#8CA9D8` on dark) is the workhorse secondary — links, secondary
+  buttons, the idle "listening" state, and every selected or measured thing: switches, selected
+  options, the current nav item, progress and budget meters.
 - **States are their own families:** working = amber `#E0922E`, done = green `#3F9D6B`, blocked/danger
   = `#C0392B`. **Danger red is deliberately distinct from brand red** so "destructive" never reads as
   "primary action."
-- **Status pills** = tinted background + dark same-family text (e.g. amber text on `#FBEBD6`).
+- **Status pills** = tinted background + dark same-family text (e.g. amber text on `#FBEBD6`), using
+  the `-fg` tokens (`--hachi-working-fg`, `--hachi-success-fg`, `--hachi-danger-fg`) so the text holds 4.5:1.
+- **Secondary text** is `--hachi-muted` `#696460` (`#9C968C` on dark).
 - Dark mode: canvas `#16151A`, surface `#201E25`, ink becomes bone. Red stays the anchor in both modes.
 
 ### Type
@@ -94,6 +101,7 @@ text or large fills.
   **JetBrains Mono** (CLI/TUI/code/terminal, and inline code on a cream chip).
 - **Two weights only: 400 regular, 500 medium.** No light, no bold, no black.
 - Scale: display 38/42 · heading 24/30 · body 16/26 · small 13/20 · mono 13/22.
+  The web app sets most interface text (lists, cards, forms) at 14px. 16px stays the body size for prose.
 - Sentence case. Generous line-height. `text-wrap: pretty` on headings.
 
 ### Surfaces, borders, radius
@@ -104,11 +112,15 @@ text or large fills.
 - **Borders are hairlines** — 0.5px, Line color. They define structure instead of shadows.
 - **Flat:** no gradients, no glows, no drop shadows beyond a functional focus ring
   (`2px solid brand`, 2px offset).
+- **Overlays are the one exception.** A layer that floats above the page (a dialog, the command
+  palette, a toast or notice) may carry one soft shadow, so it reads as separate from what it covers.
+  Cards, panels, and anything in the page flow stay flat.
 
 ### Motion
 - Durations **120 / 200 / 320ms**, one shared ease **`cubic-bezier(.2,.7,.3,1)`**.
 - Calm fades and short slides. No bounces, no springy overshoot, no infinite decorative loops on
-  content. **Hover:** darken the fill (brand → `#C23E2C`) or tint the bg; don't lighten. **Press:**
+  content. **Hover:** darken the fill (primary button `#C23E2C` → `#A8351E`) or tint the bg; don't lighten.
+  The one exception is the primary button on dark, whose text is the dark canvas: it lifts on hover to keep 4.5:1. **Press:**
   settle/darken, no large scale jumps.
 - **The loyal loop** — the loading spinner is an **infinity / figure-8 in Torii red** (8 = ∞ = always
   on; "hachi" means eight). `assets/hachi-loop.svg`.
@@ -131,6 +143,9 @@ text or large fills.
 - **The mascot is the one illustration.** `assets/hachi-mark.svg` (two-tone), `hachi-app-icon.svg`
   (cream face on red square), `hachi-mark-knockout.svg` (one-colour, `currentColor`, holds at 16px).
   **Never recolour the dog per screen.**
+- **The pixel dog is the mascot inside the web app.** The sidebar shows the pixel-art dog
+  (`HachiMascot`), whose pose follows what Hachi is doing: on watch, working, blocked, done, or resting.
+  The geometric mark is for the logo, the app icon, and marketing.
 - **The ∞/8 (`hachi-loop.svg`)** is the secondary motif — loading, "always on", connective moments.
 - **No emoji as icons. No unicode-glyph icons** except the functional `▸` in the terminal prompt and
   arrows/check where typographically appropriate.
@@ -145,7 +160,6 @@ text or large fills.
 
 **Assets** (`assets/`)
 - `hachi-mark.svg` · `hachi-app-icon.svg` · `hachi-mark-knockout.svg` · `hachi-loop.svg`
-- `hachi-logo-system.png` (reference board)
 
 **Specimen cards** (`guidelines/`) — populate the Design System tab (Type, Colors, Spacing, Brand).
 

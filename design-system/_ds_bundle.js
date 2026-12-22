@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":3,"namespace":"HachiDesignSystem_46e488","components":[{"name":"Badge","sourcePath":"components/core/Badge.jsx"},{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Card","sourcePath":"components/core/Card.jsx"},{"name":"Input","sourcePath":"components/core/Input.jsx"},{"name":"StatusPill","sourcePath":"components/core/StatusPill.jsx"},{"name":"Switch","sourcePath":"components/core/Switch.jsx"},{"name":"LoyalLoop","sourcePath":"components/feedback/LoyalLoop.jsx"},{"name":"Toast","sourcePath":"components/feedback/Toast.jsx"},{"name":"HachiMark","sourcePath":"components/hachi/HachiMark.jsx"},{"name":"LeashPrompt","sourcePath":"components/hachi/LeashPrompt.jsx"},{"name":"RunCard","sourcePath":"components/hachi/RunCard.jsx"},{"name":"Terminal","sourcePath":"components/hachi/Terminal.jsx"}],"sourceHashes":{"components/core/Badge.jsx":"8edcb54d0233","components/core/Button.jsx":"0d38ad002290","components/core/Card.jsx":"ae976756fce6","components/core/Input.jsx":"bb4fd2e0dde0","components/core/StatusPill.jsx":"7c7de6fcf046","components/core/Switch.jsx":"5f429a7f242f","components/feedback/LoyalLoop.jsx":"1eb82b01ee18","components/feedback/Toast.jsx":"de20799080c2","components/hachi/HachiMark.jsx":"63c75e1f016b","components/hachi/LeashPrompt.jsx":"703ca7d21706","components/hachi/RunCard.jsx":"88bed3b42f43","components/hachi/Terminal.jsx":"4ba0f69e1004","ui_kits/cli/Cli.jsx":"0bce52359d87","ui_kits/tui/Tui.jsx":"0f434e8cf515","ui_kits/webapp/Sidebar.jsx":"f9ca54a2c28e","ui_kits/webapp/Workspace.jsx":"51ea28057fed","ui_kits/webapp/icons.jsx":"2d77dabd6a31"},"inlinedExternals":[],"unexposedExports":[]} */
+/* @ds-bundle: {"format":3,"namespace":"HachiDesignSystem_46e488","components":[{"name":"Badge","sourcePath":"components/core/Badge.jsx"},{"name":"Button","sourcePath":"components/core/Button.jsx"},{"name":"Card","sourcePath":"components/core/Card.jsx"},{"name":"Input","sourcePath":"components/core/Input.jsx"},{"name":"StatusPill","sourcePath":"components/core/StatusPill.jsx"},{"name":"Switch","sourcePath":"components/core/Switch.jsx"},{"name":"LoyalLoop","sourcePath":"components/feedback/LoyalLoop.jsx"},{"name":"Toast","sourcePath":"components/feedback/Toast.jsx"},{"name":"HachiMark","sourcePath":"components/hachi/HachiMark.jsx"},{"name":"LeashPrompt","sourcePath":"components/hachi/LeashPrompt.jsx"},{"name":"RunCard","sourcePath":"components/hachi/RunCard.jsx"},{"name":"Terminal","sourcePath":"components/hachi/Terminal.jsx"}],"sourceHashes":{"components/core/Badge.jsx":"474d71cac190","components/core/Button.jsx":"2482b04fed8a","components/core/Card.jsx":"ae976756fce6","components/core/Input.jsx":"bb4fd2e0dde0","components/core/StatusPill.jsx":"0f7dfdf3f8c8","components/core/Switch.jsx":"441144b231af","components/feedback/LoyalLoop.jsx":"6a9c340dbb63","components/feedback/Toast.jsx":"de20799080c2","components/hachi/HachiMark.jsx":"63c75e1f016b","components/hachi/LeashPrompt.jsx":"3c2579c6175b","components/hachi/RunCard.jsx":"bfde3167834a","components/hachi/Terminal.jsx":"4ba0f69e1004","ui_kits/cli/Cli.jsx":"0bce52359d87","ui_kits/tui/Tui.jsx":"0f434e8cf515","ui_kits/webapp/Sidebar.jsx":"7b3419bbd8d9","ui_kits/webapp/Workspace.jsx":"51ea28057fed","ui_kits/webapp/icons.jsx":"2d77dabd6a31"},"inlinedExternals":[],"unexposedExports":[]} */
 
 (() => {
 
@@ -25,7 +25,7 @@ function Badge({
     },
     brand: {
       bg: "var(--hachi-brand-tint)",
-      fg: "var(--hachi-brand-hover)"
+      fg: "var(--hachi-brand-fg)"
     },
     navy: {
       bg: "var(--hachi-trust-tint)",
@@ -84,7 +84,7 @@ function Button({
   };
   const variants = {
     primary: {
-      background: "var(--hachi-brand)",
+      background: "var(--hachi-brand-hover)",
       color: "var(--text-on-brand)",
       border: "0.5px solid transparent"
     },
@@ -122,7 +122,7 @@ function Button({
     ...style
   };
   const hoverBg = {
-    primary: "var(--hachi-brand-hover)",
+    primary: "var(--hachi-brand-active)",
     secondary: "var(--hachi-trust-tint)",
     ghost: "var(--hachi-cream)",
     danger: "#A93226"
@@ -244,7 +244,7 @@ function StatusPill({
   const map = {
     working: {
       bg: "var(--hachi-working-tint)",
-      fg: "#A8651A",
+      fg: "var(--hachi-working-fg)",
       dot: "var(--hachi-working)",
       text: "working"
     },
@@ -256,13 +256,13 @@ function StatusPill({
     },
     done: {
       bg: "var(--hachi-success-tint)",
-      fg: "#2C7A50",
+      fg: "var(--hachi-success-fg)",
       dot: "var(--hachi-success)",
       text: "done"
     },
     blocked: {
       bg: "var(--hachi-danger-tint)",
-      fg: "#9E2D21",
+      fg: "var(--hachi-danger-fg)",
       dot: "var(--hachi-danger)",
       text: "blocked"
     }
@@ -332,8 +332,8 @@ function Switch({
       width: 40,
       height: 24,
       borderRadius: "var(--radius-pill)",
-      background: checked ? "var(--hachi-brand)" : "var(--hachi-line)",
-      border: "0.5px solid " + (checked ? "var(--hachi-brand)" : "var(--hachi-line)"),
+      background: checked ? "var(--hachi-trust)" : "var(--hachi-line)",
+      border: "0.5px solid " + (checked ? "var(--hachi-trust)" : "var(--hachi-line)"),
       position: "relative",
       transition: "background var(--dur) var(--ease)",
       flexShrink: 0
@@ -365,30 +365,28 @@ try { (() => {
  * LoyalLoop — the loading spinner. A figure-8 / infinity in Torii red.
  * 8 = ∞ = always on; "hachi" means eight.
  */
-function LoyalLoop({
-  size = 48,
-  color = "var(--hachi-brand)",
-  speed = 1.4,
-  style = {}
-}) {
-  const w = size;
-  const h = size * 0.6;
+function LoyalLoop({ size = 48, color = "var(--hachi-brand)", speed = 1.4, style = {} }) {
+  const loop = "M50 28 C39 15 34 10 24 10 A18 18 0 0 0 24 46 C34 46 39 41 50 28 C61 15 66 10 76 10 A18 18 0 0 1 76 46 C66 46 61 41 50 28Z";
   return /*#__PURE__*/React.createElement("svg", {
     viewBox: "0 0 100 56",
-    width: w,
-    height: h,
+    width: size,
+    height: size * 0.6,
     role: "img",
     "aria-label": "Loading",
-    style: style
-  }, /*#__PURE__*/React.createElement("path", {
-    d: "M 39 28 C 39 16 23 16 23 28 C 23 40 39 40 49 28 C 59 16 75 16 75 28 C 75 40 59 40 49 28 Z",
+    style,
     fill: "none",
     stroke: color,
     strokeWidth: "9",
-    strokeLinecap: "round",
-    strokeDasharray: "60 180",
+    strokeLinecap: "round"
+  }, /*#__PURE__*/React.createElement("path", {
+    d: loop,
+    opacity: "0.32"
+  }), /*#__PURE__*/React.createElement("path", {
+    d: loop,
+    pathLength: "240",
+    className: "hachi-loop-trace",
     style: {
-      animation: `hachi-loop-dash ${speed}s linear infinite`
+      animationDuration: `${speed}s`
     }
   }));
 }
@@ -624,7 +622,7 @@ function LeashPrompt({
     }
   }, /*#__PURE__*/React.createElement("span", {
     style: {
-      color: "var(--hachi-brand)"
+      color: "var(--hachi-brand-fg)"
     }
   }, "hachi\xA0\u25B8"), " ", action), /*#__PURE__*/React.createElement("div", {
     style: {
@@ -731,7 +729,7 @@ function RunCard({
     style: {
       width: pct * 100 + "%",
       height: "100%",
-      background: "var(--hachi-brand)",
+      background: "var(--hachi-trust)",
       borderRadius: 999,
       transition: "width var(--dur-slow) var(--ease)"
     }
@@ -1431,7 +1429,7 @@ function NavItem({
     name: icon,
     size: 18,
     style: {
-      color: active ? "var(--hachi-brand)" : "currentColor"
+      color: active ? "var(--hachi-trust)" : "currentColor"
     }
   }), /*#__PURE__*/React.createElement("span", {
     style: {
@@ -1557,7 +1555,7 @@ function Sidebar({
     style: {
       width: "8%",
       height: "100%",
-      background: "var(--hachi-brand)",
+      background: "var(--hachi-trust)",
       borderRadius: 999
     }
   })), /*#__PURE__*/React.createElement("div", {

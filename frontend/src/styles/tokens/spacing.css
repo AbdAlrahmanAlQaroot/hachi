@@ -16,6 +16,9 @@
   --radius-lg: 16px; /* cards */
   --radius-pill: 999px; /* status pills, avatars */
 
+  /* shell: the phone top bar, which the drawer and the notices sit below */
+  --shell-topbar-height: 52px;
+
   /* borders: 0.5px hairlines in Line color */
   --border-width: 0.5px;
   --border: var(--border-width) solid var(--hachi-line);

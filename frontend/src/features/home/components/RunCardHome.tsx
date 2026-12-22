@@ -1,6 +1,6 @@
 // RunCardHome: one running task on the Home screen, with its status, progress, and spend.
 
-import { statusMeta } from '../../../lib/ui/status';
+import { StatusPill } from '../../../components/ui/StatusPill';
 import { fmtUSD } from '../../../lib/ui/format';
 import styles from './RunCardHome.module.css';
 
@@ -25,7 +25,6 @@ export function RunCardHome({
   budget,
   onClick,
 }: RunCardHomeProps) {
-  const sm = statusMeta(status);
   const pct = Math.round(progress * 100);
 
   return (
@@ -45,14 +44,12 @@ export function RunCardHome({
       {/* title + status pill */}
       <div className={styles.header}>
         <span className={styles.title}>{title}</span>
-        <span className={styles.statusPill} style={{ background: sm.bg, color: sm.fg }}>
-          <span className={styles.statusDot} style={{ background: sm.dot }} />
-          {sm.text}
-        </span>
+        <StatusPill status={status} />
       </div>
 
       {/* progress bar */}
       <div className={styles.progressTrack}>
+        <span className="hachi-sr-only">{pct}% complete</span>
         <div className={styles.progressFill} style={{ width: `${pct}%` }} />
       </div>
 

@@ -31,18 +31,6 @@
   flex: 1;
 }
 
-.declineAll {
-  height: 36px;
-  padding: 0 14px;
-  font: var(--weight-medium) var(--type-small-size) var(--font-body);
-  color: var(--hachi-trust);
-  cursor: pointer;
-  background: transparent;
-  border: 1px solid var(--hachi-trust);
-  border-radius: var(--radius-md);
-  transition: background var(--dur-fast) var(--ease);
-}
-
 .body {
   flex: 1;
   padding: 28px var(--space-6) var(--space-8);
@@ -66,9 +54,9 @@
 .empty {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
   align-items: center;
-  padding: 40px 0;
+  padding: var(--space-6) var(--space-4);
   text-align: center;
   background: var(--hachi-surface);
   border: 0.5px solid var(--hachi-line);
@@ -84,6 +72,7 @@
 .emptyText {
   font-size: 14px;
   color: var(--hachi-muted);
+  text-wrap: balance;
 }
 
 @media (max-width: 767px) {

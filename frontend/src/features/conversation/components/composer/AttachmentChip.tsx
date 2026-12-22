@@ -18,9 +18,7 @@ export function AttachmentChip({ attachment, onRemove }: AttachmentChipProps) {
 
   // Second line: error → upload status → "Type · size".
   const sub = hasError
-    ? attachment.error && attachment.error.length <= 32
-      ? attachment.error
-      : 'Upload failed. Hover for details'
+    ? attachment.error
     : attachment.uploading
       ? 'Uploading…'
       : meta.label + (attachment.size ? ` · ${sizeStr(attachment.size)}` : '');
