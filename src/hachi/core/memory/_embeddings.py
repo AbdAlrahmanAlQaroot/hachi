@@ -114,8 +114,10 @@ def download_minilm(model_dir: Path) -> None:
 class MiniLMEmbedder:
     """Embeds text with ``all-MiniLM-L6-v2`` on ONNX Runtime.
 
-    The model loads on the first call to :meth:`embed`, downloading its files if
-    needed. Loading is guarded by a lock, so threads can share one embedder.
+    The model loads on the first call to :meth:`embed`. It downloads its files
+    only when ``allow_download`` is true, and otherwise raises
+    :class:`EmbeddingModelNotDownloadedError` when files are missing. Loading is
+    guarded by a lock, so threads can share one embedder.
 
     Attributes:
         name: The model's name, stored with each vector.
