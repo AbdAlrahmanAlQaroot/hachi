@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 
-from hachi.core.memory import EmbeddingError, _embeddings, download_minilm
+from hachi.core.memory import EmbeddingError, MiniLMEmbedder, _embeddings, download_minilm
 
 
 class _Response:
@@ -50,3 +50,35 @@ def test_download_reports_a_network_failure_as_an_embedding_error(
     monkeypatch.setattr(_embeddings.httpx, "stream", lambda *a, **k: _Response(error=offline))
     with pytest.raises(EmbeddingError, match="no route to host"):
         download_minilm(tmp_path)
+
+
+def test_embedder_refuses_to_download_without_opt_in(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[str] = []
+
+    def fail_if_called(*_args: object, **_kwargs: object) -> _Response:
+        calls.append("download")
+        raise AssertionError("download must not start without opt-in")
+
+    monkeypatch.setattr(_embeddings.httpx, "stream", fail_if_called)
+    embedder = MiniLMEmbedder(tmp_path)
+    with pytest.raises(EmbeddingError, match="hachi memory download-model"):
+        embedder.embed(["hello"])
+    assert calls == []
+
+
+def test_embedder_downloads_when_opt_in_allows_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[Path] = []
+
+    def stop_after_download(model_dir: Path) -> None:
+        calls.append(model_dir)
+        raise EmbeddingError("stop after download")
+
+    monkeypatch.setattr(_embeddings, "download_minilm", stop_after_download)
+    embedder = MiniLMEmbedder(tmp_path, allow_download=True)
+    with pytest.raises(EmbeddingError, match="stop after download"):
+        embedder.embed(["hello"])
+    assert calls == [tmp_path]

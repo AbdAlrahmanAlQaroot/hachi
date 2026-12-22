@@ -116,7 +116,10 @@ def resolve_provider(memory_settings: MemorySettings) -> MemoryProvider:
     model_dir = get_hachi_paths().cache_dir / "models" / MINILM_NAME
     return _with_records(
         SqliteMemoryProvider(
-            embedder=MiniLMEmbedder(model_dir),
+            embedder=MiniLMEmbedder(
+                model_dir,
+                allow_download=memory_settings.allow_embedding_download,
+            ),
             recall_distance_max=memory_settings.recall_distance_max,
         )
     )

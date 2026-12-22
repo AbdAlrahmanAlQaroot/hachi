@@ -3534,13 +3534,46 @@ for (const logo of logos) {
 - Avoid: Compare the address as well as the kind before you reuse a saved key.
 - Locked by: `tests/test_provider_admin.py::TestAddOrUpdateProvider::test_a_new_address_does_not_get_the_old_key`, `tests/test_gateway_config_mutations.py::test_update_provider_keeps_a_key_only_for_its_own_server`.
 
-### BB-336: Terminal path guard skipped `cwd`, disagreed on relative builtin paths, and missed git delete flags
+### BB-336: Async gateway stream, session, and runtime routes blocked the event loop on SQLite and I/O calls
 
-- Symptom: `run_terminal_command` could run commands with `cwd` inside a blocked directory or outside `allowed_paths`, invoke `git` with `-C`, `--git-dir`, or `--work-tree` targeting restricted paths, copy/move from multiple restricted sources, resolve relative `ls`/`mkdir` paths against the host process cwd instead of `cwd`, or allow `git branch --delete` and `git tag -d`/`--delete` when `allow_delete=false`.
-- Root cause: `PermissionGate.check_command` ignores `cwd` and only enforces `blocked_paths` against `Path.cwd()`, `check_terminal_paths` inspected only a small set of file command stems and only the first source of `cp`/`mv`, `_raw_run_terminal_command` passed relative `ls`/`dir`/`mkdir`/`md` args to `_normalize_user_path` (which resolves against the host process cwd), and `_git_required_op` only recognized `-d`/`-D` on `branch`.
-- Fix: Validate `cwd` (and resolve relative command arguments against it in both the guard and `_raw_run_terminal_command`), inspect all copy/move sources, classify `git branch -d/-D/--delete` and `git tag -d/--delete` as `"delete"`, and check non-inline path arguments for other allowed commands against `PermissionGate`.
-- Avoid: Enforce both `cwd` and command path arguments in `_terminal_path_guard.py` before running terminal commands, always resolve relative paths against the effective `target_cwd` in both guard and executor, and classify delete subcommand flags as `"delete"`.
-- Locked by: `tests/test_terminal_cwd_security.py::TestTerminalCwdEnforcement`, `tests/test_terminal_cwd_security.py::TestGitPermissionBoundaries::test_ls_and_mkdir_resolve_relative_paths_against_cwd_not_process_cwd`, and `tests/test_terminal_cwd_security.py::TestGitPermissionBoundaries::test_denies_git_branch_and_tag_delete_when_allow_delete_false`.
+- Symptom: `GET /sessions/{id}/stream` preflight and SSE polling, `GET /sessions/{id}`, `POST /sessions/cleanup-empty`, `POST /sessions/{id}/permissions/always-allow`, and the async handlers in `src/hachi/gateway/routes/runtime.py` ran synchronous SQLite, TOML, keyring, and MCP calls directly on the asyncio event loop.
+- Root cause: Those async handlers invoked `control_plane.*` and `SessionStore` methods directly instead of offloading them through `anyio.to_thread.run_sync` as required by ADR-0007.
+- Fix: Offloaded blocking calls in `src/hachi/gateway/routes/sessions.py`, `src/hachi/gateway/session_stream.py`, and `src/hachi/gateway/routes/runtime.py` through `anyio.to_thread.run_sync`.
+- Avoid: Never call synchronous SQLite, file, keyring, or engine control-plane methods directly inside an `async def` FastAPI route handler or async generator; wrap them in `anyio.to_thread.run_sync`.
+- Locked by: `tests/test_gateway_async_event_loop_offload.py`.
+
+### BB-337: The missing-key recovery command stored the placeholder as the secret name and failed without a TTY
+
+- Symptom: Every missing-key panel suggested `hachi secrets --set ANTHROPIC_API_KEY=<your-key>`, which stored the whole string as the secret name and exited with a terminal error in CI or Docker.
+- Root cause: `secrets --set` always treated its argument as a name and required an interactive prompt, so it never split `NAME=VALUE` or accepted an inline value without a TTY.
+- Fix: `secrets --set` splits `NAME=VALUE`, stores the value without prompting, accepts it without a TTY, and tells a non-interactive caller to use `NAME=VALUE` when no value is given.
+- Avoid: Every recovery command printed to a user must run in the context where it is shown.
+- Locked by: `tests/test_cli_secrets.py::test_inline_value_is_stored_without_a_terminal`, `tests/test_cli_secrets.py::test_name_without_value_reports_inline_form_without_a_terminal`.
+
+### BB-338: Semantic memory downloaded a 90 MB model without asking
+
+- Symptom: The first turn or memory search on the default `sqlite` backend fetched the `all-MiniLM-L6-v2` model files into the cache without disclosure, which broke the local-first promise on a fresh install.
+- Root cause: `MiniLMEmbedder._load` always called `download_minilm` when the model was missing, and the only way to prevent the download was to disable semantic memory entirely.
+- Fix: `MiniLMEmbedder` downloads only when `memory.allow_embedding_download` is true and otherwise raises an `EmbeddingError` with the opt-in command, so `SqliteMemoryProvider` keeps keyword results.
+  `hachi memory download-model` performs the announced download explicitly.
+- Avoid: Never let a first-run or background path start a large network download without explicit user opt-in.
+- Locked by: `tests/unit/core/test_memory_embeddings.py::test_embedder_refuses_to_download_without_opt_in`, `tests/test_cli_memory.py::test_memory_download_model_announces_and_downloads`.
+
+### BB-339: A missing embedding model printed a traceback on every memory search
+
+- Symptom: Searching memory before downloading the embedding model printed a full Python traceback before the keyword results.
+- Root cause: `SqliteMemoryProvider` logged every `EmbeddingError` with `exc_info=True`, so the expected not-downloaded state looked like an internal crash.
+- Fix: `EmbeddingModelNotDownloadedError` is caught separately and logs one concise warning with the opt-in command, without a traceback, then uses keyword search for the provider's lifetime.
+- Avoid: Do not log a traceback for an expected state the user can resolve.
+- Locked by: `tests/unit/core/test_memory_provider.py::test_a_missing_model_warns_once_without_a_traceback`.
+
+### BB-340: Built-in provider kinds ignored their conventional API key env var when `api_key_env` was unset
+
+- Symptom: Setting `[provider] kind = "openrouter"` (or `groq`, `together`, `deepseek`) without `api_key_env` or `api_key_ref` built the LLM client with `api_key=None` even when `OPENROUTER_API_KEY` was exported or saved in the keyring, causing 401 errors while Settings "Test connection" reported OK.
+- Root cause: `create_llm_client` in `src/hachi/core/llm/_client.py` only looked up `api_key_env` from the config dict and never fell back to `default_api_key_env_for(kind)` when both `api_key_ref` and `api_key_env` were unset.
+- Fix: When both `api_key_ref` and `api_key_env` are unset and `base_url` is unset or matches the provider's own URL, `create_llm_client` falls back to `default_api_key_env_for(owner)` (mapping `openai` to `openai-compatible`) for both `_resolve_api_key` and `read_saved_key`.
+- Avoid: Fall back to `default_api_key_env_for(owner)` only when `api_key_ref` and `api_key_env` are both unset and the request still targets the provider's own server (BB-334).
+- Locked by: `tests/test_llm_env_resolution.py::test_builtin_kind_falls_back_to_default_api_key_env`, `tests/test_llm_env_resolution.py::test_builtin_kind_uses_saved_key_when_env_unset`, `tests/test_llm_env_resolution.py::test_custom_base_url_does_not_fall_back_to_default_env_key`, and `tests/test_llm_env_resolution.py::test_explicit_api_key_ref_does_not_fall_back_to_default_env_key`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
