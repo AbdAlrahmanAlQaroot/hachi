@@ -298,6 +298,63 @@ class TestAddOrUpdateProvider:
         assert cfg.provider.api_key_ref is None
         assert cfg.provider.api_key_env is None
 
+    @pytest.mark.parametrize("name", ["__primary__", "work"])
+    def test_a_new_address_does_not_get_the_old_key(self, name: str) -> None:
+        """BB-335: a key belongs to the server it was entered for."""
+        cfg = _make_config()
+        saved = ProviderSettings(
+            kind="openai-compatible",
+            model="gpt-4o",
+            api_key_ref="OPENAI_API_KEY",
+            api_key_env="OPENAI_API_KEY",
+        )
+        cfg.provider = saved
+        cfg.providers = {"work": saved}
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        spec = {"kind": "openai-compatible", "model": "m", "base_url": "http://127.0.0.1:1/v1"}
+        with ctx_load, ctx_write:
+            entry = add_or_update_provider(name, spec)
+        after = cfg.provider if name == "__primary__" else cfg.providers[name]
+        assert (after.api_key_ref, after.api_key_env) == (None, None)
+        assert entry["configured"] is False
+
+    @pytest.mark.parametrize(
+        ("saved_url", "sent_url"),
+        [
+            ("http://127.0.0.1:1/v1", "http://127.0.0.1:1/v1/"),
+            # Setup saves no address for OpenAI, and the settings page requires one.
+            (None, "https://api.openai.com/v1"),
+        ],
+    )
+    def test_an_edit_at_the_same_address_keeps_the_key(
+        self, saved_url: str | None, sent_url: str
+    ) -> None:
+        cfg = _make_config()
+        cfg.provider = ProviderSettings(
+            kind="openai-compatible",
+            model="old",
+            base_url=saved_url,
+            api_key_ref="provider.__primary__.api_key",
+        )
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        spec = {"kind": "openai-compatible", "model": "new", "base_url": sent_url}
+        with ctx_load, ctx_write:
+            add_or_update_provider("__primary__", spec)
+        assert cfg.provider.model == "new"
+        assert cfg.provider.api_key_ref == "provider.__primary__.api_key"
+
+    def test_an_exported_key_is_not_linked_to_a_custom_address(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """BB-335: OPENAI_API_KEY belongs to OpenAI, not to a server that speaks its API."""
+        monkeypatch.setenv("OPENAI_API_KEY", "exported")
+        cfg = _make_config()
+        ctx_load, ctx_write, _ = _patch_config(cfg)
+        spec = {"kind": "openai-compatible", "model": "m", "base_url": "http://127.0.0.1:1/v1"}
+        with ctx_load, ctx_write:
+            add_or_update_provider("__primary__", spec)
+        assert cfg.provider.api_key_env is None
+
     def test_base_url_persisted(self) -> None:
         cfg = _make_config()
         ctx_load, ctx_write, written = _patch_config(cfg)

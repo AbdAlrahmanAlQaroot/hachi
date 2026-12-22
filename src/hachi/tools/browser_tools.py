@@ -17,6 +17,7 @@ from hachi.core.agent import ToolRegistry
 from hachi.core.config import read_env
 from hachi.core.devices import BrowserController, BrowserUnavailable
 from hachi.core.security import guard_untrusted, validate_outbound_url
+from hachi.tools.os_tools import _normalize_user_path
 
 # Browsing performs live web actions (form fills, clicks); keep it out of the
 # locked-down sandbox tier. Guided + unrestricted may use it.
@@ -92,6 +93,37 @@ def _make_browser_act(
     return browser_act
 
 
+def _check_screenshot_path(gate: object | None, path: str) -> tuple[str | None, str | None]:
+    """Validate and normalize the screenshot destination against *gate*.
+
+    Returns:
+        ``(resolved_path, None)`` when allowed, or ``(None, error_message)`` when denied.
+    """
+    raw = path.strip()
+    if not raw:
+        return None, "Screenshot failed: path must not be empty."
+
+    is_unc = raw.startswith(("\\\\", "//"))
+    if is_unc:
+        candidate = path
+    else:
+        try:
+            candidate = str(_normalize_user_path(path))
+        except (OSError, ValueError) as exc:
+            return None, f"Permission Denied: invalid path '{path}': {exc}"
+
+    check_fn = getattr(gate, "check_path", None) if gate is not None else None
+    if callable(check_fn):
+        check = check_fn(candidate, "write")
+        if not getattr(check, "allowed", True):
+            reason = getattr(check, "reason", "path not allowed")
+            return None, f"Permission Denied: {reason}"
+
+    if is_unc:
+        return None, "Permission Denied: UNC network paths are not permitted."
+    return candidate, None
+
+
 def _make_browser_screenshot(
     controller: BrowserController, gate: Any | None
 ) -> Callable[[str, bool], str]:
@@ -99,13 +131,16 @@ def _make_browser_screenshot(
         tier = _tier_blocked(gate)
         if tier is not None:
             return f"Permission Denied: web browsing is disabled in '{tier}' tier."
+        resolved_path, error = _check_screenshot_path(gate, path)
+        if error is not None or resolved_path is None:
+            return error or "Permission Denied: path not allowed"
         try:
-            result = controller.screenshot(path=path, full_page=full_page)
+            result = controller.screenshot(path=resolved_path, full_page=full_page)
         except BrowserUnavailable as exc:
             return f"Browser unavailable: {exc}"
         except Exception as exc:
             return f"Screenshot failed: {exc}"
-        return f"Saved screenshot to {result.get('path', path)}"
+        return f"Saved screenshot to {result.get('path', resolved_path)}"
 
     return browser_screenshot
 

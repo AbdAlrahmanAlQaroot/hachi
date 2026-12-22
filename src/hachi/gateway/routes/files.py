@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import IO, TYPE_CHECKING, Any
 
 import anyio
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile, params
@@ -103,20 +103,18 @@ def _list_accessible_files(caller_hash: str | None) -> list[dict[str, object]]:
     return [m.model_dump() for m in store.list_all(owner_token_hash=caller_hash)]
 
 
-def _ingest_uploaded_bytes(
+def _ingest_uploaded_stream(
     name: str,
     media_type: str,
-    raw: bytes,
+    data: IO[bytes],
     caller_hash: str | None,
 ) -> FileMeta:
-    """Run file ingest and best-effort inline extraction off the event loop."""
-    import io as _io
-
+    """Run streaming file ingest and best-effort inline extraction off the event loop."""
     pipeline = _get_file_pipeline()
     meta: FileMeta = pipeline.ingest(
         name=name,
         media_type=media_type,
-        data=_io.BytesIO(raw),
+        data=data,
         owner_token_hash=caller_hash,
     )
     _trigger_extraction_inline(meta.file_id, meta.name, meta.media_type)
@@ -166,26 +164,31 @@ def _add_upload_routes(
         # Infer MIME type: explicit override → content_type header → extension.
         effective_type = media_type_override or file.content_type or "application/octet-stream"
 
-        # Size pre-check from Content-Length header (not authoritative but fast).
+        # Fast-path size check when Starlette already knows the spooled upload size.
         max_bytes = _files_max_bytes()
-
-        raw = await file.read(max_bytes + 1)
-        if len(raw) > max_bytes:
+        if file.size is not None and file.size > max_bytes:
             raise HTTPException(
                 status_code=413,
                 detail=f"File exceeds maximum allowed size ({max_bytes} bytes)",
             )
 
+        from hachi.core.storage import FileTooLargeError
+
         try:
+            await file.seek(0)
             meta = await anyio.to_thread.run_sync(
-                _ingest_uploaded_bytes,
+                _ingest_uploaded_stream,
                 file.filename,
                 effective_type,
-                raw,
+                file.file,
                 caller_hash,
             )
+        except FileTooLargeError as exc:
+            raise HTTPException(status_code=413, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        finally:
+            await file.close()
 
         return meta.model_dump()
 
@@ -237,7 +240,7 @@ def _add_read_routes(
                 status_code=403,
                 detail="access denied: file is owned by another caller",
             )
-        if meta.status == "quarantined":
+        if meta.status not in {"stored", "extracted", "indexed"}:
             raise HTTPException(status_code=404, detail="File is not available")
 
         from hachi.core.config import get_hachi_paths
