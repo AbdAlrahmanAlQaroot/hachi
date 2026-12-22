@@ -2942,6 +2942,15 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Avoid: Compare the address as well as the kind before you reuse a saved key.
 - Locked by: `tests/test_provider_admin.py::TestAddOrUpdateProvider::test_a_new_address_does_not_get_the_old_key`, `tests/test_gateway_config_mutations.py::test_update_provider_keeps_a_key_only_for_its_own_server`.
 
+### BB-337: Semantic memory downloaded a 90 MB model without asking
+
+- Symptom: The first turn or memory search on the default `sqlite` backend fetched the `all-MiniLM-L6-v2` model files into the cache without disclosure, which broke the local-first promise on a fresh install.
+- Root cause: `MiniLMEmbedder._load` always called `download_minilm` when the model was missing, and the only way to prevent the download was to disable semantic memory entirely.
+- Fix: `MiniLMEmbedder` downloads only when `memory.allow_embedding_download` is true and otherwise raises an `EmbeddingError` with the opt-in command, so `SqliteMemoryProvider` keeps keyword results.
+  `hachi memory download-model` performs the announced download explicitly.
+- Avoid: Never let a first-run or background path start a large network download without explicit user opt-in.
+- Locked by: `tests/unit/core/test_memory_embeddings.py::test_embedder_refuses_to_download_without_opt_in`, `tests/test_cli_memory.py::test_memory_download_model_announces_and_downloads`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

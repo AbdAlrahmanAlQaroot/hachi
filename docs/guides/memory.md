@@ -28,7 +28,9 @@ The files are the source of truth ([ADR-0009](../architecture/adr/0009-store-mem
 
 - `sqlite`, the default: keyword and vector search over the memory files.
   Vectors come from `sqlite-vec`, and text is embedded with `all-MiniLM-L6-v2` on ONNX Runtime.
-  The model files, about 90 MB, are downloaded from Hugging Face at a pinned revision the first time Hachi embeds text, checked against their SHA-256 hashes, and kept in Hachi's cache folder.
+  The model files, about 90 MB, are downloaded from Hugging Face at a pinned revision and checked against their SHA-256 hashes.
+  They stay in Hachi's cache folder and download only after you run `hachi memory download-model` or set `memory.allow_embedding_download = true`.
+  Until then, `sqlite` keeps keyword search without a download.
 - `fts5_only`: keyword search over the memory files.
 - `in_memory`: a list in the process, for tests; nothing is kept.
 
