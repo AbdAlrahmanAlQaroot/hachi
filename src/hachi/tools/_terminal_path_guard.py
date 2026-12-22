@@ -178,18 +178,21 @@ def _extract_git_dir_flag(tok: str) -> tuple[str | None, bool]:
     return None, False
 
 
+def _git_ref_op(subcommand: str, operands: list[str]) -> str:
+    delete_flags = ("-d", "-D", "--delete") if subcommand == "branch" else ("-d", "--delete")
+    if any(flag in operands for flag in delete_flags):
+        return "delete"
+    write_flags = {"-m", "-M", "-c", "-C", "--set-upstream-to"} if subcommand == "branch" else set()
+    if any(not o.startswith("-") or o in write_flags for o in operands):
+        return "write"
+    return "list"
+
+
 def _git_required_op(subcommand: str, operands: list[str]) -> str:
     if subcommand in _GIT_DELETE_SUBCOMMANDS:
         return "delete"
-    if subcommand == "branch":
-        if any(flag in operands for flag in ("-d", "-D")):
-            return "delete"
-        if any(
-            not o.startswith("-") or o in {"-m", "-M", "-c", "-C", "--set-upstream-to"}
-            for o in operands
-        ):
-            return "write"
-        return "list"
+    if subcommand in {"branch", "tag"}:
+        return _git_ref_op(subcommand, operands)
     if subcommand in _GIT_READ_SUBCOMMANDS:
         return "read"
     return "write"
