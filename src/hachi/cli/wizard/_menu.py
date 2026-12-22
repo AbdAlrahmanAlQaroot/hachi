@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import os
 import select
+import shutil
 import sys
 import time
 from collections.abc import Iterator
@@ -13,7 +14,14 @@ from dataclasses import dataclass
 from rich.console import Console
 from rich.prompt import Prompt
 
+from hachi.cli.wizard._screen import ACCENT
 from hachi.core.config import read_env
+
+_HIDE_CURSOR = "\033[?25l"
+_SHOW_CURSOR = "\033[?25h"
+_ACCENT_ON = "\033[1;38;2;{};{};{}m".format(*bytes.fromhex(ACCENT[1:]))
+_MORE = "__more__"
+_KEY_HINT = "  \033[2m↑↓ move   enter select   ctrl+c quit\033[0m"
 
 
 @dataclass(frozen=True)
@@ -24,6 +32,10 @@ class SelectOption:
     label: str
     description: str = ""
     badge: str = ""
+    less_common: bool = False
+    """Whether an arrow-key menu keeps this row behind "More…" until asked."""
+    group: str = ""
+    """The heading an arrow-key menu shows this row under. Rows of a group are adjacent."""
 
 
 def _supports_arrow_nav() -> bool:
@@ -171,69 +183,129 @@ def _read_key(fd: int) -> str:
     return ch
 
 
+def _render_rows(options: list[SelectOption], active: int, width: int) -> list[str]:
+    """Draw the options under their group headings, cut to *width* so no line wraps.
+
+    The redraw moves the cursor up by the number of lines, so a wrapped line
+    would leave part of the old menu behind.
+    """
+    label_width = min(max(8, width - 6), max(len(option.label) for option in options))
+    rows: list[str] = []
+    group = ""
+    for i, option in enumerate(options):
+        if option.group != group:
+            group = option.group
+            if rows:
+                rows.append("")
+            if group:
+                rows.append(f"  \033[2m{_shorten(group, width - 4)}\033[0m")
+        rows.append(_render_row(option, label_width, width, active=i == active))
+    return rows
+
+
+def _render_row(option: SelectOption, label_width: int, width: int, *, active: bool) -> str:
+    label = _shorten(option.label, label_width).ljust(label_width)
+    room = width - label_width - 7
+    badge = _shorten(option.badge, room)
+    description = _shorten(option.description, room - (len(badge) + 2 if badge else 0))
+    row = f"  {_ACCENT_ON}❯ {label}\033[0m" if active else f"    {label}"
+    if description:
+        row += f"  \033[2m{description}\033[0m"
+    if badge:
+        row += f"  \033[32m{badge}\033[0m"
+    return row
+
+
+def _shorten(text: str, width: int) -> str:
+    if len(text) <= width:
+        return text
+    return text[: width - 1] + "…" if width > 1 else ""
+
+
+class _InlineMenu:
+    """An arrow-key menu's rows and selection, redrawn in place on the terminal."""
+
+    def __init__(self, options: list[SelectOption], default_index: int) -> None:
+        self._options = options
+        self._rows = options
+        self._index = default_index
+        self._drawn = 0
+        common = [option for option in options if not option.less_common]
+        if len(common) < len(options) and options[default_index] in common:
+            self._rows = [*common, SelectOption(_MORE, "More…")]
+            self._index = common.index(options[default_index])
+
+    @property
+    def selected(self) -> SelectOption:
+        """The row the pointer is on."""
+        return self._rows[self._index]
+
+    def press(self, key: str) -> bool:
+        """Apply a keypress, and return whether it chose the selected row."""
+        if key in ("up", "k"):
+            self._index = (self._index - 1) % len(self._rows)
+        elif key in ("down", "j"):
+            self._index = (self._index + 1) % len(self._rows)
+        elif key.isdigit() and 1 <= int(key) <= len(self._rows):
+            self._index = int(key) - 1
+        elif key == "enter":
+            if self.selected.value != _MORE:
+                return True
+            self._rows = self._options
+            self._index = next(i for i, o in enumerate(self._rows) if o.less_common)
+        return False
+
+    def draw(self) -> None:
+        """Draw the rows over the last ones, in one write so the menu never blinks."""
+        lines = _render_rows(self._rows, self._index, shutil.get_terminal_size().columns)
+        up = f"\033[{self._drawn}A" if self._drawn else ""
+        body = "".join(f"\r{line}\033[K\n" for line in lines)
+        # The key hint sits below the rows, and the cursor goes back up to where they end.
+        sys.stdout.write(f"{up}{body}\033[K\n{_KEY_HINT}\033[K\r\033[1A")
+        sys.stdout.flush()
+        self._drawn = len(lines)
+
+    def erase(self) -> None:
+        """Remove the rows, leaving the cursor where they started."""
+        sys.stdout.write(f"\033[{self._drawn}A\033[J")
+        sys.stdout.flush()
+
+
 def _arrow_select(
     console: Console,
     title: str,
     options: list[SelectOption],
     default_index: int = 0,
 ) -> str:
-    """Inline arrow-key menu that redraws cleanly in place using ANSI cursor motion."""
-    idx = max(0, min(default_index, len(options) - 1))
-
-    def _render_lines(active: int) -> list[str]:
-        lines: list[str] = []
-        for i, opt in enumerate(options):
-            pointer = "\033[1;36m❯\033[0m" if i == active else " "
-            label = f"\033[1;36m{opt.label}\033[0m" if i == active else opt.label
-            desc = f"  \033[2m{opt.description}\033[0m" if opt.description else ""
-            badge = f"  \033[32m[{opt.badge}]\033[0m" if opt.badge else ""
-            lines.append(f"  {pointer} {label}{badge}{desc}")
-        return lines
-
+    """Inline arrow-key menu that redraws in place using ANSI cursor motion."""
+    menu = _InlineMenu(options, max(0, min(default_index, len(options) - 1)))
     fd = _stdin_fd()
     with _menu_mode(fd):
-        console.print(f"[bold]{title}[/bold]  [dim](↑/↓ to move, Enter to select)[/dim]")
-        rendered = _render_lines(idx)
-        sys.stdout.write("\n".join(rendered) + "\n")
-        sys.stdout.flush()
-        line_count = len(rendered)
-
+        # Group headings already say what the rows are for.
+        if not any(option.group for option in options):
+            console.print(f"  [dim]{title}[/dim]")
+        sys.stdout.write(_HIDE_CURSOR)
         try:
+            menu.draw()
             while True:
                 key = _read_key(fd)
                 if key == "ctrl_c":
                     raise KeyboardInterrupt
-                if key == "up" or key == "k":
-                    idx = (idx - 1) % len(options)
-                elif key == "down" or key == "j":
-                    idx = (idx + 1) % len(options)
-                elif key == "enter":
-                    # Collapse hint and leave clean selected summary in scrollback.
-                    sys.stdout.write(f"\033[{line_count}A\033[J")
-                    sys.stdout.flush()
-                    chosen = options[idx]
-                    console.print(f"  [green]✓[/green] [bold]{chosen.label}[/bold]")
-                    return chosen.value
-                elif key.isdigit():
-                    num = int(key)
-                    if 1 <= num <= len(options):
-                        idx = num - 1
-                else:
-                    continue
-
-                sys.stdout.write(f"\033[{line_count}A\033[J")
-                rendered = _render_lines(idx)
-                sys.stdout.write("\n".join(rendered) + "\n")
-                sys.stdout.flush()
+                if menu.press(key):
+                    break
+                menu.draw()
         except KeyboardInterrupt:
-            # Collapse the menu the same way Enter does. Without this the whole
-            # option list stays in the scrollback after Ctrl+C, so quitting the
-            # wizard leaves a stale provider menu sitting above the terminal
-            # prompt forever.
-            sys.stdout.write(f"\033[{line_count}A\033[J")
-            sys.stdout.flush()
+            # Erase the menu the way Enter does, so quitting doesn't leave a stale
+            # option list above the shell prompt.
+            menu.erase()
             console.print("  [yellow]✗[/yellow] [dim]Setup cancelled[/dim]")
             raise
+        finally:
+            sys.stdout.write(_SHOW_CURSOR)
+            sys.stdout.flush()
+        menu.erase()
+        console.print(f"  [green]✓[/green] {menu.selected.label}", highlight=False)
+        return menu.selected.value
 
 
 def select_option(
@@ -244,7 +316,18 @@ def select_option(
     default_index: int = 0,
     interactive_arrows: bool | None = None,
 ) -> str:
-    """Prompt the user to pick one option (arrow keys on TTY, numbered fallback otherwise)."""
+    """Prompt the user to pick one option (arrow keys on TTY, numbered fallback otherwise).
+
+    Args:
+        console: Where to print.
+        title: The question above the options.
+        options: The rows to choose from.
+        default_index: The row that starts selected.
+        interactive_arrows: Force arrow keys on or off, or None to detect them.
+
+    Returns:
+        The value of the chosen option.
+    """
     if not options:
         raise ValueError("options must not be empty")
     default_idx = max(0, min(default_index, len(options) - 1))

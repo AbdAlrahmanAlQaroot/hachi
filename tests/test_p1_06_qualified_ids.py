@@ -10,9 +10,15 @@ Covers four acceptance criteria:
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterator
 from pathlib import Path
 
+import pytest
+
+from hachi.core.config import get_hachi_paths
+from hachi.core.skills import install_core_skill_packs
 from hachi.core.skills._skill_packs import _default_skills_root
+from hachi.gateway.shared_services import ProcessSharedServices
 from hachi.og_engine.engine import SkillEngine
 from hachi.og_engine.parser import OGNode
 
@@ -229,3 +235,36 @@ def test_brain_og_node_accessible_via_get_node_for_orchestrator(tmp_path: Path) 
     # get_node goes through _resolve_name → should still resolve
     node = eng.get_node("identity")
     assert node is not None, "Orchestrator should be able to access brain.og nodes via get_node()"
+
+
+# ---------------------------------------------------------------------------
+# 6. The user's copies of the bundled skills replace the bundled ones (BB-330)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def shared_engine(caplog: pytest.LogCaptureFixture) -> Iterator[SkillEngine]:
+    """The engine the gateway builds after setup copied the bundled skills to the user's folder."""
+    install_core_skill_packs(get_hachi_paths().skills_dir)
+    ProcessSharedServices.shutdown_all()
+    with caplog.at_level(logging.WARNING):
+        services = ProcessSharedServices.get_or_create({}, str(get_hachi_paths().data_dir))
+    assert services.skill_engine is not None
+    yield services.skill_engine
+    ProcessSharedServices.shutdown_all()
+
+
+def test_the_users_copies_of_bundled_skills_are_not_reported_as_collisions(
+    shared_engine: SkillEngine, caplog: pytest.LogCaptureFixture
+) -> None:
+    messages = [r.message for r in caplog.get_records("setup")]
+    assert [m for m in messages if "collision" in m.lower()] == []
+    assert [s for s in shared_engine._skipped_files if "collision" in s["error"]] == []
+    career = shared_engine._nodes["career:career_audit"]
+    assert career.source_file == str(get_hachi_paths().skills_dir / "general" / "career.og")
+
+
+def test_new_skills_go_to_the_users_folder_not_the_installed_package(
+    shared_engine: SkillEngine,
+) -> None:
+    assert shared_engine._skills_dir == get_hachi_paths().skills_dir

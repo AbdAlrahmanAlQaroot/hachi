@@ -144,7 +144,13 @@ def ogpack_remove(
             console.print("[yellow]Cancelled.[/yellow]")
             raise typer.Exit(0)
 
-    if remove_ogpack(pack_id, _get_skills_dir()):
+    try:
+        removed = remove_ogpack(pack_id, _get_skills_dir())
+    except ValueError as exc:
+        console.print(f"[red]Invalid pack id:[/red] {exc}")
+        raise typer.Exit(1) from exc
+
+    if removed:
         console.print(f"[green]Removed[/green] {pack_id}")
     else:
         console.print(f"[yellow]Pack not found:[/yellow] {pack_id}")

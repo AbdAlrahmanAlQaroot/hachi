@@ -12,11 +12,12 @@ re-prompt with a diff.  Skills are data: there is no install-time code execution
 from __future__ import annotations
 
 import hashlib
+import re
 import shutil
 import tarfile
 import tomllib
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from hachi.core.security import safe_extract
@@ -144,6 +145,7 @@ def parse_pack_toml(data: bytes | str) -> OgPackManifest:
     pack_id = str(raw.get("id", ""))
     if not pack_id:
         raise ValueError("pack.toml must have an 'id' field")
+    pack_id = _validate_pack_id(pack_id)
 
     scope_raw = raw.get("scopes", [])
     scopes = tuple(
@@ -257,6 +259,22 @@ def render_scope_diff(old: OgPackManifest, new: OgPackManifest) -> str:
 _PACKS_SUBDIR = "packs"
 _PACK_META_FILE = "pack.toml"
 _INSTALLED_META_FILE = ".installed.toml"
+_SAFE_PACK_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def _validate_pack_id(pack_id: str) -> str:
+    """Validate *pack_id* as a single safe directory component under ``packs/``."""
+    if (
+        not pack_id
+        or pack_id != pack_id.strip()
+        or ".." in pack_id
+        or any(sep in pack_id for sep in ("/", "\\", "\x00", ":"))
+        or Path(pack_id).is_absolute()
+        or PureWindowsPath(pack_id).is_absolute()
+        or not _SAFE_PACK_ID_RE.match(pack_id)
+    ):
+        raise ValueError(f"Invalid pack id: {pack_id!r}")
+    return pack_id
 
 
 def packs_dir(skills_dir: Path) -> Path:
@@ -267,7 +285,19 @@ def packs_dir(skills_dir: Path) -> Path:
 
 
 def _pack_install_path(skills_dir: Path, pack_id: str) -> Path:
-    return packs_dir(skills_dir) / pack_id
+    """Resolve the pack directory strictly as a direct child of ``packs/``."""
+    # BB-258: validate before joining so .. or /abs cannot escape skills_dir/packs.
+    safe_id = _validate_pack_id(pack_id)
+    root = packs_dir(skills_dir)
+    root_resolved = root.resolve()
+    candidate = (root / safe_id).resolve()
+    if (
+        candidate == root_resolved
+        or candidate.parent != root_resolved
+        or not candidate.is_relative_to(root_resolved)
+    ):
+        raise ValueError(f"Invalid pack id: {pack_id!r}")
+    return root / safe_id
 
 
 def _write_installed_meta(pack_dir: Path, manifest: OgPackManifest, source: str) -> None:
@@ -312,11 +342,31 @@ def _file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def _resolve_pack_member(pack_root: Path, filename: str) -> Path | None:
+    """Return the resolved path inside *pack_root*, or None if *filename* escapes it."""
+    if (
+        not filename
+        or "\x00" in filename
+        or Path(filename).is_absolute()
+        or PureWindowsPath(filename).is_absolute()
+        or ".." in filename.replace("\\", "/").split("/")
+    ):
+        return None
+    target = (pack_root / filename).resolve()
+    if target == pack_root or not target.is_relative_to(pack_root):
+        return None
+    return target
+
+
 def verify_pack_checksums(pack_dir: Path, manifest: OgPackManifest) -> list[str]:
     """Return a list of integrity failures (empty = all good)."""
     failures: list[str] = []
+    pack_root = pack_dir.resolve()
     for filename, expected_hash in manifest.sha256s.items():
-        target = pack_dir / filename
+        target = _resolve_pack_member(pack_root, filename)
+        if target is None:
+            failures.append(f"invalid path: {filename}")
+            continue
         if not target.exists():
             failures.append(f"missing: {filename}")
             continue
@@ -365,11 +415,17 @@ def install_ogpack_from_dir(
 
     pack_dir = _pack_install_path(skills_dir, manifest.id)
     pack_dir.mkdir(parents=True, exist_ok=True)
+    source_root = source_dir.resolve()
+    pack_root = pack_dir.resolve()
 
     installed: list[str] = []
     for og_file in source_dir.rglob("*.og"):
+        if og_file.is_symlink() or not og_file.resolve().is_relative_to(source_root):
+            raise ValueError(f"Unsafe .og source outside pack directory: {og_file}")
         rel = og_file.relative_to(source_dir)
         dst = pack_dir / rel
+        if not dst.resolve().is_relative_to(pack_root):
+            raise ValueError(f"Unsafe destination outside pack directory: {rel}")
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(og_file, dst)
         installed.append(str(rel))

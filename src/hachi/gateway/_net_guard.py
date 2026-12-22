@@ -64,13 +64,17 @@ def validate_gateway_outbound_url(
     if allow_private is None:
         allow_private = _env_allow_private()
 
-    parsed = urlparse(url)
-    host = parsed.hostname
+    try:
+        parsed = urlparse(url)
+        host = parsed.hostname
+        port = parsed.port
+    except ValueError as exc:
+        return ValidationResult(ok=False, reason=f"unparseable URL: {exc}")
     if parsed.scheme.lower() not in _ALLOWED_SCHEMES or not host:
         return ValidationResult(ok=False, reason="URL must use http or https with a valid host")
 
     try:
-        infos = socket.getaddrinfo(host, parsed.port, proto=socket.IPPROTO_TCP)
+        infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
     except (socket.gaierror, OSError) as exc:
         return ValidationResult(ok=False, reason=f"DNS resolution failed: {exc}")
 

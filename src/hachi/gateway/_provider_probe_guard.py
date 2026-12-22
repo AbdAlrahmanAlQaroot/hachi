@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from hachi.core.security import ValidationResult, pin_url_to_resolved_ip
+from hachi.core.security import ValidationResult, pin_url_candidates
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -53,7 +53,7 @@ def saved_provider_if_base_url_matches(
     """Return the saved provider only when the probe targets its configured URL.
 
     Prevents ``POST /config/providers/probe`` from sending a saved provider's
-    API key to an attacker-supplied ``base_url`` (BB-256).
+    API key to an attacker-supplied ``base_url`` (BB-336).
     """
     if not target.name:
         return None
@@ -90,17 +90,23 @@ def pinned_get_capped(
     client_cls: type[httpx.Client] = httpx.Client,
 ) -> tuple[int, bytes]:
     """GET *url* pinned to validated IPs and return status + at most *limit* bytes."""
-    pinned_url, pinned_headers, extensions = pin_url_to_resolved_ip(
-        url, options.net_result, options.headers
-    )
-    body = bytearray()
-    with (
-        client_cls(timeout=options.timeout, follow_redirects=False) as client,
-        client.stream("GET", pinned_url, headers=pinned_headers, extensions=extensions) as response,
-    ):
-        if options.limit:
-            for chunk in response.iter_bytes():
-                body += chunk
-                if len(body) >= options.limit:
-                    break
-        return response.status_code, bytes(body[: options.limit])
+    candidates = pin_url_candidates(url, options.net_result, options.headers)
+    last_exc: httpx.ConnectError | httpx.ConnectTimeout | None = None
+    with client_cls(timeout=options.timeout, follow_redirects=False) as client:
+        for pinned_url, pinned_headers, extensions in candidates:
+            body = bytearray()
+            try:
+                with client.stream(
+                    "GET", pinned_url, headers=pinned_headers, extensions=extensions
+                ) as response:
+                    if options.limit:
+                        for chunk in response.iter_bytes():
+                            body += chunk
+                            if len(body) >= options.limit:
+                                break
+                    return response.status_code, bytes(body[: options.limit])
+            except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+                last_exc = exc
+    if last_exc is not None:
+        raise last_exc
+    raise httpx.ConnectError(f"no validated IP candidates for {url}")

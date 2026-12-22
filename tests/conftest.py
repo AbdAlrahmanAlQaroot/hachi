@@ -20,7 +20,10 @@ import shutil
 import tempfile
 from pathlib import Path
 
+import keyring
 import pytest
+from keyring.backend import KeyringBackend
+from keyring.errors import PasswordDeleteError
 
 # Test hermeticity: hachi.cli.main merges <cwd>/.env and the config-dir .env into
 # os.environ at IMPORT time. During a full pytest run that pulls the developer's
@@ -39,6 +42,36 @@ os.environ.setdefault("HACHI_GATEWAY_ALLOW_UNAUTHENTICATED", "1")
 # the default so a developer who exported it does not change which store the suite
 # exercises; a test that wants the .env backend sets it with monkeypatch.setenv.
 os.environ["HACHI_SECRET_STORE"] = ""
+
+
+class _MemoryKeyring(KeyringBackend):
+    """A keyring that lives in this process, in place of the developer's own.
+
+    Redirecting HOME does not move the OS keyring, so a test that saved a key
+    replaced the real one (BB-333).
+    """
+
+    priority = 1.0  # type: ignore[assignment]  # keyring types it as a class property
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.saved: dict[tuple[str, str], str] = {}
+
+    def get_password(self, service: str, username: str) -> str | None:
+        return self.saved.get((service, username))
+
+    def set_password(self, service: str, username: str, password: str) -> None:
+        self.saved[(service, username)] = password
+
+    def delete_password(self, service: str, username: str) -> None:
+        if self.saved.pop((service, username), None) is None:
+            raise PasswordDeleteError(username)
+
+
+_MEMORY_KEYRING = _MemoryKeyring()
+keyring.set_keyring(_MEMORY_KEYRING)
+# A process that a test starts gets no keyring, so it falls back to the .env file.
+os.environ["PYTHON_KEYRING_BACKEND"] = "keyring.backends.fail.Keyring"
 
 # Test hermeticity: no test may write to the developer's REAL Hachi config dir.
 # Several tests reach get_hachi_paths() / ensure_workspace() without passing
@@ -150,6 +183,12 @@ def _reset_process_shared_services() -> None:  # type: ignore[return]
         pass
     yield  # run the test
     # No post-test cleanup here: _flush_shared_services_at_session_end handles WAL flush.
+
+
+@pytest.fixture(autouse=True)
+def _empty_keyring() -> None:
+    """Start each test with no saved secrets."""
+    _MEMORY_KEYRING.saved.clear()
 
 
 @pytest.fixture(autouse=True)

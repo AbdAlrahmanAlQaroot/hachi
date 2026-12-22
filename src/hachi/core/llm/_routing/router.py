@@ -350,14 +350,21 @@ class ModelRouter:
 # ---------------------------------------------------------------------------
 
 
+# Kinds that serve models from many vendors under ``vendor/model`` ids.
+_GATEWAY_KINDS = frozenset({"groq", "ollama", "openai-compatible", "openrouter", "together"})
+
+
 def _infer_provider(model_id: str, default_provider: str | None = None) -> str:
     """Guess a provider ``kind`` from a model id's naming family.
 
     When a non-Anthropic provider is configured (for example OpenRouter, Ollama,
     or a custom ``openai-compatible`` gateway), an undeclared model id that does
     not match a specific family must stay on *default_provider* instead of
-    silently defaulting to ``"anthropic"``.
+    silently defaulting to ``"anthropic"``. On a gateway, a ``vendor/model`` id
+    stays there too, whatever the vendor.
     """
+    if default_provider in _GATEWAY_KINDS and "/" in model_id:
+        return default_provider
     lowered = model_id.lower()
     if lowered.startswith(("gpt-", "o1", "o1-", "o3", "o3-", "o4", "o4-")) or "openai" in lowered:
         return "openai-compatible"

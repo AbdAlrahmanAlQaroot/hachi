@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from hachi.core.security._net_guard import (
         ValidationResult,
         ip_is_public,
+        pin_url_candidates,
         pin_url_to_resolved_ip,
         validate_outbound_url,
     )
@@ -78,6 +79,7 @@ _EXPORTS = {
     "scan": "_memory_guard",
     "ValidationResult": "_net_guard",
     "ip_is_public": "_net_guard",
+    "pin_url_candidates": "_net_guard",
     "pin_url_to_resolved_ip": "_net_guard",
     "validate_outbound_url": "_net_guard",
     "InteractivePermissionGate": "_permissions",
@@ -138,6 +140,7 @@ __all__ = [
     "load_allowlist",
     "outbound_redaction_disabled",
     "permissions_hint",
+    "pin_url_candidates",
     "pin_url_to_resolved_ip",
     "read_secret_store_backend",
     "redact_outbound",
