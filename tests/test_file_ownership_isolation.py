@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import io
+import threading
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -94,6 +96,59 @@ class TestFileOwnershipStore:
         assert store.is_accessible(legacy.file_id, _HASH_A) is True
         assert store.is_accessible(legacy.file_id, _HASH_B) is True
         assert [m.file_id for m in store.list_all(owner_token_hash=_HASH_A)] == [legacy.file_id]
+
+    def test_single_connection_for_get_list_and_batched_attachments(self, tmp_path: Path) -> None:
+        store, pipeline = _make_pipeline(tmp_path)
+        ids_a = [
+            pipeline.ingest(
+                name=f"a{i}.txt",
+                media_type="text/plain",
+                data=io.BytesIO(f"payload-a-{i}".encode()),
+                owner_token_hash=_HASH_A,
+            ).file_id
+            for i in range(3)
+        ]
+        ids_b = [
+            pipeline.ingest(
+                name=f"b{i}.txt",
+                media_type="text/plain",
+                data=io.BytesIO(f"payload-b-{i}".encode()),
+                owner_token_hash=_HASH_B,
+            ).file_id
+            for i in range(2)
+        ]
+
+        connect_calls = 0
+        orig_connect = store._connect
+
+        def _counting_connect() -> Any:
+            nonlocal connect_calls
+            connect_calls += 1
+            return orig_connect()
+
+        with patch.object(store, "_connect", side_effect=_counting_connect):
+            # Single-record metadata + ownership uses one connection.
+            meta, allowed = store.get_with_access(ids_a[0], _HASH_A)
+            assert meta is not None and allowed is True
+            assert connect_calls == 1
+
+            meta_denied, allowed_denied = store.get_with_access(ids_b[0], _HASH_A)
+            assert meta_denied is not None and allowed_denied is False
+            assert connect_calls == 2
+
+            # List query filters in SQL with one connection.
+            listed = store.list_all(owner_token_hash=_HASH_A)
+            assert {m.file_id for m in listed} == set(ids_a)
+            assert connect_calls == 3
+
+            # Batched 5-attachment lookup uses one connection total.
+            batched = store.get_accessible_many(ids_a + ids_b, _HASH_A)
+            assert set(batched.keys()) == set(ids_a)
+            assert connect_calls == 4
+
+            # Empty batch opens zero connections.
+            assert store.get_accessible_many([], _HASH_A) == {}
+            assert connect_calls == 4
 
 
 class TestFilesRoutesOwnership:
@@ -218,3 +273,52 @@ class TestFilesRoutesOwnership:
             assert [f["file_id"] for f in client.get("/files").json()] == [meta.file_id]
             assert client.get(f"/files/{meta.file_id}").status_code == 200
             assert client.get(f"/files/{meta.file_id}/content").content == b"owned bytes"
+
+    def test_file_routes_offload_sqlite_lookups_off_event_loop_with_single_query(
+        self, tmp_path: Path
+    ) -> None:
+        paths = _fake_paths(tmp_path)
+        store = FileMetaStore(paths.files_db)
+        storage = LocalStorageProvider(paths.blobs_dir)
+        pipeline = FilePipeline(meta_store=store, storage=storage)
+        meta = pipeline.ingest(
+            name="offload.txt",
+            media_type="text/plain",
+            data=io.BytesIO(b"offload-data"),
+            owner_token_hash=_HASH_A,
+        )
+
+        cp = GatewayControlPlane()
+        app = create_gateway_app(cp, auth_token=_TOKEN_A)
+        loop_threads: list[int] = []
+        connect_threads: list[int] = []
+
+        @app.middleware("http")
+        async def _capture_loop_thread(request: Any, call_next: Any) -> Any:
+            loop_threads.append(threading.get_ident())
+            return await call_next(request)
+
+        orig_connect = store._connect
+
+        def _tracking_connect() -> Any:
+            connect_threads.append(threading.get_ident())
+            return orig_connect()
+
+        with (
+            patch("hachi.core.config._paths.get_hachi_paths", return_value=paths),
+            patch("hachi.gateway.routes.files._get_file_meta_store", return_value=store),
+            patch.object(store, "_connect", side_effect=_tracking_connect),
+            TestClient(app) as client,
+        ):
+            headers = {"Authorization": f"Bearer {_TOKEN_A}"}
+            assert client.get("/files", headers=headers).status_code == 200
+            assert len(connect_threads) == 1
+            assert connect_threads[-1] != loop_threads[-1]
+
+            assert client.get(f"/files/{meta.file_id}", headers=headers).status_code == 200
+            assert len(connect_threads) == 2
+            assert connect_threads[-1] != loop_threads[-1]
+
+            assert client.get(f"/files/{meta.file_id}/content", headers=headers).status_code == 200
+            assert len(connect_threads) == 3
+            assert connect_threads[-1] != loop_threads[-1]

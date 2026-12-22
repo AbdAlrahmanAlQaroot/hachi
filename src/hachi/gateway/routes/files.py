@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+import anyio
 from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile, params
 from fastapi.responses import FileResponse
+
+if TYPE_CHECKING:
+    from hachi.core.storage import FileMeta
 
 
 # Max upload size guard: read from [files] settings, fallback 50 MB.
@@ -80,6 +84,45 @@ def _trigger_extraction_inline(file_id: str, name: str, media_type: str) -> None
         pass  # Non-fatal; file stays at 'stored' until a job worker picks it up.
 
 
+def _fetch_file_with_access(file_id: str, caller_hash: str | None) -> tuple[FileMeta | None, bool]:
+    """Fetch a file's metadata and ownership in one query (worker-thread helper)."""
+    from hachi.core.storage import FileMetaStore
+
+    store = _get_file_meta_store()
+    if isinstance(store, FileMetaStore):
+        return store.get_with_access(file_id, caller_hash)
+    meta: FileMeta | None = store.get(file_id)
+    if meta is None:
+        return None, False
+    return meta, bool(store.is_accessible(file_id, caller_hash))
+
+
+def _list_accessible_files(caller_hash: str | None) -> list[dict[str, object]]:
+    """List caller-accessible file metadata records (worker-thread helper)."""
+    store = _get_file_meta_store()
+    return [m.model_dump() for m in store.list_all(owner_token_hash=caller_hash)]
+
+
+def _ingest_uploaded_bytes(
+    name: str,
+    media_type: str,
+    raw: bytes,
+    caller_hash: str | None,
+) -> FileMeta:
+    """Run file ingest and best-effort inline extraction off the event loop."""
+    import io as _io
+
+    pipeline = _get_file_pipeline()
+    meta: FileMeta = pipeline.ingest(
+        name=name,
+        media_type=media_type,
+        data=_io.BytesIO(raw),
+        owner_token_hash=caller_hash,
+    )
+    _trigger_extraction_inline(meta.file_id, meta.name, meta.media_type)
+    return meta
+
+
 def build_files_router(
     _require_auth: Callable[[Request], str | None],
     protected_dependencies: Sequence[params.Depends],
@@ -126,8 +169,6 @@ def _add_upload_routes(
         # Size pre-check from Content-Length header (not authoritative but fast).
         max_bytes = _files_max_bytes()
 
-        import io as _io
-
         raw = await file.read(max_bytes + 1)
         if len(raw) > max_bytes:
             raise HTTPException(
@@ -136,20 +177,15 @@ def _add_upload_routes(
             )
 
         try:
-            pipeline = _get_file_pipeline()
-            meta = pipeline.ingest(
-                name=file.filename,
-                media_type=effective_type,
-                data=_io.BytesIO(raw),
-                owner_token_hash=caller_hash,
+            meta = await anyio.to_thread.run_sync(
+                _ingest_uploaded_bytes,
+                file.filename,
+                effective_type,
+                raw,
+                caller_hash,
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-
-        # Trigger extraction synchronously as a best-effort inline step when
-        # the durable-handler path is not configured (e.g. during tests).
-        # In production (durable_handlers=true) the EventBus subscription does this.
-        _trigger_extraction_inline(meta.file_id, meta.name, meta.media_type)
 
         return meta.model_dump()
 
@@ -164,19 +200,19 @@ def _add_read_routes(
     async def list_files(request: Request) -> Any:
         """Return stored file metadata records accessible to the caller, newest first."""
         caller_hash = _require_auth(request)
-        store = _get_file_meta_store()
-        return [m.model_dump() for m in store.list_all(owner_token_hash=caller_hash)]
+        return await anyio.to_thread.run_sync(_list_accessible_files, caller_hash)
 
     @files_router.get("/{file_id}", summary="Get file metadata")
     async def get_file_meta(file_id: str, request: Request) -> Any:
         """Return the :class:`FileMeta` record for a single *file_id*."""
         _reject_path_traversal(file_id)
         caller_hash = _require_auth(request)
-        store = _get_file_meta_store()
-        meta = store.get(file_id)
+        meta, accessible = await anyio.to_thread.run_sync(
+            _fetch_file_with_access, file_id, caller_hash
+        )
         if meta is None:
             raise HTTPException(status_code=404, detail=f"File {file_id!r} not found")
-        if not store.is_accessible(file_id, caller_hash):
+        if not accessible:
             raise HTTPException(
                 status_code=403,
                 detail="access denied: file is owned by another caller",
@@ -191,11 +227,12 @@ def _add_read_routes(
         """
         _reject_path_traversal(file_id)
         caller_hash = _require_auth(request)
-        store = _get_file_meta_store()
-        meta = store.get(file_id)
+        meta, accessible = await anyio.to_thread.run_sync(
+            _fetch_file_with_access, file_id, caller_hash
+        )
         if meta is None:
             raise HTTPException(status_code=404, detail=f"File {file_id!r} not found")
-        if not store.is_accessible(file_id, caller_hash):
+        if not accessible:
             raise HTTPException(
                 status_code=403,
                 detail="access denied: file is owned by another caller",

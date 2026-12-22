@@ -402,15 +402,11 @@ class FileMetaStore:
         """
         db_path.parent.mkdir(parents=True, exist_ok=True)
         self._db_path = db_path
-        conn = self._connect()
-        try:
+        with contextlib.closing(self._connect()) as conn:
             conn.execute(_FILES_SCHEMA)
             _file_ownership.ensure_owner_table(conn)
             conn.commit()
-            # Run additive migrations (idempotent at every boot).
             apply_migrations(conn, "files", _FILES_MIGRATIONS)
-        finally:
-            conn.close()
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self._db_path), timeout=10.0)
@@ -445,18 +441,25 @@ class FileMetaStore:
         """Return True when *caller_hash* may access *file_id*."""
         return _file_ownership.is_file_accessible(self._connect(), file_id, caller_hash)
 
+    def get_with_access(
+        self, file_id: str, caller_hash: str | None
+    ) -> tuple[FileMeta | None, bool]:
+        """Fetch *file_id* metadata and caller accessibility in one SQLite query."""
+        return _file_ownership.get_meta_with_access(self._connect(), file_id, caller_hash)
+
+    def get_accessible_many(
+        self, file_ids: list[str], caller_hash: str | None
+    ) -> dict[str, FileMeta]:
+        """Batch-fetch accessible metadata for *file_ids* in one query."""
+        return _file_ownership.get_accessible_metas(self._connect, file_ids, caller_hash)
+
     def get(self, file_id: str) -> FileMeta | None:
         """Return the :class:`FileMeta` for *file_id*, or ``None``."""
-        with contextlib.closing(self._connect()) as conn, conn:
-            row = conn.execute("SELECT * FROM files WHERE file_id = ?", (file_id,)).fetchone()
-        return None if row is None else FileMeta(**dict(row))
+        return self.get_with_access(file_id, None)[0]
 
     def list_all(self, *, owner_token_hash: str | None = None) -> list[FileMeta]:
         """Return stored file records visible to *owner_token_hash*, newest first."""
-        with contextlib.closing(self._connect()) as conn, conn:
-            rows = conn.execute("SELECT * FROM files ORDER BY created_at DESC").fetchall()
-            visible = _file_ownership.filter_accessible_rows(conn, rows, owner_token_hash)
-        return [FileMeta(**dict(r)) for r in visible]
+        return _file_ownership.list_accessible_metas(self._connect(), owner_token_hash)
 
     def update_status(
         self,

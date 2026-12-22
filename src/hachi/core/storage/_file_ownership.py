@@ -15,7 +15,9 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     import sqlite3
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
+
+    from hachi.core.storage._files import FileMeta
 
 _FILE_OWNERS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS file_owners (
@@ -24,6 +26,16 @@ CREATE TABLE IF NOT EXISTS file_owners (
     PRIMARY KEY (file_id, owner_token_hash)
 )
 """
+
+_META_COLUMNS = (
+    "file_id",
+    "name",
+    "media_type",
+    "size",
+    "status",
+    "created_at",
+    "extracted_text_ref",
+)
 
 
 def ensure_owner_table(conn: sqlite3.Connection) -> None:
@@ -63,21 +75,104 @@ def is_file_accessible(
         return any(secrets.compare_digest(str(row[0]), caller_hash) for row in rows)
 
 
-def filter_accessible_rows(
+def get_meta_with_access(
     conn: sqlite3.Connection,
-    rows: Sequence[sqlite3.Row],
+    file_id: str,
     caller_hash: str | None,
-) -> list[sqlite3.Row]:
-    """Return the subset of ``files`` *rows* visible to *caller_hash*."""
-    if caller_hash is None or not rows:
-        return list(rows)
-    owner_rows = conn.execute("SELECT file_id, owner_token_hash FROM file_owners").fetchall()
-    owners_by_file: dict[str, list[str]] = {}
-    for owner_row in owner_rows:
-        owners_by_file.setdefault(str(owner_row[0]), []).append(str(owner_row[1]))
-    accessible: list[sqlite3.Row] = []
-    for row in rows:
-        owners = owners_by_file.get(str(row["file_id"]))
-        if not owners or any(secrets.compare_digest(owner, caller_hash) for owner in owners):
-            accessible.append(row)
-    return accessible
+) -> tuple[FileMeta | None, bool]:
+    """Fetch metadata and caller accessibility for *file_id* in one query."""
+    from hachi.core.storage._files import FileMeta
+
+    with contextlib.closing(conn):
+        if caller_hash is None:
+            row = conn.execute("SELECT * FROM files WHERE file_id = ?", (file_id,)).fetchone()
+            return (None, False) if row is None else (FileMeta(**dict(row)), True)
+        row = conn.execute(
+            """
+            SELECT f.file_id, f.name, f.media_type, f.size, f.status,
+                   f.created_at, f.extracted_text_ref,
+                   EXISTS (
+                       SELECT 1 FROM file_owners o WHERE o.file_id = f.file_id
+                   ) AS has_owners,
+                   EXISTS (
+                       SELECT 1 FROM file_owners o
+                       WHERE o.file_id = f.file_id AND o.owner_token_hash = ?
+                   ) AS is_owner
+            FROM files f
+            WHERE f.file_id = ?
+            """,
+            (caller_hash, file_id),
+        ).fetchone()
+    if row is None:
+        return None, False
+    accessible = (not bool(row["has_owners"])) or bool(row["is_owner"])
+    meta = FileMeta(**{col: row[col] for col in _META_COLUMNS})
+    return meta, accessible
+
+
+def list_accessible_metas(
+    conn: sqlite3.Connection,
+    caller_hash: str | None,
+) -> list[FileMeta]:
+    """Return file records visible to *caller_hash* in a single SQL query."""
+    from hachi.core.storage._files import FileMeta
+
+    with contextlib.closing(conn):
+        if caller_hash is None:
+            rows = conn.execute("SELECT * FROM files ORDER BY created_at DESC").fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT f.*
+                FROM files f
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM file_owners o WHERE o.file_id = f.file_id
+                )
+                OR EXISTS (
+                    SELECT 1 FROM file_owners o
+                    WHERE o.file_id = f.file_id AND o.owner_token_hash = ?
+                )
+                ORDER BY f.created_at DESC
+                """,
+                (caller_hash,),
+            ).fetchall()
+    return [FileMeta(**dict(row)) for row in rows]
+
+
+def get_accessible_metas(
+    connect: Callable[[], sqlite3.Connection],
+    file_ids: Sequence[str],
+    caller_hash: str | None,
+) -> dict[str, FileMeta]:
+    """Batch-fetch accessible metadata for *file_ids* in one connection and query."""
+    unique_ids = list(dict.fromkeys(file_ids))
+    if not unique_ids:
+        return {}
+    from hachi.core.storage._files import FileMeta
+
+    placeholders = ", ".join("?" for _ in unique_ids)
+    with contextlib.closing(connect()) as conn:
+        if caller_hash is None:
+            rows = conn.execute(
+                f"SELECT * FROM files WHERE file_id IN ({placeholders})",  # noqa: S608
+                unique_ids,
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                f"""
+                SELECT f.*
+                FROM files f
+                WHERE f.file_id IN ({placeholders})
+                  AND (
+                      NOT EXISTS (
+                          SELECT 1 FROM file_owners o WHERE o.file_id = f.file_id
+                      )
+                      OR EXISTS (
+                          SELECT 1 FROM file_owners o
+                          WHERE o.file_id = f.file_id AND o.owner_token_hash = ?
+                      )
+                  )
+                """,  # noqa: S608
+                [*unique_ids, caller_hash],
+            ).fetchall()
+    return {str(row["file_id"]): FileMeta(**dict(row)) for row in rows}

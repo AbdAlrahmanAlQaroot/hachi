@@ -46,11 +46,13 @@ def _build_augmented_prompt(
         meta_store = FileMetaStore(paths.files_db)
         storage = LocalStorageProvider(paths.blobs_dir)
 
+        capped_ids = attachment_ids[:5]  # cap at 5 attachments per turn
+        accessible_metas = meta_store.get_accessible_many(capped_ids, caller_hash)
         parts: list[str] = []
-        for file_id in attachment_ids[:5]:  # cap at 5 attachments per turn
+        for file_id in capped_ids:
             try:
-                meta = meta_store.get(file_id)
-                if meta is None or not meta_store.is_accessible(file_id, caller_hash):
+                meta = accessible_metas.get(file_id)
+                if meta is None:
                     continue
                 # Attachment blocks below are injected into the model's context.
                 # prose: off
