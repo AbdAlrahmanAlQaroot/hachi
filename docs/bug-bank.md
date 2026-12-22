@@ -3534,13 +3534,13 @@ for (const logo of logos) {
 - Avoid: Compare the address as well as the kind before you reuse a saved key.
 - Locked by: `tests/test_provider_admin.py::TestAddOrUpdateProvider::test_a_new_address_does_not_get_the_old_key`, `tests/test_gateway_config_mutations.py::test_update_provider_keeps_a_key_only_for_its_own_server`.
 
-### BB-336: The missing-key recovery command stored the placeholder as the secret name and failed without a TTY
+### BB-336: Async gateway stream, session, and runtime routes blocked the event loop on SQLite and I/O calls
 
-- Symptom: Every missing-key panel suggested `hachi secrets --set ANTHROPIC_API_KEY=<your-key>`, which stored the whole string as the secret name and exited with a terminal error in CI or Docker.
-- Root cause: `secrets --set` always treated its argument as a name and required an interactive prompt, so it never split `NAME=VALUE` or accepted an inline value without a TTY.
-- Fix: `secrets --set` splits `NAME=VALUE`, stores the value without prompting, accepts it without a TTY, and tells a non-interactive caller to use `NAME=VALUE` when no value is given.
-- Avoid: Every recovery command printed to a user must run in the context where it is shown.
-- Locked by: `tests/test_cli_secrets.py::test_inline_value_is_stored_without_a_terminal`, `tests/test_cli_secrets.py::test_name_without_value_reports_inline_form_without_a_terminal`.
+- Symptom: `GET /sessions/{id}/stream` preflight and SSE polling, `GET /sessions/{id}`, `POST /sessions/cleanup-empty`, `POST /sessions/{id}/permissions/always-allow`, and the async handlers in `src/hachi/gateway/routes/runtime.py` ran synchronous SQLite, TOML, keyring, and MCP calls directly on the asyncio event loop.
+- Root cause: Those async handlers invoked `control_plane.*` and `SessionStore` methods directly instead of offloading them through `anyio.to_thread.run_sync` as required by ADR-0007.
+- Fix: Offloaded blocking calls in `src/hachi/gateway/routes/sessions.py`, `src/hachi/gateway/session_stream.py`, and `src/hachi/gateway/routes/runtime.py` through `anyio.to_thread.run_sync`.
+- Avoid: Never call synchronous SQLite, file, keyring, or engine control-plane methods directly inside an `async def` FastAPI route handler or async generator; wrap them in `anyio.to_thread.run_sync`.
+- Locked by: `tests/test_gateway_async_event_loop_offload.py`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
