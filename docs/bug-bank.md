@@ -3534,6 +3534,14 @@ for (const logo of logos) {
 - Avoid: Compare the address as well as the kind before you reuse a saved key.
 - Locked by: `tests/test_provider_admin.py::TestAddOrUpdateProvider::test_a_new_address_does_not_get_the_old_key`, `tests/test_gateway_config_mutations.py::test_update_provider_keeps_a_key_only_for_its_own_server`.
 
+### BB-336: Async gateway stream, session, and runtime routes blocked the event loop on SQLite and I/O calls
+
+- Symptom: `GET /sessions/{id}/stream` preflight and SSE polling, `GET /sessions/{id}`, `POST /sessions/cleanup-empty`, `POST /sessions/{id}/permissions/always-allow`, and the async handlers in `src/hachi/gateway/routes/runtime.py` ran synchronous SQLite, TOML, keyring, and MCP calls directly on the asyncio event loop.
+- Root cause: Those async handlers invoked `control_plane.*` and `SessionStore` methods directly instead of offloading them through `anyio.to_thread.run_sync` as required by ADR-0007.
+- Fix: Offloaded blocking calls in `src/hachi/gateway/routes/sessions.py`, `src/hachi/gateway/session_stream.py`, and `src/hachi/gateway/routes/runtime.py` through `anyio.to_thread.run_sync`.
+- Avoid: Never call synchronous SQLite, file, keyring, or engine control-plane methods directly inside an `async def` FastAPI route handler or async generator; wrap them in `anyio.to_thread.run_sync`.
+- Locked by: `tests/test_gateway_async_event_loop_offload.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
