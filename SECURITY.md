@@ -89,16 +89,18 @@ It doesn't cover git history.
 
 ### Dependency advisories
 
-Last audited on 2026-12-06.
+Last audited on 2026-12-22.
 
 | Package | Version | Status |
 |:--|:--|:--|
 | `cryptography` | 50.0.2 (was 49.0.0) | Fixed. `CVE-2026-69247` (high, PKCS#7 Bleichenbacher) is fixed in 50.0.0. |
 | `filelock` | 4.3.3 (was 4.2.11) | Fixed. The advisories against 4.2.11 are fixed in 4.3.0. |
+| `pillow` | 13.0.0 | Accepted. `CVE-2026-137940` (moderate, `ImageMath` divide and modulo) has no fixed release yet. Ignored in CI with tracking issue #815. |
 | `starlette` | 1.3.1 | No open advisories for this version. |
 
 `cryptography` is a direct dependency, so its minimum was raised to 50.0.0 in the published package metadata, not only in the lock file.
 The `chromadb` package, which had four open advisories and no fixed release, was removed with its memory backend (ADR-0010), and `aiohttp` went with it.
+Pillow is a direct dependency, used only to open, resize, convert, and save images in `src/hachi/tools/vision_tools.py`; the vulnerable `ImageMath` operators are never called.
 
 To ignore an advisory in CI, add `--ignore-vuln <ID>` to the `pip-audit` step in `.github/workflows/ci.yml`, with a comment that links the public tracking issue.
 Don't add an ignore without one.

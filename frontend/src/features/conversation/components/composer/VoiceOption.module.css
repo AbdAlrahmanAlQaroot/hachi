@@ -19,7 +19,7 @@
   background: var(--hachi-cream);
   display: grid;
   place-items: center;
-  color: var(--hachi-brand);
+  color: var(--hachi-trust);
 }
 
 .text {

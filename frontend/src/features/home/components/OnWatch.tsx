@@ -11,6 +11,7 @@ import styles from './OnWatch.module.css';
 export function OnWatch() {
   const navigate = useNavigate();
   const routines = useStore((s) => s.routines);
+  const setWorkFilter = useStore((s) => s.setWorkFilter);
 
   return (
     <Section title="On watch">
@@ -34,7 +35,10 @@ export function OnWatch() {
           <button
             type="button"
             className={['hachi-ghost-icon-btn-bg', styles.manageButton].filter(Boolean).join(' ')}
-            onClick={() => navigate({ to: '/work' })}
+            onClick={() => {
+              setWorkFilter('routines');
+              navigate({ to: '/work' });
+            }}
           >
             Manage routines →
           </button>

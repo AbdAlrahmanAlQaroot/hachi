@@ -20,6 +20,11 @@ body {
   border-radius: 4px;
 }
 
+/* The skip link's target: a region, so it takes focus without drawing a ring. */
+#hachi-main:focus {
+  outline: none;
+}
+
 @keyframes hachiBlink {
   0%,
   49% {
@@ -64,34 +69,6 @@ body {
   }
 }
 
-@keyframes hm-breathe {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-1.5px);
-  }
-}
-
-@keyframes hm-blink {
-  0%,
-  92%,
-  100% {
-    background: #16151a;
-  }
-  94%,
-  97.5% {
-    background: #f3e9d2;
-  }
-}
-
-@keyframes hm-loop {
-  to {
-    stroke-dashoffset: -260;
-  }
-}
-
 @keyframes hachi-pulse {
   0%,
   100% {
@@ -108,20 +85,6 @@ body {
   }
 }
 
-@keyframes hm-zfloat {
-  0% {
-    opacity: 0;
-    transform: translateY(3px) scale(0.9);
-  }
-  35% {
-    opacity: 0.95;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-10px) scale(1.1);
-  }
-}
-
 .hachi-scroll::-webkit-scrollbar {
   width: 11px;
   height: 11px;
@@ -133,8 +96,14 @@ body {
   background-clip: padding-box;
 }
 .hachi-scroll::-webkit-scrollbar-thumb:hover {
-  background: #d3c8b4;
+  background: var(--hachi-line-strong);
   background-clip: padding-box;
+}
+
+/* Placeholders use the muted ink, not the browser gray, which fails 4.5:1 on the dark surfaces. */
+::placeholder {
+  color: var(--hachi-muted);
+  opacity: 1;
 }
 
 /* Visually hidden but still reachable by screen readers (standard sr-only pattern) */

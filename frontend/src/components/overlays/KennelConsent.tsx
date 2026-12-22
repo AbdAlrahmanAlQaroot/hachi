@@ -319,7 +319,7 @@ export function KennelConsent() {
                   fontSize: 14,
                 }}
               >
-                <span style={{ color: 'var(--hachi-brand)', display: 'inline-flex' }}>
+                <span style={{ color: 'var(--hachi-muted)', display: 'inline-flex' }}>
                   <Icon name="leash" size={15} />
                 </span>
                 {p}

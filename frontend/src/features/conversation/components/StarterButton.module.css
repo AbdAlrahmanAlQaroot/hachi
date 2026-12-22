@@ -1,6 +1,8 @@
 .pill {
   display: inline-flex;
   align-items: center;
+  min-height: calc(var(--space-7) - var(--space-1));
+  background: var(--hachi-surface);
   gap: 7px;
   padding: 9px 14px;
   border-radius: 999px;

@@ -21,7 +21,7 @@ export function Button({
 
   const variants = {
     primary: {
-      background: "var(--hachi-brand)",
+      background: "var(--hachi-brand-hover)",
       color: "var(--text-on-brand)",
       border: "0.5px solid transparent",
     },
@@ -61,7 +61,7 @@ export function Button({
   };
 
   const hoverBg = {
-    primary: "var(--hachi-brand-hover)",
+    primary: "var(--hachi-brand-active)",
     secondary: "var(--hachi-trust-tint)",
     ghost: "var(--hachi-cream)",
     danger: "#A93226",

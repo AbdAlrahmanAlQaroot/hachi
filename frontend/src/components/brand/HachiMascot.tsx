@@ -1,250 +1,186 @@
-import React, { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
+import { LoyalLoop } from '../ui/LoyalLoop';
+import styles from './HachiMascot.module.css';
 
 export type MascotState = 'on-watch' | 'working' | 'done' | 'blocked' | 'resting';
 
 export interface HachiMascotProps {
   state: MascotState;
-  /** Cell size multiplier: each pixel = scale px. @default 3 */
+  pose?: keyof typeof FRAMES;
+  /** The face occupies a 16 by 15 box at scale 1. */
   scale?: number;
-  /** Show decorative overlay: loyal-loop when working, floating "z" when resting. @default false */
+  /** Show the loyal loop while working or a floating z while resting. */
   decor?: boolean;
-  /** Suppress all CSS animations (breathe, blink, loop, z-float). @default false */
   reduceMotion?: boolean;
   style?: CSSProperties;
 }
 
-/*
- * Base pixel grid (16 cols × 15 rows). Character legend:
- *   R = body (var(--hachi-brand))
- *   C = cream face/urajiro (#F3E9D2)
- *   E = eye/ink (#16151A, blinks when on-watch)
- *   N = nose/ink (#16151A, no blink)
- *   . = transparent
- *
- * Per-state morphs are applied after copying the base grid (matching HachiMascot.dc.html).
- */
-const BASE_ROWS: readonly string[] = [
-  '.RR..........RR.',
-  'RRRR........RRRR',
-  'RRCR........RCRR',
-  'RRCRRRRRRRRRRCRR',
-  'RRRRRRRRRRRRRRRR',
-  'RRRRRRRRRRRRRRRR',
-  'RRRCRRRRRRRRCRRR',
-  'RRREERRRRRREERRR',
-  'RRREERRRRRREERRR',
-  'RRRRRRRRRRRRRRRR',
-  'RRRRRCCCCCCRRRRR',
-  'RRRCCCCCCCCCCRRR',
-  'RRCCCCCNNCCCCCRR',
-  'RRCCCCCNNCCCCCRR',
-  'RRRCCCCCCCCCCRRR',
-];
+const FRAMES = {
+  face: { x: 0, width: 24, height: 22.5 },
+  sitting: { x: -1, width: 36, height: 38 },
+  lying: { x: -2, width: 48, height: 26 },
+};
 
-type NormKey = 'watch' | 'work' | 'done' | 'blocked' | 'rest';
+const EYES = {
+  'on-watch': 'M5 10h3v3H5z M16 10h3v3h-3z',
+  working: 'M6 10h3v3H6z M17 10h3v3h-3z',
+  blocked: 'M5 11h3v3H5z M16 11h3v3h-3z',
+  done: 'M4 12v-1h1v-1h3v1h1v1H8v-1H5v1z M15 12v-1h1v-1h3v1h1v1h-1v-1h-3v1z',
+  resting: 'M4 11h1v1h3v-1h1v2H4z M15 11h1v1h3v-1h1v2h-5z',
+};
 
-function normState(state: MascotState): NormKey {
-  switch (state) {
-    case 'on-watch':
-      return 'watch';
-    case 'working':
-      return 'work';
-    case 'done':
-      return 'done';
-    case 'blocked':
-      return 'blocked';
-    case 'resting':
-      return 'rest';
+function Ears({ state }: { state: MascotState }) {
+  if (state === 'blocked') {
+    return (
+      <>
+        <path d="M0 12V6H1V5H3V4H8V9H3V12Z M24 12V6H23V5H21V4H16V9H21V12Z" />
+        <path className={styles.shade} d="M1 10V7H2V6H5V8H3V10Z M23 10V7H22V6H19V8H21V10Z" />
+      </>
+    );
   }
+  return (
+    <>
+      <path d="M1 10V2H2V1H3V0H5V1H6V2H7V3H8V4H9V7H5V10Z M23 10V2H22V1H21V0H19V1H18V2H17V3H16V4H15V7H19V10Z" />
+      <path
+        className={styles.shade}
+        d="M2 8V3H3V2H5V3H6V4H7V5H5V6H4V7H3V8Z M22 8V3H21V2H19V3H18V4H17V5H19V6H20V7H21V8Z"
+      />
+      <path className={styles.cream} d="M3 6V3H4V4H5V5H4V6Z M21 6V3H20V4H19V5H20V6Z" />
+    </>
+  );
 }
 
-/**
- * Apply per-state pixel mutations to a copy of the base grid.
- * Matches the `spriteRows()` logic in HachiMascot.dc.html exactly.
- */
-function spriteRows(key: NormKey): string[] {
-  const rows = BASE_ROWS.map((r) => r.split(''));
-
-  const set = (row: number, cols: number[], ch: string) => {
-    cols.forEach((c) => {
-      rows[row][c] = ch;
-    });
-  };
-
-  const eye = [3, 4, 11, 12];
-
-  if (key === 'done') {
-    // Content squint: top row of eyes becomes cream, bottom remains ink
-    set(7, eye, 'C');
-    set(8, eye, 'E');
-  } else if (key === 'rest') {
-    // Closed line: both rows go transparent/cream, only bottom ink remains
-    set(6, [3, 12], 'R');
-    set(7, eye, 'R');
-    set(8, eye, 'E');
-  } else if (key === 'blocked') {
-    // Ears back + furrow brow
-    set(0, [1, 2, 13, 14], '.');
-    set(1, [0, 3, 12, 15], '.');
-    set(6, [4, 11], 'E');
-  }
-
-  return rows.map((r) => r.join(''));
+function Face({ state }: { state: MascotState }) {
+  return (
+    <g>
+      <Ears state={state} />
+      <path d="M8 4H16V5H19V6H21V8H22V10H23V12H24V16H23V18H21V19H19V20H17V21H15V22H9V21H7V20H5V19H3V18H1V16H0V12H1V10H2V8H3V6H5V5H8Z" />
+      <path
+        className={styles.shade}
+        d="M0 15H2V16H22V15H24V16H23V18H21V19H19V20H17V21H15V22H9V21H7V20H5V19H3V18H1V16H0Z"
+      />
+      <path
+        className={styles.cream}
+        d="M11 6H13V11H14V12H15V13H17V14H20V13H22V12H23V16H22V17H20V18H18V19H16V20H15V21H9V20H8V19H6V18H4V17H2V16H1V12H2V13H4V14H7V13H9V12H10V11H11Z"
+      />
+      <path
+        className={styles.cream}
+        d={
+          state === 'blocked'
+            ? 'M4 10V9H6V8H8V9H7V10Z M20 10V9H18V8H16V9H17V10Z'
+            : 'M5 8V7H6V6H8V8Z M19 8V7H18V6H16V8Z'
+        }
+      />
+      <g className={styles.ink}>
+        <g className={styles.eyes}>
+          <path d={EYES[state]} />
+          {state === 'on-watch' && (
+            <path className={styles.cream} d="M5 10h1v1H5z M16 10h1v1h-1z" />
+          )}
+          {state === 'working' && <path className={styles.cream} d="M8 10h1v1H8z M19 10h1v1h-1z" />}
+        </g>
+        <path d="M10 13H14V14H13V15H11V14H10Z" />
+        {state === 'working' ? (
+          <>
+            <path d="M9 16H15V18H14V19H10V18H9Z" />
+            <path className={styles.tongue} d="M11 17H14V19H13V20H11Z" />
+          </>
+        ) : (
+          state !== 'blocked' && (
+            <path d="M11 16H13V17H11Z M8 16H9V17H11V18H8Z M16 16H15V17H13V18H16Z" />
+          )
+        )}
+      </g>
+    </g>
+  );
 }
 
-/**
- * Compute inline style for a single pixel cell.
- * The `blink` flag attaches the hm-blink keyframe (on-watch eyes only).
- */
-function cellStyle(ch: string, sz: number, blink: boolean): CSSProperties {
-  switch (ch) {
-    case 'R':
-      return { width: sz, height: sz, background: 'var(--hachi-brand,#D64933)', flexShrink: 0 };
-    case 'C':
-      return { width: sz, height: sz, background: '#F3E9D2', flexShrink: 0 };
-    case 'E':
-      return {
-        width: sz,
-        height: sz,
-        background: '#16151A',
-        flexShrink: 0,
-        ...(blink ? { animation: 'hm-blink 4.6s infinite' } : {}),
-      };
-    case 'N':
-    case 'M':
-      return { width: sz, height: sz, background: '#16151A', flexShrink: 0 };
-    default:
-      return { width: sz, height: sz, background: 'transparent', flexShrink: 0 };
-  }
+function Sitting() {
+  return (
+    <>
+      {/* The curled tail sits behind the haunch and the cream bib. */}
+      <path d="M18 31H22V28H25V26H23V24H22V20H23V18H25V17H30V18H32V20H33V22H34V27H33V29H32V31H30V32H28V33H18Z" />
+      <path
+        className={styles.cream}
+        d="M23 24V20H24V19H26V18H29V19H31V21H32V25H31V27H29V28H26V27H28V26H29V24H28V23H26V24H25V25H24V24Z"
+      />
+      <path
+        className={styles.shade}
+        d="M5 17H19V20H21V23H22V26H24V28H25V33H24V35H23V36H4V34H3V29H4V23H5Z"
+      />
+      <path d="M5 23H20V25H21V27H23V29H24V33H23V34H19V29H18V35H5Z" />
+      <path className={styles.cream} d="M7 22H17V27H16V29H15V31H14V34H10V31H9V29H8V27H7Z" />
+      <path className={styles.collar} d="M5 19H19V23H16V24H8V23H5Z" />
+      <path className={styles.tag} d="M11 23H13V24H14V26H13V27H11V26H10V24H11Z" />
+      <path className={styles.shade} d="M4 33H11V37H3V35H4Z M13 33H20V35H21V37H13Z" />
+      <path
+        className={styles.cream}
+        d="M5 32H10V36H4V34H5Z M14 32H18V33H19V34H20V36H14Z M21 33H24V34H25V36H21Z"
+      />
+    </>
+  );
 }
 
-/**
- * Build a 2-D array of cell styles from a sprite row array.
- */
-function buildGrid(rows: string[], sz: number, blink: boolean): CSSProperties[][] {
-  return rows.map((row) => row.split('').map((ch) => cellStyle(ch, sz, blink)));
+function Lying() {
+  return (
+    <>
+      <path d="M30 19V13H32V9H33V7H35V6H40V7H42V9H43V11H44V17H43V19H41V21H38V22H32Z" />
+      <path
+        className={styles.cream}
+        d="M33 13V10H34V8H36V7H39V8H41V10H42V14H41V16H39V17H37V16H38V15H39V12H38V11H36V12H35V13Z"
+      />
+      <path className={styles.shade} d="M14 13H35V14H38V16H40V21H39V23H36V24H14Z" />
+      <path d="M16 11H32V12H35V13H37V15H39V20H37V22H18Z" />
+      <path className={styles.collar} d="M22 11H24V19H23V22H20V20H21V16H22Z" />
+      <path className={styles.cream} d="M20 20H29V19H31V21H34V23H20Z" />
+      <path className={styles.shade} d="M1 19H10V25H0V21H1Z M15 19H23V20H25V22H26V25H15Z" />
+      <path
+        className={styles.cream}
+        d="M2 20H8V21H9V24H1V22H2Z M17 20H22V21H24V22H25V24H16V21H17Z"
+      />
+      <path className={styles.shade} d="M3 23h1v1H3z M6 23h1v1H6z M18 23h1v1h-1z M21 23h1v1h-1z" />
+    </>
+  );
 }
 
-/**
- * HachiMascot: pixel-grid morphing sprite for all five Hachi states.
- *
- * States:
- *  - on-watch  : breathes slowly, eyes blink every ~4.6s
- *  - working   : fast breathe + loyal-loop amber figure-8 overlay (when decor=true)
- *  - done      : medium breathe, eyes squint (content)
- *  - blocked   : medium breathe, ears pulled back
- *  - resting   : very slow breathe, eyes closed, floating "z" (when decor=true)
- *
- * Body cells use var(--hachi-brand); face cells #F3E9D2 (cream); eyes #16151A (ink).
- * Ported faithfully from .design-bundle/project/HachiMascot.dc.html.
- */
+/** The surrounding status or welcome text describes the dog. */
 export function HachiMascot({
   state,
+  pose = 'face',
   scale = 3,
   decor = false,
   reduceMotion = false,
   style,
 }: HachiMascotProps) {
-  const motion = !reduceMotion;
-  const sz = Math.max(1, Math.min(16, scale));
-  const key = normState(state);
-  const blink = key === 'watch' && motion;
-
-  const grid = buildGrid(spriteRows(key), sz, blink);
-
-  // Breathe animation durations per state (matching the prototype)
-  const breatheDur: Record<NormKey, string> = {
-    work: '1.6s',
-    watch: '3.6s',
-    rest: '5.4s',
-    done: '4s',
-    blocked: '4s',
-  };
-
-  const wrapStyle: CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    ...(motion ? { animation: `hm-breathe ${breatheDur[key]} ease-in-out infinite` } : {}),
-  };
-
-  const spriteW = 16 * sz;
-  const spriteH = 15 * sz;
-  const showLoop = decor && key === 'work';
-  const showZ = decor && key === 'rest';
-  const padTop = showLoop ? Math.round(sz * 5) : 0;
-  const loopW = spriteW;
-  const loopH = Math.round(spriteW * 0.56);
-
-  const loopAnimStyle: CSSProperties = motion
-    ? { animation: 'hm-loop 2.6s linear infinite' }
-    : { strokeDashoffset: -90 };
-
-  const zStyle: CSSProperties = {
-    position: 'absolute',
-    top: 0,
-    right: -Math.round(sz * 3),
-    fontFamily: 'JetBrains Mono, monospace',
-    fontSize: Math.round(sz * 4),
-    lineHeight: 1,
-    color: '#9C968C',
-    ...(motion ? { animation: 'hm-zfloat 2.8s ease-in-out infinite' } : {}),
-  };
-
-  const boxStyle: CSSProperties = {
-    position: 'relative',
-    display: 'inline-flex',
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    width: spriteW,
-    height: spriteH + padTop,
-    ...style,
-  };
-
+  const unit = (Math.max(1, Math.min(16, scale)) * 2) / 3;
+  const { x, width, height } = FRAMES[pose];
   return (
-    <div style={boxStyle}>
-      {/* Loyal-loop figure-8 overlay, shown when working + decor */}
-      {showLoop && (
-        <svg
-          viewBox="0 0 100 56"
-          width={loopW}
-          height={loopH}
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: '50%',
-            transform: 'translateX(-50%)',
-          }}
-          aria-hidden="true"
-        >
-          <path
-            d="M 39 28 C 39 16 23 16 23 28 C 23 40 39 40 49 28 C 59 16 75 16 75 28 C 75 40 59 40 49 28 Z"
-            fill="none"
-            stroke="#E0922E"
-            strokeWidth={7}
-            strokeLinecap="round"
-            strokeDasharray="60 200"
-            style={loopAnimStyle}
-          />
-        </svg>
+    <span
+      className={styles.mascot}
+      data-motion={reduceMotion ? undefined : state}
+      style={style}
+      aria-hidden="true"
+    >
+      {decor && state === 'working' && (
+        <LoyalLoop size={unit * 7} label={null} tone="working" reduceMotion={reduceMotion} />
       )}
-
-      {/* Floating "z", shown when resting + decor */}
-      {showZ && (
-        <span style={zStyle} aria-hidden="true">
+      {decor && state === 'resting' && (
+        <span className={styles.sleep} style={{ fontSize: unit * 6 }}>
           z
         </span>
       )}
-
-      {/* Pixel sprite */}
-      <div style={wrapStyle}>
-        {grid.map((row, ri) => (
-          <div key={ri} style={{ display: 'flex', lineHeight: 0 }}>
-            {row.map((cellSt, ci) => (
-              <div key={ci} style={cellSt} />
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
+      <svg
+        className={styles.sprite}
+        viewBox={`${x} 0 ${width} ${height}`}
+        width={width * unit}
+        height={height * unit}
+        shapeRendering="crispEdges"
+        aria-hidden="true"
+      >
+        {pose === 'sitting' && <Sitting />}
+        {pose === 'lying' && <Lying />}
+        <Face state={state} />
+      </svg>
+    </span>
   );
 }

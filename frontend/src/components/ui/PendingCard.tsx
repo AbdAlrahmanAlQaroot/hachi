@@ -28,7 +28,7 @@ export function PendingCard({ label = 'Checking…' }: PendingCardProps) {
         fontSize: 13,
       }}
     >
-      <LoyalLoop size={32} label={label} />
+      <LoyalLoop size={32} label={null} />
       <span>{label}</span>
     </div>
   );

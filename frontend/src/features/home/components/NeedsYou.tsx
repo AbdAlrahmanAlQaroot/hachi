@@ -7,11 +7,15 @@ import { Icon } from '../../../components/icons/Icon';
 import { ApprovalCard } from './ApprovalCard';
 import styles from './NeedsYou.module.css';
 
-export function NeedsYou() {
+export interface NeedsYouProps {
+  onAllowOnce: (id: number) => void;
+  onAlwaysAllow: (id: number) => void;
+  onDecline: (id: number) => void;
+}
+
+export function NeedsYou({ onAllowOnce, onAlwaysAllow, onDecline }: NeedsYouProps) {
   const navigate = useNavigate();
   const approvals = useStore((s) => s.approvals);
-  const allowApproval = useStore((s) => s.allowApproval);
-  const declineApproval = useStore((s) => s.declineApproval);
 
   const pendingCount = approvals.length;
   if (pendingCount === 0) return null;
@@ -28,12 +32,14 @@ export function NeedsYou() {
       </div>
 
       <div className={styles.list}>
-        {approvals.slice(0, 3).map((a) => (
+        {approvals.slice(0, 3).map((a, index) => (
           <ApprovalCard
             key={a.id}
             approval={a}
-            onAllow={() => allowApproval(a.id)}
-            onDecline={() => declineApproval(a.id)}
+            explain={index === 0}
+            onAllowOnce={() => onAllowOnce(a.id)}
+            onAlwaysAllow={() => onAlwaysAllow(a.id)}
+            onDecline={() => onDecline(a.id)}
           />
         ))}
         {approvals.length > 3 && (

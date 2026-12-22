@@ -146,8 +146,8 @@ export async function loadMemory(): Promise<void> {
  * Run a semantic recall search against the gateway and hydrate the store's
  * `recall` slice with the results.
  */
-export async function recallMemory(query: string): Promise<void> {
-  if (USE_MOCKS) return; // keep seeded fixtures
+export async function recallMemory(query: string): Promise<boolean> {
+  if (USE_MOCKS) return true; // keep seeded fixtures
   try {
     const raw = await apiGet<GatewayRecallHit[]>('/memory/recall', {
       query,
@@ -156,12 +156,13 @@ export async function recallMemory(query: string): Promise<void> {
     useStore.getState().hydrate({
       recall: (raw ?? []).map(adaptRecallHit),
     });
+    return true;
   } catch {
-    if (!_hasEverSucceeded) {
-      // First-load failure: clear fixture recall hits so they don't appear real.
-      useStore.getState().hydrate({ recall: [] });
-    }
+    // Clear both fixture hits and answers to earlier questions (BB-321).
+    useStore.getState().hydrate({ recall: [] });
+    useStore.getState().showToast('Could not search memory. Try again.', 'blocked');
     // Reconnecting flag managed centrally by client.ts.
+    return false;
   }
 }
 
