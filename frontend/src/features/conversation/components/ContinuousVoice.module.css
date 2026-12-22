@@ -146,7 +146,7 @@
   border-radius: 50%;
   border: none;
   background: var(--hachi-danger);
-  color: #fff;
+  color: var(--hachi-canvas);
   display: grid;
   place-items: center;
   cursor: pointer;

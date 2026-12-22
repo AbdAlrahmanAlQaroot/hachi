@@ -48,6 +48,8 @@ export function Modal({
         inset: 0,
         background: 'rgba(28,26,32,.4)',
         display: 'grid',
+        // One track as wide as the screen, so the panel's max-width has something to cap against.
+        gridTemplateColumns: 'minmax(0, 1fr)',
         placeItems: 'center',
         padding: 24,
         zIndex: 60,
@@ -63,12 +65,15 @@ export function Modal({
         aria-labelledby={titleId}
         style={{
           width,
-          maxWidth: '96vw',
+          // The backdrop's padding is the gutter, so the panel fills what is left.
+          maxWidth: '100%',
           maxHeight: '88vh',
           background: 'var(--hachi-surface)',
           border: '0.5px solid var(--hachi-line)',
           borderRadius: 'var(--radius-lg, 16px)',
-          overflow: 'hidden',
+          // A dialog taller than the cap scrolls, so its buttons stay reachable (BB-265).
+          overflowX: 'hidden',
+          overflowY: 'auto',
           boxShadow: '0 24px 60px rgba(28,26,32,.24)',
           display: 'flex',
           flexDirection: 'column',

@@ -1,13 +1,14 @@
 // SessionPicker: the "recent sessions" dropdown in the
 // conversation header.
 
-import { useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import { Icon } from '../../../components/icons/Icon';
 import { ConfirmButton } from '../../../components/ui/ConfirmButton';
 import type { Session } from '../../../lib/data/types';
 import styles from './SessionPicker.module.css';
 
 interface SessionPickerProps {
+  triggerRef: RefObject<HTMLButtonElement>;
   sessions: Session[];
   activeId: string | null;
   onSwitch: (id: string) => void;
@@ -18,6 +19,7 @@ interface SessionPickerProps {
 }
 
 export function SessionPicker({
+  triggerRef,
   sessions,
   activeId,
   onSwitch,
@@ -27,30 +29,44 @@ export function SessionPicker({
   onClose,
 }: SessionPickerProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const newButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    newButton.current?.focus();
+  }, []);
 
   // Close on outside click
   useEffect(() => {
     function handler(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+      if (!(e.target instanceof Node) || triggerRef.current?.contains(e.target)) return;
+      if (!ref.current?.contains(e.target)) onClose();
     }
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [onClose]);
+  }, [onClose, triggerRef]);
 
   // Close on Escape
   useEffect(() => {
     function handler(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape' || e.isComposing) return;
+      onClose();
+      triggerRef.current?.focus();
     }
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
-  }, [onClose]);
+  }, [onClose, triggerRef]);
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls and brings its own border and padding; this groups the session buttons
-    <div ref={ref} role="group" aria-label="Recent sessions" className={styles.menu}>
+    <div
+      id="recent-sessions"
+      ref={ref}
+      role="group"
+      aria-label="Recent sessions"
+      className={styles.menu}
+    >
       {/* New conversation row */}
       <button
+        ref={newButton}
         type="button"
         className={['hachi-ghost-icon-btn-bg', styles.newButton].filter(Boolean).join(' ')}
         onClick={() => {

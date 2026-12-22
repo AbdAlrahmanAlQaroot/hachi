@@ -1,0 +1,60 @@
+.header,
+.tabs,
+.panel {
+  --gutter: var(--space-6);
+  padding-inline: var(--gutter);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: var(--space-4);
+  min-height: calc(var(--space-8) + var(--space-1));
+  border-bottom: var(--border);
+}
+
+.tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-bottom: var(--border);
+  overflow-x: auto;
+  scroll-padding-inline: var(--gutter);
+  -webkit-overflow-scrolling: touch;
+  /* Hide the scrollbar while keeping the tabs scrollable. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.tabs > button:focus-visible {
+  outline-offset: calc(-1 * var(--space-1));
+}
+
+.panel {
+  flex: 1;
+  overflow: auto;
+  padding-block: var(--space-5) var(--space-8);
+}
+
+@media (width < 48rem) {
+  .header,
+  .tabs,
+  .panel {
+    --gutter: var(--space-4);
+  }
+
+  .header {
+    min-height: calc(var(--space-7) + var(--space-2));
+  }
+
+  .tabs {
+    padding-top: var(--space-1);
+  }
+
+  .panel {
+    padding-top: var(--space-4);
+  }
+}

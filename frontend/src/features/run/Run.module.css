@@ -27,7 +27,7 @@
 }
 
 .emptyIcon {
-  color: var(--hachi-working);
+  color: var(--hachi-working-fg);
   display: inline-flex;
 }
 
@@ -54,7 +54,7 @@
   padding: 0 18px;
   border-radius: 10px;
   background: var(--hachi-trust);
-  color: #fff;
+  color: var(--hachi-canvas);
   font: 500 14px var(--font-body);
   border: none;
   cursor: pointer;

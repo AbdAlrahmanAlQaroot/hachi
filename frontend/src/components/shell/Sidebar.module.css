@@ -1,0 +1,25 @@
+.mascot {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) var(--space-2) var(--space-4);
+}
+
+/* The link list takes the height the fixed rows leave and scrolls only when the
+   window is too short for all of it. */
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-1) / 2);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 767px) {
+  /* The drawer scrolls as one piece, so no link hides inside a nested scroller (BB-269). */
+  .nav {
+    flex: none;
+    gap: var(--space-1);
+    overflow-y: visible;
+  }
+}

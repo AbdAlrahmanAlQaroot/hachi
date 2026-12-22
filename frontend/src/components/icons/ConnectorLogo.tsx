@@ -3,7 +3,7 @@
 // Falls back to the generic <Icon name="plug" /> for unknown ids.
 // All logos are inline SVG (no external network fetches).
 // ============================================================
-import React from 'react';
+import type React from 'react';
 import { Icon } from './Icon';
 
 interface ConnectorLogoProps {
@@ -27,6 +27,7 @@ interface ConnectorLogoProps {
 function GoogleLogo({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -57,6 +58,7 @@ function GoogleLogo({ size }: { size: number }) {
 function SlackLogo({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -103,6 +105,7 @@ function SlackLogo({ size }: { size: number }) {
 function NotionLogo({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -118,6 +121,7 @@ function NotionLogo({ size }: { size: number }) {
 function DiscordLogo({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -132,6 +136,7 @@ function DiscordLogo({ size }: { size: number }) {
 function WhatsAppLogo({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -146,6 +151,7 @@ function WhatsAppLogo({ size }: { size: number }) {
 function GitHubLogo({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -190,6 +196,7 @@ function GitLabLogo({ size }: { size: number }) {
 function LinearLogo({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 100 100"
@@ -207,6 +214,7 @@ function LinearLogo({ size }: { size: number }) {
 function TelegramLogo({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -221,6 +229,7 @@ function TelegramLogo({ size }: { size: number }) {
 function GmailLogo({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -242,21 +251,20 @@ function GmailLogo({ size }: { size: number }) {
 function GoogleDriveLogo({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <path d="M4.433 22.396l1.5-2.598 3 5.196" fill="none" />
-      <path d="M1.926 18l1.608 2.784L7.5 13.5l-2.5-4.33L1.926 18z" fill="#0DA960" />
-      <path d="M22.5 18l-1.608 2.784L16.5 13.5l2.5-4.33L22.5 18z" fill="#4086F4" />
-      <path d="M12 3L9.5 7.33 16.5 13.5h7L12 3z" fill="#FFCF4B" />
-      <path d="M12 3l-2.5 4.33L3 13.5H17L12 3z" fill="#2BC44E" />
-      <path d="M7.5 13.5H17l2.5 4.5H5L7.5 13.5z" fill="#4086F4" />
-      <path d="M5 18h14l-7-12-7 12z" fill="none" opacity=".1" />
       {/* Simplified triangle drive logo */}
-      <polygon points="1,18 12,0 23,18" fill="none" stroke="none" />
+      <polygon points="1.5,14.5 8.5,2.5 15.5,2.5 5,20.5" fill="#34A853" />
+      <polygon points="8.5,2.5 15.5,2.5 22.5,14.5 19,20.5" fill="#FBBC05" />
+      <polygon points="1.5,14.5 22.5,14.5 19,20.5 5,20.5" fill="#4285F4" />
+      <polygon points="8.5,2.5 15.5,2.5 12,8.5" fill="#188038" />
+      <polygon points="1.5,14.5 8.5,14.5 5,20.5" fill="#1967D2" />
+      <polygon points="15.5,14.5 22.5,14.5 19,20.5" fill="#EA4335" />
     </svg>
   );
 }
@@ -264,6 +272,7 @@ function GoogleDriveLogo({ size }: { size: number }) {
 function GoogleCalendarLogo({ size }: { size: number }) {
   return (
     <svg
+      aria-hidden="true"
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -323,7 +332,8 @@ const LOGO_REGISTRY: Record<string, LogoRenderer> = {
 // ---------------------------------------------------------------------------
 
 export function ConnectorLogo({ id, size = 20, style }: ConnectorLogoProps) {
-  const renderer = LOGO_REGISTRY[id?.toLowerCase() ?? ''];
+  const key = id?.toLowerCase() ?? '';
+  const renderer = Object.hasOwn(LOGO_REGISTRY, key) ? LOGO_REGISTRY[key] : undefined;
   if (renderer) {
     return (
       <span

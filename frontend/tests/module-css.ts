@@ -20,6 +20,14 @@ export function ruleBody(css: string, name: string): string | null {
   return new RegExp(`(?:^|[\\s}])\\.${escaped}\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? null;
 }
 
+/** The body of the rule in `css` whose selector is exactly `selector`, or null. */
+export function selectorBody(css: string, selector: string): string | null {
+  for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (sel.trim().replace(/\s+/g, ' ') === selector) return body;
+  }
+  return null;
+}
+
 /** The `@media (max-width: 767px)` block of `css`, or an empty string. */
 export function phoneBlock(css: string): string {
   const start = css.indexOf('@media (max-width: 767px)');

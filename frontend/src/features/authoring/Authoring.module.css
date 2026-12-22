@@ -43,6 +43,7 @@
 
 .ogFormat {
   font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
   font-size: 12px;
 }
 

@@ -60,6 +60,18 @@ afterEach(() => {
 });
 
 describe('ConversationComposer: attachments', () => {
+  it('shows the full upload error and recovery instructions without hovering', async () => {
+    const reason = 'This file exceeds the upload limit for this workspace.';
+    files.uploadFile.mockRejectedValue(new Error(reason));
+    const input = renderComposer();
+    await act(async () => choose(input, [new File(['x'], 'large.txt')]));
+
+    expect(screen.getByText(reason)).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('Remove failed attachments');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove large.txt' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('shows the chip while uploading, then the stored file', async () => {
     let finish: (id: string) => void = () => {};
     files.uploadFile.mockReturnValue(new Promise((resolve) => (finish = resolve)));
