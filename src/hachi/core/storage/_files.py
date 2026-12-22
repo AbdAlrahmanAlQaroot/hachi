@@ -425,24 +425,7 @@ class FileMetaStore:
 
     def save(self, meta: FileMeta, *, owner_token_hash: str | None = None) -> None:
         """Insert or replace *meta* in the ``files`` table and optionally record its owner."""
-        with contextlib.closing(self._connect()) as conn, conn:
-            conn.execute(
-                """
-                INSERT OR REPLACE INTO files
-                    (file_id, name, media_type, size, status, created_at, extracted_text_ref)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    meta.file_id,
-                    meta.name,
-                    meta.media_type,
-                    meta.size,
-                    meta.status,
-                    meta.created_at,
-                    meta.extracted_text_ref,
-                ),
-            )
-            _file_ownership.record_file_owner(conn, meta.file_id, owner_token_hash)
+        _file_ownership.save_meta_and_owner(self._connect(), meta, owner_token_hash)
 
     def is_accessible(self, file_id: str, caller_hash: str | None) -> bool:
         """Return True when *caller_hash* may access *file_id*."""

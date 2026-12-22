@@ -57,6 +57,32 @@ def record_file_owner(
     )
 
 
+def save_meta_and_owner(
+    conn: sqlite3.Connection,
+    meta: FileMeta,
+    owner_token_hash: str | None,
+) -> None:
+    """Persist *meta* and optional *owner_token_hash* atomically, closing *conn*."""
+    with contextlib.closing(conn), conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO files
+                (file_id, name, media_type, size, status, created_at, extracted_text_ref)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                meta.file_id,
+                meta.name,
+                meta.media_type,
+                meta.size,
+                meta.status,
+                meta.created_at,
+                meta.extracted_text_ref,
+            ),
+        )
+        record_file_owner(conn, meta.file_id, owner_token_hash)
+
+
 def is_file_accessible(
     conn: sqlite3.Connection,
     file_id: str,
