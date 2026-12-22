@@ -11,6 +11,7 @@ import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
+import anyio
 from fastapi import Request
 
 from hachi.gateway.control_plane import (
@@ -68,8 +69,10 @@ async def session_event_stream(
                 control_plane.interrupt(session_id)
                 break
             try:
-                batch = control_plane.read_session_events(
-                    session_id=session_id, after=cursor, limit=100
+                batch = await anyio.to_thread.run_sync(
+                    lambda: control_plane.read_session_events(
+                        session_id=session_id, after=cursor, limit=100
+                    )
                 )
             except (GatewayProtocolError, GatewayUnavailableError):
                 # Session was closed (or the runtime detached) mid-stream. The
