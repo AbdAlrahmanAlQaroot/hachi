@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 import webbrowser
 from pathlib import Path
 from types import SimpleNamespace
@@ -978,3 +980,64 @@ def test_security_audit_ignore_checks_tolerates_whitespace(monkeypatch, tmp_path
     check_ids = {finding["check_id"] for finding in payload["findings"]}
     assert "terminal.allow_all" not in check_ids
     assert "sandbox.process_backend" not in check_ids
+
+
+def test_serve_reports_session_activity_and_keeps_log_records_off_the_terminal(
+    monkeypatch, capfd
+) -> None:
+    import logging
+
+    _ServeFakes(monkeypatch, 9140)
+    booted: dict[str, object] = {}
+
+    def _boot(on_event=None, resume_session_id=None) -> object:
+        booted["on_event"] = on_event
+        return object()
+
+    monkeypatch.setattr("hachi.cli.gateway_runtime._base.boot_agent", _boot)
+    monkeypatch.setattr("hachi.cli.commands.gateway._wait_for_gateway_readiness", lambda *_a: None)
+
+    def _use_the_web_ui() -> None:
+        from hachi.cli.gateway_runtime import active_runtime
+
+        runtime = active_runtime()
+        assert runtime is not None
+        runtime._boot_session_agent("s1")
+        booted["on_event"]("session.chat.started", {"turn_id": "t1"})  # type: ignore[operator]
+        logging.getLogger("hachi.test_serve").warning("detail for the log file")
+        logging.getLogger("uvicorn.error").warning("server detail for the log file")
+        raise KeyboardInterrupt()
+
+    monkeypatch.setattr("hachi.cli.commands.gateway._wait_until_interrupted", _use_the_web_ui)
+
+    result = runner.invoke(app, ["serve", "--no-frontend", "--port", "9140"])
+
+    assert result.exit_code == 0
+    assert "› Message received" in result.stdout
+    assert "Full log:" in result.stdout
+    assert "for the log file" not in result.output + "".join(capfd.readouterr())
+
+
+def test_ctrl_c_stops_the_wait_at_once() -> None:
+    """BB-332: a wait on a lock ignores Ctrl+C on Windows until its timeout ends."""
+    import signal
+    import threading
+    import time
+
+    from hachi.cli.gateway_server import _wait_until_interrupted
+
+    # On POSIX, raise_signal reaches only the timer's thread; a real Ctrl+C reaches
+    # the process. On Windows, os.kill would end the process instead.
+    def press_ctrl_c() -> None:
+        if sys.platform == "win32":
+            signal.raise_signal(signal.SIGINT)
+        else:
+            os.kill(os.getpid(), signal.SIGINT)
+
+    press = threading.Timer(0.3, press_ctrl_c)
+    started = time.monotonic()
+    press.start()
+    with pytest.raises(KeyboardInterrupt):
+        _wait_until_interrupted()
+
+    assert time.monotonic() - started < 5

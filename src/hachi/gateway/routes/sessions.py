@@ -91,6 +91,26 @@ def build_sessions_router(
     return sessions
 
 
+def _filter_owned_sessions(
+    all_sessions: object,
+    control_plane: GatewayControlPlane,
+    caller_hash: str,
+) -> object:
+    """Filter session records to legacy (NULL owner) or caller-owned entries."""
+    if not isinstance(all_sessions, list):
+        return all_sessions
+    owned: list[dict[str, object]] = []
+    for session in all_sessions:
+        sid = session.get("session_id") or session.get("id") or ""
+        if not sid:
+            owned.append(session)
+            continue
+        owner = control_plane.get_session_owner(sid)
+        if owner is None or secrets.compare_digest(owner, caller_hash):
+            owned.append(session)
+    return owned
+
+
 def _add_session_routes(
     sessions: APIRouter,
     control_plane: GatewayControlPlane,
@@ -104,47 +124,45 @@ def _add_session_routes(
         # boot_agent runs MCP subprocess spawns, so move off the event loop so
         # SSE keepalives and health checks stay responsive during boot.
         caller_hash = _require_auth(request)
-        result = await anyio.to_thread.run_sync(
-            lambda: control_plane.create_session(
+
+        def _create() -> dict[str, Any]:
+            created = control_plane.create_session(
                 client_id=payload.client_id,
                 surface=payload.surface,
                 capabilities=payload.capabilities,
                 protocol_version=payload.protocol_version,
             )
-        )
-        # C1: stamp ownership immediately after creation so subsequent accesses
-        # are gated.  When auth is disabled caller_hash is None, so skip stamping.
-        if caller_hash is not None:
-            control_plane.set_session_owner(result["session_id"], caller_hash)
-        return result
+            # C1: stamp ownership immediately after creation so subsequent accesses
+            # are gated.  When auth is disabled caller_hash is None, so skip stamping.
+            if caller_hash is not None:
+                control_plane.set_session_owner(created["session_id"], caller_hash)
+            return created
+
+        return await anyio.to_thread.run_sync(_create)
 
     @sessions.get("")
     async def list_sessions(request: Request, limit: int = Query(default=10, ge=1, le=100)) -> Any:
         # C1: filter sessions so a caller only sees sessions they own.
         # Legacy sessions (NULL owner) are always returned for backward compat.
         caller_hash = _require_auth(request)
-        # B5+B7a: offload the SQLite read (now 2 queries instead of 2N) off the
-        # event loop; owner filtering runs inline after (in-memory O(1) dict lookups).
-        all_sessions = await anyio.to_thread.run_sync(lambda: control_plane.recent_sessions(limit))
+
+        # B5+B7a: offload SQLite reads and bulk owner hydration off the event loop;
+        # owner filtering runs inline after from the hydrated cache in O(1).
+        def _fetch_sessions() -> object:
+            if caller_hash is not None:
+                control_plane.refresh_session_owners()
+            return control_plane.recent_sessions(limit)
+
+        all_sessions = await anyio.to_thread.run_sync(_fetch_sessions)
         if caller_hash is None:
             # No-auth mode: return everything.
             return all_sessions
-
-        # Filter: include the session if the owner is NULL (legacy) or matches caller.
-        def _owned(s: dict[str, Any]) -> bool:
-            sid = s.get("session_id") or s.get("id") or ""
-            if not sid:
-                return True  # can't tell, so include it
-            owner = control_plane.get_session_owner(sid)
-            return owner is None or secrets.compare_digest(owner, caller_hash)
-
-        if isinstance(all_sessions, list):
-            return [s for s in all_sessions if _owned(s)]
-        return all_sessions
+        return _filter_owned_sessions(all_sessions, control_plane, caller_hash)
 
     @sessions.get("/{session_id}")
     async def get_session(session_id: str, request: Request) -> Any:
-        _check_session_ownership(session_id, _require_auth(request))
+        caller_hash = _require_auth(request)
+        await anyio.to_thread.run_sync(_check_session_ownership, session_id, caller_hash)
         return control_plane.session_state(session_id)
 
 
@@ -195,8 +213,13 @@ def _add_control_routes(
 
     @sessions.delete("/{session_id}", response_model=SessionCloseResponse)
     async def delete_session(session_id: str, request: Request) -> Any:
-        _check_session_ownership(session_id, _require_auth(request))
-        return await anyio.to_thread.run_sync(control_plane.close_session, session_id)
+        caller_hash = _require_auth(request)
+
+        def _close() -> dict[str, Any]:
+            _check_session_ownership(session_id, caller_hash)
+            return control_plane.close_session(session_id)
+
+        return await anyio.to_thread.run_sync(_close)
 
     # POST /sessions/{session_id}/interrupt
     # Signals the live execution loop to stop at its next iteration boundary so that
@@ -215,7 +238,8 @@ def _add_control_routes(
         session, and ``{"interrupted": false}`` when the session is not live or no
         in-process runtime is attached. It never returns a 5xx.
         """
-        _check_session_ownership(session_id, _require_auth(request))
+        caller_hash = _require_auth(request)
+        await anyio.to_thread.run_sync(_check_session_ownership, session_id, caller_hash)
         return control_plane.interrupt(session_id)
 
     # POST /sessions/cleanup-empty
@@ -288,12 +312,18 @@ def _add_history_routes(
 
         HTTP 404 when *session_id* is unknown or has no persisted messages.
         """
-        _check_session_ownership(session_id, _require_auth(request))
-        # B5: session_transcript hits SQLite, so offload to a thread so the event loop
-        # stays free for SSE keepalives during a long message-history fetch.
-        result = await anyio.to_thread.run_sync(
-            lambda: control_plane.session_transcript(session_id=session_id, limit=limit)
-        )
+        caller_hash = _require_auth(request)
+
+        # B5: session_transcript and cold ownership hydration hit SQLite, so
+        # offload to a worker thread so SSE keepalives stay responsive.
+        def _fetch_transcript() -> dict[str, object] | None:
+            _check_session_ownership(session_id, caller_hash)
+            transcript: dict[str, object] | None = control_plane.session_transcript(
+                session_id=session_id, limit=limit
+            )
+            return transcript
+
+        result = await anyio.to_thread.run_sync(_fetch_transcript)
         if result is None:
             raise HTTPException(status_code=404, detail=f"Session {session_id!r} not found")
         return result
@@ -318,7 +348,7 @@ def _add_history_routes(
         caller_hash = _require_auth(request)
         # Only enforce ownership for real (non-sentinel) session ids.
         if session_id != "current":
-            _check_session_ownership(session_id, caller_hash)
+            await anyio.to_thread.run_sync(_check_session_ownership, session_id, caller_hash)
         return control_plane.add_always_allow(session_id, payload.request, payload.action)
 
     @sessions.get("/{session_id}/events", response_model=SessionEventsResponse)
@@ -328,15 +358,17 @@ def _add_history_routes(
         after: int = Query(default=0, ge=0),
         limit: int = Query(default=100, ge=1, le=500),
     ) -> Any:
-        _check_session_ownership(session_id, _require_auth(request))
-        # B5: thread the whole call. Historical sessions hit SQLite via
-        # _synthesize_history_events; live sessions use an in-memory slice (minor
-        # thread-hop overhead, acceptable since live callers use SSE not this endpoint).
-        return await anyio.to_thread.run_sync(
-            lambda: control_plane.read_session_events(
+        caller_hash = _require_auth(request)
+
+        # B5: thread the whole call so ownership hydration and history synthesis
+        # stay off the event loop.
+        def _read_events() -> dict[str, Any]:
+            _check_session_ownership(session_id, caller_hash)
+            return control_plane.read_session_events(
                 session_id=session_id, after=after, limit=limit
             )
-        )
+
+        return await anyio.to_thread.run_sync(_read_events)
 
     @sessions.get("/{session_id}/stream")
     async def stream_session_events(
@@ -353,7 +385,8 @@ def _add_history_routes(
         Clients resume with the last ``id`` they saw via the ``after`` query param.
         """
         # C1: ownership check before any streaming starts.
-        _check_session_ownership(session_id, _require_auth(request))
+        caller_hash = _require_auth(request)
+        await anyio.to_thread.run_sync(_check_session_ownership, session_id, caller_hash)
         # Validate up front so unknown-session / unattached-stream surface as proper
         # HTTP errors instead of mid-stream failures.
         control_plane.read_session_events(session_id=session_id, after=after, limit=1)

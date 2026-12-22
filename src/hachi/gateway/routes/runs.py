@@ -52,8 +52,15 @@ def _add_read_routes(
         from hachi.core.runtime.store import RunStateStore
 
         caller_hash = _require_auth(request)
-        with contextlib.closing(RunStateStore()) as store:
-            runs = store.list_all(limit=limit)
+
+        def _load_runs() -> list[Any]:
+            with contextlib.closing(RunStateStore()) as store:
+                items = store.list_all(limit=limit)
+            if caller_hash is not None:
+                control_plane.refresh_session_owners()
+            return items
+
+        runs = await anyio.to_thread.run_sync(_load_runs)
         if caller_hash is not None:
             runs = [
                 r
@@ -69,12 +76,18 @@ def _add_read_routes(
         from hachi.core.runtime.state import RunStateView
         from hachi.core.runtime.store import RunStateStore
 
-        with contextlib.closing(RunStateStore()) as store:
-            run = store.get(run_id)
-        if run is None:
-            raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
-        _check_run_ownership(run.session_id, _require_auth(request))
-        return RunStateView.from_run_state(run).model_dump()
+        caller_hash = _require_auth(request)
+
+        def _load_and_check() -> dict[str, object]:
+            with contextlib.closing(RunStateStore()) as store:
+                run = store.get(run_id)
+            if run is None:
+                raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
+            _check_run_ownership(run.session_id, caller_hash)
+            view: dict[str, object] = RunStateView.from_run_state(run).model_dump()
+            return view
+
+        return await anyio.to_thread.run_sync(_load_and_check)
 
 
 async def _dispatch_wake(
@@ -127,7 +140,7 @@ def _add_control_routes(
         Returns ``{"status": "waking", "run_id": "..."}``. If the run is not WAITING,
         returns 409.
         """
-        from hachi.core.runtime.state import RunStatus
+        from hachi.core.runtime.state import RunState, RunStatus
         from hachi.core.runtime.store import RunStateStore
         from hachi.core.runtime.waits import get_wait_registry
 
@@ -135,11 +148,17 @@ def _add_control_routes(
         result_payload: dict[str, Any] = body.get("result", {}) if isinstance(body, dict) else {}
         source: str = body.get("source", "webhook") if isinstance(body, dict) else "webhook"
 
-        with contextlib.closing(RunStateStore()) as store:
-            run = store.get(run_id)
-        if run is None:
-            raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
-        _check_run_ownership(run.session_id, _require_auth(request))
+        caller_hash = _require_auth(request)
+
+        def _load_waiting_run() -> RunState:
+            with contextlib.closing(RunStateStore()) as store:
+                run = store.get(run_id)
+            if run is None:
+                raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
+            _check_run_ownership(run.session_id, caller_hash)
+            return run
+
+        run = await anyio.to_thread.run_sync(_load_waiting_run)
         if run.status != RunStatus.WAITING:
             raise HTTPException(
                 status_code=409,
@@ -173,21 +192,28 @@ def _add_control_routes(
         from hachi.core.runtime.store import RunStateStore
         from hachi.core.runtime.waits import get_wait_registry
 
-        with contextlib.closing(RunStateStore()) as store:
-            run = store.get(run_id)
-            if run is None:
-                raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
-            _check_run_ownership(run.session_id, _require_auth(request))
+        caller_hash = _require_auth(request)
 
-            terminal = {RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.CANCELLED}
-            if run.status in terminal:
-                return {
-                    "run_id": run_id,
-                    "status": run.status.value,
-                    "note": "already terminal",
-                }
+        def _cancel_run() -> dict[str, Any]:
+            with contextlib.closing(RunStateStore()) as store:
+                run = store.get(run_id)
+                if run is None:
+                    raise HTTPException(status_code=404, detail=f"Run {run_id!r} not found")
+                _check_run_ownership(run.session_id, caller_hash)
 
-            get_wait_registry().disarm(run_id)
-            run = run.model_copy(update={"status": RunStatus.CANCELLED, "updated_at": now_iso()})
-            store.upsert(run)
-        return {"run_id": run_id, "status": RunStatus.CANCELLED.value}
+                terminal = {RunStatus.COMPLETED, RunStatus.FAILED, RunStatus.CANCELLED}
+                if run.status in terminal:
+                    return {
+                        "run_id": run_id,
+                        "status": run.status.value,
+                        "note": "already terminal",
+                    }
+
+                get_wait_registry().disarm(run_id)
+                run = run.model_copy(
+                    update={"status": RunStatus.CANCELLED, "updated_at": now_iso()}
+                )
+                store.upsert(run)
+                return {"run_id": run_id, "status": run.status.value}
+
+        return await anyio.to_thread.run_sync(_cancel_run)

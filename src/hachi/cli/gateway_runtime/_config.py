@@ -8,6 +8,9 @@ from typing import Any
 from hachi.cli.gateway_runtime._base import _RuntimeBase
 from hachi.core.config import (
     OnboardingService,
+    apply_connection_answers,
+    default_api_key_env_for,
+    is_same_address,
     load_effective_config,
     looks_like_env_var_name,
     persist_provider_api_key,
@@ -103,10 +106,8 @@ class _ConfigMixin(_RuntimeBase):
         current_provider_model = str(config.provider.model).strip()
         kind = provider.get("kind")
         model = provider.get("model")
-        base_url = provider.get("base_url")
         api_key = provider.get("api_key")
         api_key_ref = provider.get("api_key_ref")
-        api_key_env = provider.get("api_key_env")
 
         if kind is not None:
             from typing import get_args
@@ -144,9 +145,6 @@ class _ConfigMixin(_RuntimeBase):
                 previous_model=current_provider_model,
             )
 
-        if base_url is not None:
-            config.provider.base_url = str(base_url).strip() or None
-
         # API key handling: persist raw secrets to the secret store + process
         # env (never the config file); record only the env-var NAME. A raw key may
         # arrive via `api_key` (preferred) or, for backward compatibility, as a
@@ -156,8 +154,15 @@ class _ConfigMixin(_RuntimeBase):
             raw_api_key = api_key_ref
             api_key_ref = None
 
-        if api_key_env is not None:
-            config.provider.api_key_env = str(api_key_env).strip() or None
+        # The route sends null for a field the client left out.
+        answers = {
+            k: v for k, v in {**provider, "api_key_ref": api_key_ref}.items() if v is not None
+        }
+        new_kind = str(config.provider.kind).strip()
+        kind_changed = new_kind != current_provider_kind
+        if kind_changed and is_same_address(new_kind, answers.get("base_url"), None):
+            answers.setdefault("api_key_env", default_api_key_env_for(new_kind))
+        apply_connection_answers(config.provider, answers, kind_changed=kind_changed)
 
         sync_routing_after_provider_switch(
             config,
@@ -177,8 +182,6 @@ class _ConfigMixin(_RuntimeBase):
             if env_name:
                 config.provider.api_key_ref = env_name
                 config.provider.api_key_env = env_name
-        elif api_key_ref is not None:
-            config.provider.api_key_ref = str(api_key_ref).strip() or None
 
         write_global_config(config)
         # Provider/credential changes are baked into the LLM client at boot, so

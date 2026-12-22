@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 
+import typer
 from rich.console import Console
 from rich.panel import Panel
 from rich.prompt import Prompt
@@ -17,6 +18,33 @@ from hachi.core.config import (
 )
 
 console = Console()
+
+
+def _run_first_launch_setup() -> None:
+    """Run the guided setup when a person starts Hachi before it is set up.
+
+    A provider key in the environment, or a terminal nobody is at, skips this:
+    ``_apply_quick_setup_if_needed`` covers both without asking.
+
+    Raises:
+        typer.Exit: If the user cancels, or an answer can't be used.
+    """
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        return
+    service = OnboardingService()
+    if not service.needs_setup() or service.best_provider_from_env():
+        return
+
+    from hachi.cli.wizard import run_setup_before_start
+
+    try:
+        run_setup_before_start(console, service)
+    except KeyboardInterrupt:
+        console.print("  Setup cancelled. Type [bold]hachi[/bold] to start over.")
+        raise typer.Exit(130) from None
+    except ValueError as exc:
+        console.print(f"[red]Setup failed:[/red] {exc}")
+        raise typer.Exit(1) from exc
 
 
 def _apply_quick_setup_if_needed() -> None:

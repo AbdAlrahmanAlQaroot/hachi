@@ -36,7 +36,7 @@ Hachi is designed around both.
 ### One-line install
 
 The installer sets up `uv` and Python 3.11 or newer if you need them, puts `hachi` on your `PATH`, and starts the setup guide.
-Until the first PyPI release, it installs Hachi from a source checkout.
+It installs the latest release from PyPI, or from a source checkout when PyPI can't be reached.
 
 On macOS and Linux:
 
@@ -50,7 +50,7 @@ On Windows, in PowerShell:
 irm https://raw.githubusercontent.com/OpenGigantic/hachi/main/install.ps1 | iex
 ```
 
-After `v0.1.0` is published to PyPI, you'll also be able to install with `uv tool install hachi-og` or `pipx install hachi-og`.
+You can also install with `uv tool install hachi-og` or `pipx install hachi-og`.
 
 ### From source
 
@@ -86,7 +86,7 @@ uv run hachi serve --open   # the same server, then the UI in your browser
 
 `hachi serve --open` opens the browser only after the gateway answers readiness, so the page is never a dead tab.
 Set `HACHI_NO_BROWSER=1` to print the URL instead, for a machine with no display.
-`hachi quickstart` offers the same hand-off as its first option when it finds a build.
+`hachi quickstart` offers the same hand-off first on its last screen when it finds a build.
 
 Use `npm ci` rather than `npm install`, so `package-lock.json` doesn't change.
 
@@ -235,7 +235,7 @@ Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 Hachi is pre-release.
 The one-line installers and the source install work today.
-The package isn't on PyPI yet, so `uv tool install hachi-og` and `pipx install hachi-og` won't work until the first beta, `v0.1.0`, which will ship with a changelog and a signed release.
+Releases are on [PyPI](https://pypi.org/project/hachi-og/) as `hachi-og`.
 Until 1.0, treat a minor version bump as possibly breaking.
 
 ## Documentation
