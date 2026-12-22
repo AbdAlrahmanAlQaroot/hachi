@@ -944,13 +944,16 @@ def create_llm_client(
     if not api_key:
         own_url = _OPENAI_COMPAT_PRESETS.get(kind, "https://api.openai.com/v1")
         owner = "openai-compatible" if kind == "openai" else kind
-        same_server = not base_url or str(base_url).rstrip("/") == own_url.rstrip("/")
+        effective_base = base_url or (
+            read_env("OPENAI_BASE_URL") if owner == "openai-compatible" else None
+        )
+        same_server = not effective_base or str(effective_base).rstrip("/") == own_url.rstrip("/")
         # BB-336: built-in kinds fall back to their default env var when unset.
         effective_env = api_key_env or (
             default_api_key_env_for(owner) if not api_key_ref and same_server else None
         )
         api_key = _resolve_api_key(effective_env) or read_saved_key(
-            kind, effective_env, secret_store, base_url=base_url, default_base_url=own_url
+            kind, effective_env, secret_store, base_url=effective_base, default_base_url=own_url
         )
 
     if kind == "anthropic":

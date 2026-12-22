@@ -195,3 +195,45 @@ def test_explicit_api_key_ref_does_not_fall_back_to_default_env_key(
     )
 
     assert not client.api_key
+
+
+@pytest.mark.parametrize("kind", ["openai-compatible", "openai"])
+def test_custom_openai_base_url_env_does_not_leak_exported_or_saved_key(
+    monkeypatch, tmp_path: Path, kind: str
+) -> None:
+    """BB-334: OPENAI_BASE_URL pointing to another server must not receive OPENAI_API_KEY."""
+    monkeypatch.setenv("OPENAI_BASE_URL", "http://127.0.0.1:9999/v1")
+    monkeypatch.setenv("OPENAI_API_KEY", "should-not-leak")
+    monkeypatch.chdir(tmp_path)
+
+    exported = create_llm_client({"kind": kind, "model": "m"})
+    assert not exported.api_key
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    saved = create_llm_client(
+        {"kind": kind, "model": "m"},
+        secret_store=_SavedKeys(OPENAI_API_KEY="saved-should-not-leak"),
+    )
+    assert not saved.api_key
+
+
+def test_openai_kind_and_trailing_slash_own_url_use_default_env_key(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """kind='openai' and own base_url with trailing slash still read their default env var."""
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "key-for-openai")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "key-for-openrouter")
+    monkeypatch.chdir(tmp_path)
+
+    openai_client = create_llm_client({"kind": "openai", "model": "gpt-4o-mini"})
+    assert openai_client.api_key == "key-for-openai"
+
+    or_client = create_llm_client(
+        {
+            "kind": "openrouter",
+            "model": "openai/gpt-4o-mini",
+            "base_url": "https://openrouter.ai/api/v1/",
+        }
+    )
+    assert or_client.api_key == "key-for-openrouter"
