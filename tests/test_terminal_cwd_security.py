@@ -1,4 +1,4 @@
-"""Regression tests for BB-251: cwd and non-file command enforcement in run_terminal_command."""
+"""Regression tests for BB-341: cwd and non-file command enforcement in run_terminal_command."""
 
 from __future__ import annotations
 
