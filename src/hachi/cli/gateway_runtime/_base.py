@@ -163,16 +163,7 @@ class _RuntimeBase:
     def _boot_session_agent(
         self, session_id: str, resume_session_id: str | None = None
     ) -> AgentSession:
-        """Boot a fresh agent, optionally resuming a prior session's message history.
-
-        Args:
-            session_id: The new gateway session being created.
-            resume_session_id: If set, the prior SessionStore session whose transcript
-                to replay into the new agent's memory before the first turn.
-
-        Returns:
-            A booted :class:`AgentSession` ready to receive user input.
-        """
+        """Boot a fresh agent, optionally replaying *resume_session_id* history."""
         agent = boot_agent(
             on_event=self._on_event,
             resume_session_id=resume_session_id,
