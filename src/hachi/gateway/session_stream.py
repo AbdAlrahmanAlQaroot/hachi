@@ -7,6 +7,7 @@ that the session's events can be read.
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -70,8 +71,11 @@ async def session_event_stream(
                 break
             try:
                 batch = await anyio.to_thread.run_sync(
-                    lambda: control_plane.read_session_events(
-                        session_id=session_id, after=cursor, limit=100
+                    functools.partial(
+                        control_plane.read_session_events,
+                        session_id=session_id,
+                        after=cursor,
+                        limit=100,
                     )
                 )
             except (GatewayProtocolError, GatewayUnavailableError):
