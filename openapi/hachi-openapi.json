@@ -404,7 +404,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "title": "Response Get Status Status Get"
+                  "$ref": "#/components/schemas/StatusResponse"
                 }
               }
             }
@@ -5819,6 +5819,40 @@
         ],
         "title": "SkillAddRequest",
         "description": "Body for POST /skills/add (G1-T6)."
+      },
+      "StatusResponse": {
+        "properties": {
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "health": {
+            "type": "string",
+            "title": "Health"
+          },
+          "readiness": {
+            "type": "string",
+            "title": "Readiness"
+          },
+          "docs": {
+            "type": "string",
+            "title": "Docs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "service",
+          "version",
+          "health",
+          "readiness",
+          "docs"
+        ],
+        "title": "StatusResponse",
+        "description": "Service descriptor returned by ``GET /status``."
       },
       "ValidationError": {
         "properties": {
