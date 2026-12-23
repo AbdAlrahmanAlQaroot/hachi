@@ -2578,3 +2578,17 @@ The maintainer chose a real rewind over sending the edited text as a new message
 Why.
 An edit only means something if the model no longer sees what was edited away, and a server-issued turn id is the one reference that can't point at the wrong turn.
 Doing the rewind inside the send keeps it atomic with the turn that replaces it.
+
+## Show no model name under replies (2026-12-24)
+
+Found.
+Issue 11 added a "last used model" badge under the latest reply, so you could confirm which model answered.
+When the conversation screen moved to icon-only message buttons, the badge's model id was the only text left under a reply.
+
+Decided.
+The conversation screen shows no model name; the maintainer asked for it to go.
+The chat loader still records `lastUsedModel` in the store, but nothing reads it now.
+This reverses only the badge in Issue 11; hiding the routing slots that have no router stands.
+
+Why.
+The maintainer judged the badge's text under every reply to cost more than the confirmation it gave.

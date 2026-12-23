@@ -170,6 +170,18 @@ describe('editMessage', () => {
     },
   );
 
+  it('puts the conversation back, and resends nothing, when an ended session has no error code', async () => {
+    gatewayAnswers(() => {
+      throw new ApiError('session_expired', 410);
+    });
+
+    editMessage(3, 'q2 edited');
+
+    await vi.waitFor(() => expect(useStore.getState().messages).toEqual(conversation));
+    const sends = net.apiSend.mock.calls.filter(([, path]) => String(path).endsWith('/messages'));
+    expect(sends).toHaveLength(1);
+  });
+
   it('leaves a gateway error to the usual error and Retry', async () => {
     gatewayAnswers(() => {
       throw new ApiError('Something broke', 500);
@@ -196,13 +208,13 @@ describe('editMessage', () => {
             refuse = reject;
           }),
     );
-    editMessage(3, 'q2 edited');
+    const done = editMessage(3, 'q2 edited');
     await vi.waitFor(() => expect(sentBody()).toBeDefined());
     const other = [you(10, 'another conversation')];
     useStore.setState({ messages: other });
 
     refuse(new ApiError('No longer there', 409, 'turn_not_found'));
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await done;
 
     expect(useStore.getState().messages).toBe(other);
   });

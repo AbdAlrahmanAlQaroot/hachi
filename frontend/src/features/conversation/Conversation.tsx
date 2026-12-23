@@ -80,10 +80,10 @@ export function Conversation() {
   const newSession = useStore((s) => s.newSession);
   const dataMode = useStore((s) => s.dataMode);
   const showToast = useStore((s) => s.showToast);
-  // FIX 4: last used model id (from usage SSE event via store)
 
   // Memoize the messages array passed to the list: re-create only when length,
-  // last id, or streaming flag changes (not on every token flush of the tail).
+  // last id, streaming flag, or bound turn count changes (not on every token flush
+  // of the tail).
   // This means the .map() over the list re-runs only on structural changes, not
   // on every ~48ms delta flush. MessageItem is already React.memo'd so even
   // when messages is a new array, unchanged items bail out in reconciliation.

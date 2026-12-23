@@ -8,8 +8,11 @@ import type { ChatMessage } from '../types';
 export interface TurnSend {
   /** The turn to rewind to just before, which makes the send an edit. */
   rewindTo?: string;
-  /** Gets a failed send's error first; returns true when it handled the failure. */
-  onFailure?: (err: unknown) => boolean;
+  /**
+   * Gets a failed send's error first, and whether the send found its session ended.
+   * Returns true when it handled the failure.
+   */
+  onFailure?: (err: unknown, sessionEnded: boolean) => boolean;
 }
 
 /**

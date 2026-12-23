@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useStore } from '../../store/store';
 import type { ChatMessage } from '../types';
-import { bindTurn, keepTurns } from './chat_turns';
+import { bindTurn, keepTurns } from './chatTurns';
 
 function you(id: number, text: string, extra: Partial<ChatMessage> = {}): ChatMessage {
   return { id, role: 'you', text, cards: [], ...extra };

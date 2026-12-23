@@ -1,16 +1,9 @@
 // MessageEditor: edits one of your sent messages in place. Sending replaces that
 // message and everything after it; the box's description tells screen readers so.
 
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/Button';
+import { useAutoGrow } from '../useAutoGrow';
 import styles from './MessageEditor.module.css';
 
 interface MessageEditorProps {
@@ -36,13 +29,7 @@ export function MessageEditor({ initialText, onSend, onCancel }: MessageEditorPr
     box.setSelectionRange(box.value.length, box.value.length);
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the text triggers the resize; the effect measures the box, not the text
-  useLayoutEffect(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    box.style.height = 'auto';
-    box.style.height = `${box.scrollHeight}px`;
-  }, [text]);
+  useAutoGrow(boxRef, text);
 
   function send() {
     if (canSend) onSend(edited);

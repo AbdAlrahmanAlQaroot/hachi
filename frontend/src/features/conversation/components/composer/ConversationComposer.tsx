@@ -4,9 +4,10 @@
 // (useSlashMenu, useComposerVoice, useAttachmentUpload).
 
 import type React from 'react';
-import { memo, useEffect, useRef } from 'react';
+import { memo, useRef } from 'react';
 import { useStore } from '../../../../lib/store/store';
 import { Icon } from '../../../../components/icons/Icon';
+import { useAutoGrow } from '../../useAutoGrow';
 import { AttachmentChip } from './AttachmentChip';
 import { PushToTalkRow } from './PushToTalkRow';
 import { SlashMenu } from './SlashMenu';
@@ -53,13 +54,7 @@ export const ConversationComposer = memo(function ConversationComposer({
   const uploading = pendingAttachments.some((attachment) => attachment.uploading);
   const hasUploadError = pendingAttachments.some((attachment) => attachment.error);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the draft text triggers the resize; the effect measures the textarea, not the text
-  useEffect(() => {
-    const ta = textareaRef.current;
-    if (!ta) return;
-    ta.style.height = 'auto';
-    ta.style.height = `${Math.min(ta.scrollHeight, 140)}px`;
-  }, [composer]);
+  useAutoGrow(textareaRef, composer, 140);
 
   const canSend =
     (composer.trim().length > 0 || pendingAttachments.length > 0) &&

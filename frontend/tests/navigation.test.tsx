@@ -195,6 +195,19 @@ describe('Conversation', () => {
     expect(screen.queryByText(/Viewing a past conversation/)).toBeNull();
   });
 
+  it('opens another conversation from the picker while reading history', async () => {
+    visit('/conversation?session=s2');
+    await screen.findByText(/Viewing a past conversation/);
+    fireEvent.click(screen.getByTitle(/switch conversation/));
+    const recent = screen.getByRole('group', { name: 'Recent sessions' });
+    fireEvent.click(within(recent).getByRole('button', { name: /^Tidy up the Downloads folder/ }));
+    expect(await screen.findByRole('textbox', { name: 'Message Hachi' })).toBeVisible();
+    expect(screen.queryByText(/Viewing a past conversation/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Tidy up the Downloads folder: switch conversation' }),
+    ).toBeVisible();
+  });
+
   it('does not offer to send a file with an unrelated starter', async () => {
     useStore.setState({
       pendingAttachments: [{ fileId: 'a1', name: 'a.txt', mediaType: 'text/plain', size: 1 }],

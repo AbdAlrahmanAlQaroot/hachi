@@ -29,7 +29,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   const isDisabled = disabled || loading;
-  const height = { sm: '32px', md: '40px', lg: '44px' }[size];
+  const height = { sm: 'var(--space-6)', md: '40px', lg: '44px' }[size];
   const px = { sm: 'var(--space-3)', md: 'var(--space-4)', lg: 'var(--space-5)' }[size];
 
   const variantClass = `hachi-btn-${variant}`;

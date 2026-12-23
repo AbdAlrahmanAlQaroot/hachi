@@ -361,7 +361,7 @@ interface Actions {
 }
 
 // ============================================================
-// Message id counter (module-level, not in state)
+// Internal id counter (module-level, not in state)
 // ============================================================
 let _id = 100;
 export function nextId() {

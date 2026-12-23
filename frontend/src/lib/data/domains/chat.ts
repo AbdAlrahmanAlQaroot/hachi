@@ -21,7 +21,7 @@ import {
 } from '../../../features/approvals/data';
 import { loadDailySpend } from './spend';
 import * as recovery from './chat_recovery';
-import { bindTurn, keepTurns, type TurnSend } from './chat_turns';
+import { bindTurn, keepTurns, type TurnSend } from './chatTurns';
 import { ensureNotificationPermission, notifyApprovalPending } from '../../notifications';
 import type { Session, ActionCard } from '../types';
 
@@ -871,7 +871,7 @@ export async function startTaskLive(
         persistSessionId(null);
         _cursor = 0;
         abortSse();
-        if (turn.onFailure?.(err)) return;
+        if (turn.onFailure?.(err, true)) return;
 
         const store = useStore.getState();
         const resetText = recovery.applySessionReset(store, hachiMsgId, isSessionExpired);
@@ -913,7 +913,7 @@ export async function startTaskLive(
         return;
       }
 
-      if (turn.onFailure?.(err)) return;
+      if (turn.onFailure?.(err, false)) return;
       const store = useStore.getState();
       if (store.streaming && _hachiMsgId === hachiMsgId) {
         // HACHI-010: abort the SSE reader so it doesn't linger until idle timeout.
