@@ -3628,6 +3628,14 @@ for (const logo of logos) {
 - Avoid: Resolve `FileSettings.scan_hook` fail-closed with `HachiError` subclasses, stream scan input in bounded chunks, skip post-upload extraction for quarantined files, and record explicit `scan_status` on every ingested `FileMeta`.
 - Locked by: `tests/test_file_scanner_config_status.py`.
 
+### BB-347: Uploaded files lacked per-caller ownership isolation
+
+- Symptom: Any authenticated caller could list, inspect, download, or attach files uploaded by another caller through `/files` or `POST /sessions/{id}/messages`.
+- Root cause: `FileMetaStore` did not record caller ownership and `build_files_router` did not receive `_require_auth` or filter by caller hash.
+- Fix: Added a `file_owners` ownership table in `src/hachi/core/storage/_file_ownership.py`, wired atomic single-query ownership recording and filtering through `FileMetaStore`, `FilePipeline`, and `commit_ingested_file`, enforced caller checks and worker-thread offloading on `/files` routes, and batched `attachment_ids` lookup in `_build_augmented_prompt`.
+- Avoid: Every attachment storage and retrieval path must enforce C1 caller ownership in a single SQLite query while preserving multi-uploader access for content-addressed SHA-256 duplicates.
+- Locked by: `tests/test_file_ownership_isolation.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

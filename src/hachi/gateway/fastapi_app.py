@@ -484,7 +484,7 @@ def create_gateway_app(
         control_plane, _require_auth, protected_dependencies, _check_session_ownership
     )
 
-    files_router = build_files_router(protected_dependencies)
+    files_router = build_files_router(_require_auth, protected_dependencies)
 
     def _get_file_storage() -> Any:
         from hachi.core.config import get_hachi_paths

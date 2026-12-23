@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import Any
+from collections.abc import Callable, Sequence
+from typing import IO, TYPE_CHECKING, Any
 
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile, params
+import anyio
+from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile, params
 from fastapi.responses import FileResponse
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from hachi.core.storage import FileMeta
 
 
 # Max upload size guard: read from [files] settings, fallback 50 MB.
@@ -49,7 +55,7 @@ def _get_file_pipeline() -> Any:
     )
 
     paths = get_hachi_paths()
-    meta_store = FileMetaStore(paths.files_db)
+    meta_store = FileMetaStore(paths.files_db, defer_init=True)
     storage = LocalStorageProvider(paths.blobs_dir, _files_max_bytes())
     return FilePipeline(
         meta_store=meta_store,
@@ -64,7 +70,7 @@ def _get_file_meta_store() -> Any:
     from hachi.core.config import get_hachi_paths
     from hachi.core.storage import FileMetaStore
 
-    return FileMetaStore(get_hachi_paths().files_db)
+    return FileMetaStore(get_hachi_paths().files_db, defer_init=True)
 
 
 def _reject_path_traversal(file_id: str) -> None:
@@ -90,26 +96,97 @@ def _trigger_extraction_inline(file_id: str, name: str, media_type: str) -> None
         pass  # Non-fatal; file stays at 'stored' until a job worker picks it up.
 
 
-def build_files_router(protected_dependencies: Sequence[params.Depends]) -> APIRouter:
+def _fetch_file_with_access(file_id: str, caller_hash: str | None) -> tuple[FileMeta | None, bool]:
+    """Fetch a file's metadata and ownership in one query (worker-thread helper)."""
+    from hachi.core.storage import FileMetaStore
+
+    store = _get_file_meta_store()
+    if isinstance(store, FileMetaStore):
+        return store.get_with_access(file_id, caller_hash)
+    meta: FileMeta | None = store.get(file_id)
+    if meta is None:
+        return None, False
+    return meta, bool(store.is_accessible(file_id, caller_hash))
+
+
+def _list_accessible_files(caller_hash: str | None) -> list[dict[str, object]]:
+    """List caller-accessible file metadata records (worker-thread helper)."""
+    store = _get_file_meta_store()
+    return [m.model_dump() for m in store.list_all(owner_token_hash=caller_hash)]
+
+
+def _resolve_file_content(
+    file_id: str, caller_hash: str | None
+) -> tuple[FileMeta | None, bool, Path | None]:
+    """Fetch metadata, verify access, and resolve the blob path off the event loop."""
+    meta, accessible = _fetch_file_with_access(file_id, caller_hash)
+    if (
+        meta is None
+        or not accessible
+        or meta.status not in {"stored", "extracted", "indexed"}
+        or meta.scan_status == "quarantined"
+    ):
+        return meta, accessible, None
+
+    from hachi.core.config import get_hachi_paths
+
+    blobs_root = get_hachi_paths().blobs_dir.resolve()
+    blob_path = blobs_root / file_id
+    if (
+        blob_path.is_symlink()
+        or not blob_path.exists()
+        or not blob_path.resolve().is_relative_to(blobs_root)
+    ):
+        return meta, accessible, None
+    return meta, accessible, blob_path
+
+
+def _ingest_uploaded_stream(
+    name: str,
+    media_type: str,
+    data: IO[bytes],
+    caller_hash: str | None,
+) -> FileMeta:
+    """Run streaming file ingest and best-effort inline extraction off the event loop."""
+    pipeline = _get_file_pipeline()
+    meta: FileMeta = pipeline.ingest(
+        name=name,
+        media_type=media_type,
+        data=data,
+        owner_token_hash=caller_hash,
+    )
+    if meta.status != "quarantined":
+        _trigger_extraction_inline(meta.file_id, meta.name, meta.media_type)
+    return meta
+
+
+def build_files_router(
+    _require_auth: Callable[[Request], str | None],
+    protected_dependencies: Sequence[params.Depends],
+) -> APIRouter:
     """Build the files router from what create_gateway_app passes in."""
     # ------------------------------------------------------------------
     # File and attachment routes
     # POST   /files              multipart upload; returns FileMeta JSON
-    # GET    /files              list all file metadata records
+    # GET    /files              list caller-accessible file metadata records
     # GET    /files/{id}         get FileMeta for a single file
     # GET    /files/{id}/content stream raw bytes (FileResponse)
     # ------------------------------------------------------------------
     files_router = APIRouter(prefix="/files", tags=["files"], dependencies=protected_dependencies)
-    _add_upload_routes(files_router)
-    _add_read_routes(files_router)
+    _add_upload_routes(files_router, _require_auth)
+    _add_read_routes(files_router, _require_auth)
     return files_router
 
 
-def _add_upload_routes(files_router: APIRouter) -> None:
+def _add_upload_routes(
+    files_router: APIRouter,
+    _require_auth: Callable[[Request], str | None],
+) -> None:
     """Add the route that uploads a file."""
 
     @files_router.post("", summary="Upload a file attachment")
     async def upload_file(
+        request: Request,
         file: UploadFile = File(...),  # noqa: B008
         media_type_override: str | None = Query(default=None, alias="media_type"),
     ) -> Any:
@@ -122,6 +199,7 @@ def _add_upload_routes(files_router: APIRouter) -> None:
         if file.filename is None:
             raise HTTPException(status_code=400, detail="Filename is required")
 
+        caller_hash = _require_auth(request)
         # Infer MIME type: explicit override → content_type header → extension.
         effective_type = media_type_override or file.content_type or "application/octet-stream"
 
@@ -141,11 +219,12 @@ def _add_upload_routes(files_router: APIRouter) -> None:
 
         try:
             await file.seek(0)
-            pipeline = _get_file_pipeline()
-            meta = pipeline.ingest(
-                name=file.filename,
-                media_type=effective_type,
-                data=file.file,
+            meta = await anyio.to_thread.run_sync(
+                _ingest_uploaded_stream,
+                file.filename,
+                effective_type,
+                file.file,
+                caller_hash,
             )
         except FileTooLargeError as exc:
             raise HTTPException(status_code=413, detail=str(exc)) from exc
@@ -156,58 +235,61 @@ def _add_upload_routes(files_router: APIRouter) -> None:
         finally:
             await file.close()
 
-        # Skip extraction when the scanner quarantined the upload so the stored
-        # metadata stays quarantined instead of failing or re-extracting an old blob.
-        if meta.status != "quarantined":
-            _trigger_extraction_inline(meta.file_id, meta.name, meta.media_type)
-
         return meta.model_dump()
 
 
-def _add_read_routes(files_router: APIRouter) -> None:
+def _add_read_routes(
+    files_router: APIRouter,
+    _require_auth: Callable[[Request], str | None],
+) -> None:
     """Add the routes that list files and read one's metadata or content."""
 
     @files_router.get("", summary="List all file attachments")
-    async def list_files() -> Any:
-        """Return all stored file metadata records, newest first."""
-        store = _get_file_meta_store()
-        return [m.model_dump() for m in store.list_all()]
+    async def list_files(request: Request) -> Any:
+        """Return stored file metadata records accessible to the caller, newest first."""
+        caller_hash = _require_auth(request)
+        return await anyio.to_thread.run_sync(_list_accessible_files, caller_hash)
 
     @files_router.get("/{file_id}", summary="Get file metadata")
-    async def get_file_meta(file_id: str) -> Any:
+    async def get_file_meta(file_id: str, request: Request) -> Any:
         """Return the :class:`FileMeta` record for a single *file_id*."""
         _reject_path_traversal(file_id)
-        store = _get_file_meta_store()
-        meta = store.get(file_id)
+        caller_hash = _require_auth(request)
+        meta, accessible = await anyio.to_thread.run_sync(
+            _fetch_file_with_access, file_id, caller_hash
+        )
         if meta is None:
             raise HTTPException(status_code=404, detail=f"File {file_id!r} not found")
+        if not accessible:
+            raise HTTPException(
+                status_code=403,
+                detail="access denied: file is owned by another caller",
+            )
         return meta.model_dump()
 
     @files_router.get("/{file_id}/content", summary="Stream raw file content")
-    async def get_file_content(file_id: str) -> Any:
+    async def get_file_content(file_id: str, request: Request) -> Any:
         """Stream the raw bytes of the stored blob for *file_id*.
 
         Quarantined files are NOT served (404).
         """
         _reject_path_traversal(file_id)
-        store = _get_file_meta_store()
-        meta = store.get(file_id)
+        caller_hash = _require_auth(request)
+        meta, accessible, blob_path = await anyio.to_thread.run_sync(
+            _resolve_file_content, file_id, caller_hash
+        )
         if meta is None:
             raise HTTPException(status_code=404, detail=f"File {file_id!r} not found")
+        if not accessible:
+            raise HTTPException(
+                status_code=403,
+                detail="access denied: file is owned by another caller",
+            )
         if meta.status not in {"stored", "extracted", "indexed"} or (
             meta.scan_status == "quarantined"
         ):
             raise HTTPException(status_code=404, detail="File is not available")
-
-        from hachi.core.config import get_hachi_paths
-
-        blobs_root = get_hachi_paths().blobs_dir.resolve()
-        blob_path = blobs_root / file_id
-        if (
-            blob_path.is_symlink()
-            or not blob_path.exists()
-            or not blob_path.resolve().is_relative_to(blobs_root)
-        ):
+        if blob_path is None:
             raise HTTPException(status_code=404, detail="Blob not found on disk")
 
         return FileResponse(
