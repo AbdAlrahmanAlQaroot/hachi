@@ -1735,7 +1735,7 @@ export interface paths {
         };
         /**
          * List all file attachments
-         * @description Return all stored file metadata records, newest first.
+         * @description Return stored file metadata records accessible to the caller, newest first.
          */
         get: operations["list_files_files_get"];
         put?: never;
