@@ -3638,10 +3638,10 @@ for (const logo of logos) {
 
 ### BB-350: Daemon installers produced broken Windows task scheduler XML and unescaped plist/systemd units
 
-- Symptom: Windows Task Scheduler installation failed because `_build_windows_task_xml` declared `UTF-16` while `_install_windows` wrote `UTF-8` and passed `>> ... 2>&1` directly as program arguments instead of wrapping `cmd.exe /s /c "..."`; macOS plists did not escape XML characters and Linux systemd units did not quote paths with spaces.
-- Root cause: `src/hachi/daemon.py` mismatched XML encoding, omitted `cmd.exe /s /c` outer-quote wrapping, interpolated raw paths into launchd XML, and joined systemd `ExecStart` with spaces.
-- Fix: wrapped Windows Task Scheduler commands with `cmd.exe /s /c "..."`, wrote temporary XML with `encoding="utf-16"`, escaped launchd plist values with `xml.sax.saxutils.escape`, and quoted systemd `ExecStart` with `shlex.join`.
-- Avoid: match declared XML encodings to file write encodings, escape all XML strings, wrap multi-quoted `cmd.exe` commands with `/s /c "..."`, and quote shell/systemd command vectors safely.
+- Symptom: Windows Task Scheduler installation failed because `_build_windows_task_xml` declared `UTF-16` while `_install_windows` wrote `UTF-8`, emitted `<RestartOnFailure><Interval>PT30S</Interval>` (rejected by `schtasks /create` because the Task Scheduler minimum is `PT1M`), and passed `>> ... 2>&1` directly as program arguments instead of wrapping `cmd.exe /s /c "..."`; macOS plists did not escape XML characters and Linux systemd units did not quote paths with spaces.
+- Root cause: `src/hachi/daemon.py` mismatched XML encoding, used an out-of-range `PT30S` restart interval, omitted `cmd.exe /s /c` outer-quote wrapping, interpolated raw paths into launchd XML, and joined systemd `ExecStart` with spaces.
+- Fix: wrapped Windows Task Scheduler commands with `cmd.exe /s /c "..."`, set `<RestartOnFailure><Interval>` to `PT1M`, wrote temporary XML with `encoding="utf-16"`, escaped launchd plist values with `xml.sax.saxutils.escape`, and quoted systemd `ExecStart` with `shlex.join`.
+- Avoid: match declared XML encodings to file write encodings, keep Task Scheduler `<RestartOnFailure><Interval>` at `PT1M` or higher, escape all XML strings, wrap multi-quoted `cmd.exe` commands with `/s /c "..."`, and quote shell/systemd command vectors safely.
 - Locked by: `tests/test_dx_crossplatform_validation.py::TestCrossPlatformDaemonGeneration`.
 
 ### BB-351: Gateway status hardcoded version 1.0.0 and JSON logging skipped existing root handlers

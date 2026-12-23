@@ -169,6 +169,8 @@ class TestCrossPlatformDaemonGeneration:
         assert command_el is not None and command_el.text == "cmd.exe"
         expected = f'/s /c ""C:\\Program Files\\Hachi\\hachi.exe" gateway >> "{log}" 2>&1"'
         assert args_el is not None and args_el.text == expected
+        interval_el = root.find(".//t:RestartOnFailure/t:Interval", ns)
+        assert interval_el is not None and interval_el.text == "PT1M"
 
     def test_install_windows_writes_utf16_matching_xml_declaration(self, tmp_path: Path) -> None:
         captured: dict[str, bytes] = {}

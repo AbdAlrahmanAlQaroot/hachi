@@ -204,9 +204,10 @@ def _build_argv(config: DaemonConfig) -> list[str]:
 def _build_windows_task_xml(argv: list[str], task_name: str, log_path: Path) -> str:
     """Build a Windows Task Scheduler XML definition with restart-on-failure.
 
-    Uses an ONLOGON trigger and a ``RestartOnFailure`` element (30 s delay,
-    3 attempts), equivalent to systemd's ``Restart=on-failure RestartSec=30``.
-    The XML format is consumed by ``schtasks /create /xml``.
+    Uses an ONLOGON trigger and a ``RestartOnFailure`` element (1 min delay,
+    the Windows Task Scheduler minimum, 3 attempts), equivalent to systemd's
+    ``Restart=on-failure``. The XML format is consumed by
+    ``schtasks /create /xml``.
 
     Args:
         argv: Full command list (program + arguments).
@@ -242,7 +243,7 @@ def _build_windows_task_xml(argv: list[str], task_name: str, log_path: Path) -> 
     <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
     <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
     <RestartOnFailure>
-      <Interval>PT30S</Interval>
+      <Interval>PT1M</Interval>
       <Count>3</Count>
     </RestartOnFailure>
   </Settings>
