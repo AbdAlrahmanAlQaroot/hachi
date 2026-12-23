@@ -21,6 +21,14 @@ if TYPE_CHECKING:
     )
     from hachi.core.storage._checkpoints import CheckpointManager
     from hachi.core.storage._file_lock import file_lock
+    from hachi.core.storage._file_scanner import (
+        ClamAVCommandScanner,
+        RejectAllScanner,
+        ScannerConfigurationError,
+        ScannerExecutionError,
+        ScanStatus,
+        resolve_scanner,
+    )
     from hachi.core.storage._file_spool import FileTooLargeError
     from hachi.core.storage._files import (
         ContentExtractor,
@@ -45,6 +53,12 @@ _EXPORTS = {
     "quarantine_corrupt_file": "_atomic_io",
     "CheckpointManager": "_checkpoints",
     "file_lock": "_file_lock",
+    "ClamAVCommandScanner": "_file_scanner",
+    "RejectAllScanner": "_file_scanner",
+    "ScanStatus": "_file_scanner",
+    "ScannerConfigurationError": "_file_scanner",
+    "ScannerExecutionError": "_file_scanner",
+    "resolve_scanner": "_file_scanner",
     "FileTooLargeError": "_file_spool",
     "ContentExtractor": "_files",
     "FileMeta": "_files",
@@ -63,6 +77,7 @@ _EXPORTS = {
 __all__ = [
     "CheckpointManager",
     "ChecksumError",
+    "ClamAVCommandScanner",
     "ContentExtractor",
     "FileMeta",
     "FileMetaStore",
@@ -70,7 +85,11 @@ __all__ = [
     "FileTooLargeError",
     "LocalStorageProvider",
     "NoOpScanner",
+    "RejectAllScanner",
     "ScanResult",
+    "ScanStatus",
+    "ScannerConfigurationError",
+    "ScannerExecutionError",
     "StorageProvider",
     "VirusScanHook",
     "_build_extractor_chain",
@@ -81,6 +100,7 @@ __all__ = [
     "file_lock",
     "find_extractor",
     "quarantine_corrupt_file",
+    "resolve_scanner",
 ]
 
 if not TYPE_CHECKING:

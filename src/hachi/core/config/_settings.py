@@ -365,8 +365,10 @@ class FileSettings(BaseModel):
         storage_backend: ``"local"`` (default).  ``"s3"`` / ``"gcs"`` are seams for
                          future :class:`~hachi.core.storage.StorageProvider`
                          implementations.
-        scan_hook:       ``"noop"`` (default).  ``"clamav"`` / ``"cloudmersive"`` are
-                         future :class:`~hachi.core.storage.VirusScanHook` impls.
+        scan_hook:       ``"noop"`` (default; marks uploads ``scan_status="unscanned"``),
+                         ``"clamav"`` (scans via local ``clamscan`` and fails closed with
+                         HTTP 503 if unavailable or failing), or ``"reject"`` (quarantines
+                         all uploads by policy). Unknown values fail closed with HTTP 503.
     """
 
     model_config = ConfigDict(extra="ignore")
