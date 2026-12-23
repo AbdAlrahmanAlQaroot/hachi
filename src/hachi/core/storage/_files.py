@@ -30,7 +30,6 @@ from hachi.core.events import FILE_UPLOADED, RuntimeEvent, now_iso
 from hachi.core.storage import _file_ownership
 from hachi.core.storage._file_lifecycle import IngestCandidate, commit_ingested_file
 from hachi.core.storage._file_spool import spool_and_hash
-from hachi.core.storage._migrations import apply_migrations
 
 logger = logging.getLogger(__name__)
 
@@ -401,19 +400,20 @@ class FileMetaStore:
     explicit migration version counter.
     """
 
-    def __init__(self, db_path: Path) -> None:
+    def __init__(self, db_path: Path, *, defer_init: bool = False) -> None:
         """Open the store, creating the database and its table if needed.
 
         Args:
-            db_path: Path to the SQLite database file.  Created if absent.
+            db_path: Path to the SQLite database file. Created if absent.
+            defer_init: When ``True``, initialize the schema on the first query
+                connection so one-shot lookups open only one SQLite connection.
         """
         db_path.parent.mkdir(parents=True, exist_ok=True)
         self._db_path = db_path
-        with contextlib.closing(self._connect()) as conn:
-            conn.execute(_FILES_SCHEMA)
-            _file_ownership.ensure_owner_table(conn)
-            conn.commit()
-            apply_migrations(conn, "files", _FILES_MIGRATIONS)
+        self._schema_ready = False
+        if not defer_init:
+            with contextlib.closing(self._connect()):
+                pass
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self._db_path), timeout=10.0)
@@ -421,6 +421,9 @@ class FileMetaStore:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA synchronous=NORMAL")
         conn.execute("PRAGMA busy_timeout=5000")
+        if not self._schema_ready:
+            _file_ownership.ensure_files_schema(conn, _FILES_SCHEMA, _FILES_MIGRATIONS)
+            self._schema_ready = True
         return conn
 
     def save(self, meta: FileMeta, *, owner_token_hash: str | None = None) -> None:

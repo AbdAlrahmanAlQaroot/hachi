@@ -43,7 +43,7 @@ def _build_augmented_prompt(
         from hachi.core.storage import FileMetaStore, LocalStorageProvider
 
         paths = get_hachi_paths()
-        meta_store = FileMetaStore(paths.files_db)
+        meta_store = FileMetaStore(paths.files_db, defer_init=True)
         storage = LocalStorageProvider(paths.blobs_dir)
 
         capped_ids = attachment_ids[:5]  # cap at 5 attachments per turn

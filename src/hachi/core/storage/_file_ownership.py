@@ -43,6 +43,24 @@ def ensure_owner_table(conn: sqlite3.Connection) -> None:
     conn.execute(_FILE_OWNERS_SCHEMA)
 
 
+def ensure_files_schema(
+    conn: sqlite3.Connection,
+    files_schema: str,
+    migrations: Sequence[tuple[str, str]],
+) -> None:
+    """Initialize ``files`` and ``file_owners`` tables on *conn*, closing on error."""
+    from hachi.core.storage._migrations import apply_migrations
+
+    try:
+        conn.execute(files_schema)
+        ensure_owner_table(conn)
+        conn.commit()
+        apply_migrations(conn, "files", list(migrations))
+    except Exception:
+        conn.close()
+        raise
+
+
 def record_file_owner(
     conn: sqlite3.Connection,
     file_id: str,

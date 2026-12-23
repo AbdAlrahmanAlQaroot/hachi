@@ -5,9 +5,8 @@ from __future__ import annotations
 import hashlib
 import io
 import threading
-from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -15,6 +14,9 @@ from fastapi.testclient import TestClient
 from hachi.core.storage import FileMeta, FileMetaStore, FilePipeline, LocalStorageProvider
 from hachi.gateway.control_plane import GatewayControlPlane
 from hachi.gateway.fastapi_app import create_gateway_app
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _TOKEN_A = "token-file-owner-alpha"
 _HASH_A = hashlib.sha256(_TOKEN_A.encode()).hexdigest()
@@ -277,14 +279,24 @@ class TestFilesRoutesOwnership:
     def test_file_routes_offload_sqlite_lookups_off_event_loop_with_single_query(
         self, tmp_path: Path
     ) -> None:
+        import sqlite3
+
+        from hachi.gateway.routes.sessions import _build_augmented_prompt
+
         paths = _fake_paths(tmp_path)
         store = FileMetaStore(paths.files_db)
         storage = LocalStorageProvider(paths.blobs_dir)
         pipeline = FilePipeline(meta_store=store, storage=storage)
-        meta = pipeline.ingest(
-            name="offload.txt",
+        meta1 = pipeline.ingest(
+            name="offload1.txt",
             media_type="text/plain",
-            data=io.BytesIO(b"offload-data"),
+            data=io.BytesIO(b"offload-data-1"),
+            owner_token_hash=_HASH_A,
+        )
+        meta2 = pipeline.ingest(
+            name="offload2.txt",
+            media_type="text/plain",
+            data=io.BytesIO(b"offload-data-2"),
             owner_token_hash=_HASH_A,
         )
 
@@ -298,16 +310,19 @@ class TestFilesRoutesOwnership:
             loop_threads.append(threading.get_ident())
             return await call_next(request)
 
-        orig_connect = store._connect
+        orig_sqlite_connect = sqlite3.connect
 
-        def _tracking_connect() -> Any:
-            connect_threads.append(threading.get_ident())
-            return orig_connect()
+        def _tracking_sqlite_connect(*args: Any, **kwargs: Any) -> sqlite3.Connection:
+            if args and str(args[0]) == str(paths.files_db):
+                connect_threads.append(threading.get_ident())
+            return orig_sqlite_connect(*args, **kwargs)
 
         with (
             patch("hachi.core.config._paths.get_hachi_paths", return_value=paths),
-            patch("hachi.gateway.routes.files._get_file_meta_store", return_value=store),
-            patch.object(store, "_connect", side_effect=_tracking_connect),
+            patch(
+                "hachi.core.storage._files.sqlite3.connect",
+                side_effect=_tracking_sqlite_connect,
+            ),
             TestClient(app) as client,
         ):
             headers = {"Authorization": f"Bearer {_TOKEN_A}"}
@@ -315,10 +330,18 @@ class TestFilesRoutesOwnership:
             assert len(connect_threads) == 1
             assert connect_threads[-1] != loop_threads[-1]
 
-            assert client.get(f"/files/{meta.file_id}", headers=headers).status_code == 200
+            assert client.get(f"/files/{meta1.file_id}", headers=headers).status_code == 200
             assert len(connect_threads) == 2
             assert connect_threads[-1] != loop_threads[-1]
 
-            assert client.get(f"/files/{meta.file_id}/content", headers=headers).status_code == 200
+            assert client.get(f"/files/{meta1.file_id}/content", headers=headers).status_code == 200
             assert len(connect_threads) == 3
             assert connect_threads[-1] != loop_threads[-1]
+
+            augmented = _build_augmented_prompt(
+                "read these",
+                [meta1.file_id, meta2.file_id],
+                caller_hash=_HASH_A,
+            )
+            assert "offload1.txt" in augmented and "offload2.txt" in augmented
+            assert len(connect_threads) == 4

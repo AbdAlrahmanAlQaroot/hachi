@@ -10,6 +10,8 @@ from fastapi import APIRouter, File, HTTPException, Query, Request, UploadFile, 
 from fastapi.responses import FileResponse
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from hachi.core.storage import FileMeta
 
 
@@ -43,7 +45,7 @@ def _get_file_pipeline() -> Any:
     )
 
     paths = get_hachi_paths()
-    meta_store = FileMetaStore(paths.files_db)
+    meta_store = FileMetaStore(paths.files_db, defer_init=True)
     storage = LocalStorageProvider(paths.blobs_dir, _files_max_bytes())
     return FilePipeline(
         meta_store=meta_store,
@@ -58,7 +60,7 @@ def _get_file_meta_store() -> Any:
     from hachi.core.config import get_hachi_paths
     from hachi.core.storage import FileMetaStore
 
-    return FileMetaStore(get_hachi_paths().files_db)
+    return FileMetaStore(get_hachi_paths().files_db, defer_init=True)
 
 
 def _reject_path_traversal(file_id: str) -> None:
@@ -101,6 +103,27 @@ def _list_accessible_files(caller_hash: str | None) -> list[dict[str, object]]:
     """List caller-accessible file metadata records (worker-thread helper)."""
     store = _get_file_meta_store()
     return [m.model_dump() for m in store.list_all(owner_token_hash=caller_hash)]
+
+
+def _resolve_file_content(
+    file_id: str, caller_hash: str | None
+) -> tuple[FileMeta | None, bool, Path | None]:
+    """Fetch metadata, verify access, and resolve the blob path off the event loop."""
+    meta, accessible = _fetch_file_with_access(file_id, caller_hash)
+    if meta is None or not accessible or meta.status not in {"stored", "extracted", "indexed"}:
+        return meta, accessible, None
+
+    from hachi.core.config import get_hachi_paths
+
+    blobs_root = get_hachi_paths().blobs_dir.resolve()
+    blob_path = blobs_root / file_id
+    if (
+        blob_path.is_symlink()
+        or not blob_path.exists()
+        or not blob_path.resolve().is_relative_to(blobs_root)
+    ):
+        return meta, accessible, None
+    return meta, accessible, blob_path
 
 
 def _ingest_uploaded_stream(
@@ -230,8 +253,8 @@ def _add_read_routes(
         """
         _reject_path_traversal(file_id)
         caller_hash = _require_auth(request)
-        meta, accessible = await anyio.to_thread.run_sync(
-            _fetch_file_with_access, file_id, caller_hash
+        meta, accessible, blob_path = await anyio.to_thread.run_sync(
+            _resolve_file_content, file_id, caller_hash
         )
         if meta is None:
             raise HTTPException(status_code=404, detail=f"File {file_id!r} not found")
@@ -242,16 +265,7 @@ def _add_read_routes(
             )
         if meta.status not in {"stored", "extracted", "indexed"}:
             raise HTTPException(status_code=404, detail="File is not available")
-
-        from hachi.core.config import get_hachi_paths
-
-        blobs_root = get_hachi_paths().blobs_dir.resolve()
-        blob_path = blobs_root / file_id
-        if (
-            blob_path.is_symlink()
-            or not blob_path.exists()
-            or not blob_path.resolve().is_relative_to(blobs_root)
-        ):
+        if blob_path is None:
             raise HTTPException(status_code=404, detail="Blob not found on disk")
 
         return FileResponse(
