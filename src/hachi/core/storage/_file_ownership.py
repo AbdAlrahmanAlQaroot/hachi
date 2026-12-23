@@ -33,6 +33,7 @@ _META_COLUMNS = (
     "media_type",
     "size",
     "status",
+    "scan_status",
     "created_at",
     "extracted_text_ref",
 )
@@ -85,8 +86,9 @@ def save_meta_and_owner(
         conn.execute(
             """
             INSERT OR REPLACE INTO files
-                (file_id, name, media_type, size, status, created_at, extracted_text_ref)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+                (file_id, name, media_type, size, status, scan_status, created_at,
+                 extracted_text_ref)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 meta.file_id,
@@ -94,6 +96,7 @@ def save_meta_and_owner(
                 meta.media_type,
                 meta.size,
                 meta.status,
+                meta.scan_status,
                 meta.created_at,
                 meta.extracted_text_ref,
             ),
@@ -133,7 +136,7 @@ def get_meta_with_access(
             return (None, False) if row is None else (FileMeta(**dict(row)), True)
         row = conn.execute(
             """
-            SELECT f.file_id, f.name, f.media_type, f.size, f.status,
+            SELECT f.file_id, f.name, f.media_type, f.size, f.status, f.scan_status,
                    f.created_at, f.extracted_text_ref,
                    EXISTS (
                        SELECT 1 FROM file_owners o WHERE o.file_id = f.file_id

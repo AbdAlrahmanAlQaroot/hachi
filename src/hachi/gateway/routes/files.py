@@ -34,6 +34,16 @@ def _files_allowed_types() -> set[str]:
         return set()
 
 
+def _files_scan_hook() -> str:
+    from hachi.core.config import load_effective_config
+    from hachi.core.errors import HachiError
+
+    try:
+        return str(load_effective_config().files.scan_hook)
+    except (HachiError, OSError, ValueError):
+        return "noop"
+
+
 def _get_file_pipeline() -> Any:
     """Build a FilePipeline from paths (one per request; lightweight)."""
     from hachi.core.config import get_hachi_paths
@@ -41,7 +51,7 @@ def _get_file_pipeline() -> Any:
         FileMetaStore,
         FilePipeline,
         LocalStorageProvider,
-        NoOpScanner,
+        resolve_scanner,
     )
 
     paths = get_hachi_paths()
@@ -50,7 +60,7 @@ def _get_file_pipeline() -> Any:
     return FilePipeline(
         meta_store=meta_store,
         storage=storage,
-        scanner=NoOpScanner(),
+        scanner=resolve_scanner(_files_scan_hook()),
         allowed_types=_files_allowed_types(),
         max_size_bytes=_files_max_bytes(),
     )
@@ -110,7 +120,12 @@ def _resolve_file_content(
 ) -> tuple[FileMeta | None, bool, Path | None]:
     """Fetch metadata, verify access, and resolve the blob path off the event loop."""
     meta, accessible = _fetch_file_with_access(file_id, caller_hash)
-    if meta is None or not accessible or meta.status not in {"stored", "extracted", "indexed"}:
+    if (
+        meta is None
+        or not accessible
+        or meta.status not in {"stored", "extracted", "indexed"}
+        or meta.scan_status == "quarantined"
+    ):
         return meta, accessible, None
 
     from hachi.core.config import get_hachi_paths
@@ -140,7 +155,8 @@ def _ingest_uploaded_stream(
         data=data,
         owner_token_hash=caller_hash,
     )
-    _trigger_extraction_inline(meta.file_id, meta.name, meta.media_type)
+    if meta.status != "quarantined":
+        _trigger_extraction_inline(meta.file_id, meta.name, meta.media_type)
     return meta
 
 
@@ -195,7 +211,11 @@ def _add_upload_routes(
                 detail=f"File exceeds maximum allowed size ({max_bytes} bytes)",
             )
 
-        from hachi.core.storage import FileTooLargeError
+        from hachi.core.storage import (
+            FileTooLargeError,
+            ScannerConfigurationError,
+            ScannerExecutionError,
+        )
 
         try:
             await file.seek(0)
@@ -208,6 +228,8 @@ def _add_upload_routes(
             )
         except FileTooLargeError as exc:
             raise HTTPException(status_code=413, detail=str(exc)) from exc
+        except (ScannerConfigurationError, ScannerExecutionError) as exc:
+            raise HTTPException(status_code=exc.http_status, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         finally:
@@ -263,7 +285,9 @@ def _add_read_routes(
                 status_code=403,
                 detail="access denied: file is owned by another caller",
             )
-        if meta.status not in {"stored", "extracted", "indexed"}:
+        if meta.status not in {"stored", "extracted", "indexed"} or (
+            meta.scan_status == "quarantined"
+        ):
             raise HTTPException(status_code=404, detail="File is not available")
         if blob_path is None:
             raise HTTPException(status_code=404, detail="Blob not found on disk")

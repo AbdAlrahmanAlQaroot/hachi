@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from hachi.core.events import FILE_UPLOADED, RuntimeEvent, now_iso
 from hachi.core.storage import _file_ownership
 from hachi.core.storage._file_lifecycle import IngestCandidate, commit_ingested_file
+from hachi.core.storage._file_scanner import ScanStatus
 from hachi.core.storage._file_spool import spool_and_hash
 
 logger = logging.getLogger(__name__)
@@ -88,6 +89,7 @@ class FileMeta(BaseModel):
     media_type: str = Field(description="MIME type (e.g. 'text/plain', 'application/pdf').")
     size: int = Field(description="File size in bytes.")
     status: FileStatus = Field(default="received")
+    scan_status: ScanStatus = Field(default="unscanned")
     created_at: str = Field(default_factory=now_iso)
     extracted_text_ref: str | None = Field(
         default=None,
@@ -381,14 +383,14 @@ CREATE TABLE IF NOT EXISTS files (
     media_type         TEXT NOT NULL,
     size               INTEGER NOT NULL,
     status             TEXT NOT NULL DEFAULT 'received',
+    scan_status        TEXT NOT NULL DEFAULT 'unscanned',
     created_at         TEXT NOT NULL,
     extracted_text_ref TEXT
 )
 """
 
 _FILES_MIGRATIONS: list[tuple[str, str]] = [
-    # Future additive columns go here.
-    # (column_name, "TYPE DEFAULT value")
+    ("scan_status", "TEXT NOT NULL DEFAULT 'unscanned'"),
 ]
 
 
