@@ -81,7 +81,10 @@ def sqlite_backend(root: Path, corpus: Corpus) -> Iterator[MemoryProvider]:
 
     The model files go in Hachi's cache folder, so they download once.
     """
-    model = MiniLMEmbedder(get_hachi_paths().cache_dir / "models" / MINILM_NAME)
+    model = MiniLMEmbedder(
+        get_hachi_paths().cache_dir / "models" / MINILM_NAME,
+        allow_download=True,
+    )
     provider = SqliteMemoryProvider(embedder=model, recall_distance_max=0.85)
     yield _on_memory_files(provider, root, corpus, "sqlite")
 

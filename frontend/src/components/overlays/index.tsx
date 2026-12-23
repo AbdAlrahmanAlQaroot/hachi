@@ -1,5 +1,5 @@
 // ============================================================
-// GlobalOverlays: renders all five app-level overlays.
+// GlobalOverlays: renders the app-level overlays.
 // Each self-gates on its own store flag so there's no
 // conditional logic here; just compose and render.
 // Consumed by routes/__root.tsx.
@@ -9,7 +9,6 @@ import React from 'react';
 import { CommandPalette } from './CommandPalette';
 import { SetupWizard } from './SetupWizard';
 import { KennelConsent } from './KennelConsent';
-import { ReconnectingBanner } from './ReconnectingBanner';
 import { ToastHost } from './ToastHost';
 
 // Re-export individual overlays for consumers who import them directly.
@@ -31,7 +30,6 @@ export function GlobalOverlays() {
       <CommandPalette />
       <SetupWizard />
       <KennelConsent />
-      <ReconnectingBanner />
       <ToastHost />
     </>
   );

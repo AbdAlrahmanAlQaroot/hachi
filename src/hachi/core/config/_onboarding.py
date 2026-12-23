@@ -567,6 +567,19 @@ def probe_provider_connection(
     )
 
 
+def _headers_answer(answers: dict[str, Any], current: dict[str, str]) -> dict[str, str]:
+    """Return the provider headers a plan asks for.
+
+    A plan without ``headers`` keeps *current*, and an empty mapping clears them.
+    """
+    if "headers" not in answers:
+        return current
+    raw = answers["headers"]
+    if not isinstance(raw, dict):
+        raise ValueError("provider.headers must be a mapping of header names to values")
+    return {str(name): str(value) for name, value in raw.items()}
+
+
 def resolve_provider_model(
     kind: str,
     model: str | None,
@@ -871,6 +884,7 @@ class OnboardingService:
                     previous_kind=current_provider_kind,
                     previous_model=current_provider_model,
                 )
+            config.provider.headers = _headers_answer(provider, config.provider.headers)
 
             # API key handling. The web wizard sends the raw key as `api_key`;
             # older clients sent it as `api_key_ref`. A raw secret must never land

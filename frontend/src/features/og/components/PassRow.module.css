@@ -3,9 +3,9 @@
 }
 
 .first {
-  border: 0.5px solid var(--hachi-brand);
+  border: 0.5px solid var(--hachi-trust);
   border-radius: 10px;
-  background: var(--hachi-brand-tint);
+  background: var(--hachi-trust-tint);
 }
 
 .rest {

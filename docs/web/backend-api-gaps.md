@@ -1,9 +1,14 @@
-# Web UI and gateway: missing backend API contracts
+# Web UI and gateway API gaps (historical)
+
+> Historical record, archived 2026-12-22.
+> This page was written on 2026-06-17 and records the requirements used to close those gaps.
+> The current API contract is `openapi/hachi-openapi.json` and the route modules in `src/hachi/gateway/routes/`.
+> Do not rely on this page for current endpoints, payloads, or frontend state.
 
 Status as of 2026-06-17.
 The `frontend/` web app is wired to the gateway for the domains that already have endpoints (approvals, jobs, schedules, sessions/chat SSE, config, models, setup, capabilities, MCP inventory, subagent reports, runtime events, permission audit).
-This document specifies the endpoints the web UI still needs but the gateway does not yet expose.
-Until they exist, the listed screens stay on seeded fixtures behind a visible "preview" flag (`DATA_GAPS` in `frontend/src/lib/data/client.ts`).
+This document specifies the endpoints the web UI still needed when this page was written.
+Until they existed, the listed screens stayed on seeded fixtures behind a visible "preview" flag (`DATA_GAPS` in `frontend/src/lib/data/client.ts`).
 
 ## Conventions (match the existing gateway)
 

@@ -1,66 +1,39 @@
-import { CSSProperties } from 'react';
+import styles from './LoyalLoop.module.css';
 
 export interface LoyalLoopProps {
   size?: number;
-  /** Accessible label for the spinner. Defaults to "Hachi is working". */
-  label?: string;
+  /** Pass null when adjacent text already describes the activity. */
+  label?: string | null;
+  tone?: 'brand' | 'working' | 'inherit';
+  reduceMotion?: boolean;
 }
 
-/**
- * The Hachi figure-8 / infinity loyalty spinner.
- * Path traces the "8 = ∞ = always on" motif in Torii red.
- * Animates stroke-dashoffset via the `hachi-loop-dash` keyframe from motion.css.
- * Respects prefers-reduced-motion.
- */
-export function LoyalLoop({ size = 48, label = 'Hachi is working' }: LoyalLoopProps) {
-  // The path follows the hachi-loop.svg geometry (viewBox 0 0 100 56, translated +11,0)
-  // Stroke length ~240 (matching the keyframe `to { stroke-dashoffset: -240 }`)
-  const strokeWidth = 9;
-  const pathD =
-    'M 39 28 C 39 16 23 16 23 28 C 23 40 39 40 49 28 C 59 16 75 16 75 28 C 75 40 59 40 49 28 Z';
+const LOOP =
+  'M50 28 C39 15 34 10 24 10 A18 18 0 0 0 24 46 C34 46 39 41 50 28 C61 15 66 10 76 10 A18 18 0 0 1 76 46 C66 46 61 41 50 28Z';
 
-  const svgStyle: CSSProperties = {
-    display: 'block',
-    overflow: 'visible',
-  };
-
-  // The animation uses CSS keyframe `hachi-loop-dash` defined in motion.css
-  // dasharray ~240, dashoffset animates from 0 to -240
-  const pathStyle: CSSProperties = {
-    strokeDasharray: 240,
-    strokeDashoffset: 0,
-    // Reduced-motion: animation paused via media query utility class on parent, or inline:
-    animation: 'hachi-loop-dash 1.6s linear infinite',
-  };
-
-  // Scale the 100x56 viewBox to requested size
-  // Maintain aspect ratio: 100/56 ≈ 1.786
-  const width = size * (100 / 56);
-  const height = size;
-
+/** The moving stroke follows a complete figure eight that stays visible at rest. */
+export function LoyalLoop({
+  size = 48,
+  label = 'Hachi is working',
+  tone = 'brand',
+  reduceMotion = false,
+}: LoyalLoopProps) {
   return (
     <svg
       viewBox="0 0 100 56"
-      width={width}
-      height={height}
-      role="img"
-      aria-label={label}
-      style={svgStyle}
+      width={size * (100 / 56)}
+      height={size}
+      role={label ? 'img' : undefined}
+      aria-label={label ?? undefined}
+      aria-hidden={label ? undefined : true}
+      className={styles.loop}
+      fill="none"
+      stroke={tone === 'inherit' ? 'currentColor' : `var(--hachi-${tone})`}
+      strokeWidth={9}
+      strokeLinecap="round"
     >
-      <style>{`
-        @media (prefers-reduced-motion: reduce) {
-          .hachi-loop-path { animation: none !important; }
-        }
-      `}</style>
-      <path
-        className="hachi-loop-path"
-        d={pathD}
-        fill="none"
-        stroke="var(--hachi-brand)"
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        style={pathStyle}
-      />
+      <path d={LOOP} opacity={0.32} />
+      <path d={LOOP} pathLength={240} className={reduceMotion ? undefined : styles.trace} />
     </svg>
   );
 }

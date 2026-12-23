@@ -15,7 +15,7 @@ import { useStartNode } from './useStartNode';
 import styles from './OgExplorer.module.css';
 
 const OG_WHY =
-  'LLM context is expensive. Loading 30-token index passes for 50 skill nodes costs ~1 500 tokens; loading full files would cost ~50 000+. The agent reads deeper (dense → full) only when it confirms a node is relevant.';
+  'For 50 skills with 30 tokens per index, Hachi reads 1,500 tokens up front. Reading 50 full files of 1,000 tokens each would cost 50,000 tokens.';
 
 export function OgExplorer() {
   const ogNodes = useStore((s) => s.ogNodes);
@@ -55,14 +55,14 @@ export function OgExplorer() {
           {/* .og explainer banner */}
           <OgExplainer
             headline=".og three-pass reading"
-            body="loads only the index (~30 tokens) on first pass, so Hachi avoids paying for full skill files on every turn."
+            body="starts with a short index. Hachi reads a summary and then the full instructions only if the task needs them."
             whyTooltip={OG_WHY}
           />
 
           {/* description */}
           <div className={styles.lead}>
-            The .og library is an object graph, read in three passes (index, then dense, then full),
-            so Hachi loads only what a task needs instead of whole files.
+            The .og library is an object graph, read in three passes. Select a node to see its
+            connections and the token count for each pass.
           </div>
 
           {/* stat cards */}

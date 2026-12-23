@@ -39,8 +39,10 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
+  justify-content: center;
+  min-width: var(--space-5);
+  min-height: var(--space-5);
   padding: 2px var(--space-1);
-  font: var(--type-body-size) / 1 var(--font-body);
   color: var(--hachi-muted);
   cursor: pointer;
   background: transparent;
