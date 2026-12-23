@@ -195,7 +195,7 @@ All values default to `null` (no cap).
 | `max_size_bytes` | int | `52428800` | Upload ceiling in bytes (50 MB) |
 | `allowed_types` | list[str] | `[]` | MIME type allowlist; empty = all allowed |
 | `storage_backend` | str | `"local"` | Storage backend (`"local"` is the only active impl) |
-| `scan_hook` | str | `"noop"` | Virus-scan hook (`"clamav"` / `"cloudmersive"` are future seams) |
+| `scan_hook` | str | `"noop"` | Malware scan policy: `"noop"` (marks uploads `unscanned`), `"clamav"` (local `clamscan`), or `"reject"` (quarantines all uploads). Unknown or unavailable hooks fail closed with HTTP 503 |
 
 ### [routing]
 

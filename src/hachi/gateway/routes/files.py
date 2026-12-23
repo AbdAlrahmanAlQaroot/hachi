@@ -28,6 +28,16 @@ def _files_allowed_types() -> set[str]:
         return set()
 
 
+def _files_scan_hook() -> str:
+    from hachi.core.config import load_effective_config
+    from hachi.core.errors import HachiError
+
+    try:
+        return str(load_effective_config().files.scan_hook)
+    except (HachiError, OSError, ValueError):
+        return "noop"
+
+
 def _get_file_pipeline() -> Any:
     """Build a FilePipeline from paths (one per request; lightweight)."""
     from hachi.core.config import get_hachi_paths
@@ -35,7 +45,7 @@ def _get_file_pipeline() -> Any:
         FileMetaStore,
         FilePipeline,
         LocalStorageProvider,
-        NoOpScanner,
+        resolve_scanner,
     )
 
     paths = get_hachi_paths()
@@ -44,7 +54,7 @@ def _get_file_pipeline() -> Any:
     return FilePipeline(
         meta_store=meta_store,
         storage=storage,
-        scanner=NoOpScanner(),
+        scanner=resolve_scanner(_files_scan_hook()),
         allowed_types=_files_allowed_types(),
         max_size_bytes=_files_max_bytes(),
     )
@@ -123,7 +133,11 @@ def _add_upload_routes(files_router: APIRouter) -> None:
                 detail=f"File exceeds maximum allowed size ({max_bytes} bytes)",
             )
 
-        from hachi.core.storage import FileTooLargeError
+        from hachi.core.storage import (
+            FileTooLargeError,
+            ScannerConfigurationError,
+            ScannerExecutionError,
+        )
 
         try:
             await file.seek(0)
@@ -135,15 +149,17 @@ def _add_upload_routes(files_router: APIRouter) -> None:
             )
         except FileTooLargeError as exc:
             raise HTTPException(status_code=413, detail=str(exc)) from exc
+        except (ScannerConfigurationError, ScannerExecutionError) as exc:
+            raise HTTPException(status_code=exc.http_status, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         finally:
             await file.close()
 
-        # Trigger extraction synchronously as a best-effort inline step when
-        # the durable-handler path is not configured (e.g. during tests).
-        # In production (durable_handlers=true) the EventBus subscription does this.
-        _trigger_extraction_inline(meta.file_id, meta.name, meta.media_type)
+        # Skip extraction when the scanner quarantined the upload so the stored
+        # metadata stays quarantined instead of failing or re-extracting an old blob.
+        if meta.status != "quarantined":
+            _trigger_extraction_inline(meta.file_id, meta.name, meta.media_type)
 
         return meta.model_dump()
 
@@ -178,7 +194,9 @@ def _add_read_routes(files_router: APIRouter) -> None:
         meta = store.get(file_id)
         if meta is None:
             raise HTTPException(status_code=404, detail=f"File {file_id!r} not found")
-        if meta.status not in {"stored", "extracted", "indexed"}:
+        if meta.status not in {"stored", "extracted", "indexed"} or (
+            meta.scan_status == "quarantined"
+        ):
             raise HTTPException(status_code=404, detail="File is not available")
 
         from hachi.core.config import get_hachi_paths
