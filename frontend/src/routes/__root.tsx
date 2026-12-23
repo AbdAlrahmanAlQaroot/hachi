@@ -37,7 +37,7 @@ function RootLayout() {
     }
   }, [theme]);
 
-  // Hydrate eager domains (config, sessions, spend) from the gateway on mount.
+  // Hydrate eager domains (config, sessions, spend, status) from the gateway on mount.
   // Each loader degrades to seeded fixtures on failure, so this never blanks the UI.
   useEffect(() => {
     if (dataMode === 'live') void bootstrapLiveData();

@@ -7,6 +7,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { type ConversationHistory, initialHistory } from '../../features/conversation/store';
+import { type ShellStatus, initialShellStatus } from '../../components/shell/store';
 import { USE_MOCKS, registerReconnectCallback } from '../data/client';
 import {
   allowLeashLive,
@@ -110,7 +111,7 @@ interface RunQueueItem {
 // ============================================================
 // State shape
 // ============================================================
-interface State extends ConversationHistory {
+interface State extends ConversationHistory, ShellStatus {
   // persisted
   operator: boolean;
   theme: 'light' | 'dark' | 'auto';
@@ -477,6 +478,7 @@ const domainDefaults = (): Omit<State, 'operator' | 'theme'> => ({
   inContext: null,
   messages: [],
   ...initialHistory,
+  ...initialShellStatus,
   composer: '',
   pendingAttachments: [],
   homeInput: '',
