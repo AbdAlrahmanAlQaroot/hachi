@@ -220,7 +220,7 @@ def _build_windows_task_xml(argv: list[str], task_name: str, log_path: Path) -> 
     import xml.sax.saxutils as saxutils
 
     # cmd.exe /s /c strips the outer pair of quotes verbatim, preserving both
-    # quoted executable and quoted log paths when either contains spaces (BB-347).
+    # quoted executable and quoted log paths when either contains spaces (BB-350).
     inner_cmd = f'{subprocess.list2cmdline(argv)} >> "{log_path}" 2>&1'
     arguments_escaped = saxutils.escape(f'/s /c "{inner_cmd}"')
     name_escaped = saxutils.escape(task_name)

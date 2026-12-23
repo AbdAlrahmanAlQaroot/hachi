@@ -3612,7 +3612,15 @@ for (const logo of logos) {
   When a plan changes the provider kind, have it reset `base_url`, `headers`, `api_key_env`, and `api_key_ref` instead of relying on defaults.
 - Locked by: `tests/unit/cli/test_first_run_provider_menu.py` and `tests/unit/core/test_onboarding_provider_headers.py`.
 
-### BB-345: ToolRegistry executed tool calls without validating arguments against input_schema
+### BB-345: Approval endpoints lacked per-session ownership enforcement
+
+- Symptom: `GET /approvals` returned every pending request and `POST /approvals/{request_id}` resolved any pending request regardless of which session created it.
+- Root cause: `PermissionRequest` and `RegistryApprover` did not carry the originating `session_id`, and `build_approvals_router` did not receive `_require_auth` or `_check_session_ownership`.
+- Fix: Added optional `session_id` on `PermissionRequest`, `RegistryApprover`, `PendingApprovalRegistry`, and `boot_agent`, forwarded `session_id` directly from `_RuntimeBase._boot_session_agent`, and enforced offloaded C1 ownership checks (with hydrated cache refresh) in `src/hachi/gateway/routes/approvals.py`.
+- Avoid: Pass `control_plane`, `_require_auth`, and `_check_session_ownership` to every router that exposes session-scoped state or actions, and offload owner lookups to a worker thread.
+- Locked by: `tests/test_approval_session_ownership.py`.
+
+### BB-348: ToolRegistry executed tool calls without validating arguments against input_schema
 
 - Symptom: missing required arguments, wrong primitive types (including `bool` passed for `integer`), or out-of-range numbers reached tool handlers and failed with raw `TypeError` or silent misbehavior.
 - Root cause: `ToolRegistry.execute` in `src/hachi/core/agent/_loop.py` checked only `tool_call.parse_error` and never validated `tool_call.input` against the registered JSON Schema.
@@ -3620,7 +3628,7 @@ for (const logo of logos) {
 - Avoid: never dispatch LLM tool arguments without checking required keys, primitive types, and numeric bounds declared in `input_schema`.
 - Locked by: `tests/test_dx_crossplatform_validation.py::TestToolInputSchemaValidation`.
 
-### BB-346: Keyless custom endpoints were blocked after quickstart and raw-mode failures bypassed menu fallback
+### BB-349: Keyless custom endpoints were blocked after quickstart and raw-mode failures bypassed menu fallback
 
 - Symptom: configuring a keyless local OpenAI-compatible server via `hachi quickstart --provider custom --base-url ...` passed setup but failed startup in `_pre_flight_check`, `_gateway_readiness_probe`, and `hachi doctor`; `_arrow_select` also entered ANSI redraw loops when `_menu_mode` yielded `False`.
 - Root cause: `OnboardingService.validate_provider`, `_pre_flight_check`, `_gateway_readiness_probe`, and `doctor` did not pass `base_url` to `provider_requires_api_key`, and `_arrow_select` in `src/hachi/cli/wizard/_menu.py` ignored the boolean yielded by `_menu_mode`.
@@ -3628,7 +3636,7 @@ for (const logo of logos) {
 - Avoid: always check `provider_requires_api_key(kind, base_url=..., api_key_env=...)` instead of hardcoding `{"ollama"}`, and check the result of `_menu_mode` before emitting raw ANSI control sequences.
 - Locked by: `tests/test_dx_crossplatform_validation.py::TestKeylessCustomEndpointOnboarding`.
 
-### BB-347: Daemon installers produced broken Windows task scheduler XML and unescaped plist/systemd units
+### BB-350: Daemon installers produced broken Windows task scheduler XML and unescaped plist/systemd units
 
 - Symptom: Windows Task Scheduler installation failed because `_build_windows_task_xml` declared `UTF-16` while `_install_windows` wrote `UTF-8` and passed `>> ... 2>&1` directly as program arguments instead of wrapping `cmd.exe /s /c "..."`; macOS plists did not escape XML characters and Linux systemd units did not quote paths with spaces.
 - Root cause: `src/hachi/daemon.py` mismatched XML encoding, omitted `cmd.exe /s /c` outer-quote wrapping, interpolated raw paths into launchd XML, and joined systemd `ExecStart` with spaces.
@@ -3636,7 +3644,7 @@ for (const logo of logos) {
 - Avoid: match declared XML encodings to file write encodings, escape all XML strings, wrap multi-quoted `cmd.exe` commands with `/s /c "..."`, and quote shell/systemd command vectors safely.
 - Locked by: `tests/test_dx_crossplatform_validation.py::TestCrossPlatformDaemonGeneration`.
 
-### BB-348: Gateway status hardcoded version 1.0.0 and JSON logging skipped existing root handlers
+### BB-351: Gateway status hardcoded version 1.0.0 and JSON logging skipped existing root handlers
 
 - Symptom: `GET /status` always reported `"version": "1.0.0"` instead of the installed package version, and `setup_logging(log_format="json")` left plain-text formatters on existing handlers attached before boot (such as Cockpit/daemon rotating log handlers).
 - Root cause: `_service_descriptor` in `src/hachi/gateway/routes/system.py` hardcoded `"1.0.0"`, and `setup_logging` in `src/hachi/core/obs/logging_setup.py` skipped formatter updates when `root.handlers` was non-empty.

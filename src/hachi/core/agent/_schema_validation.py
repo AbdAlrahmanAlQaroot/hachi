@@ -1,4 +1,4 @@
-"""Pre-execution JSON Schema validation for registered tool calls (BB-345)."""
+"""Pre-execution JSON Schema validation for registered tool calls (BB-348)."""
 
 from __future__ import annotations
 
