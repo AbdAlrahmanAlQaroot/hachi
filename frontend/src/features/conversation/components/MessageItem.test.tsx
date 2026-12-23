@@ -73,7 +73,7 @@ describe('MessageItem copy', () => {
     }
   });
 
-  it('copies a reply when the browser has no Clipboard API (BB-348)', async () => {
+  it('copies a reply when the browser has no Clipboard API (BB-352)', async () => {
     const execCommand = vi.fn<(command: string) => boolean>().mockReturnValue(true);
     installExecCommand(execCommand);
     renderMessage(hachiReply);

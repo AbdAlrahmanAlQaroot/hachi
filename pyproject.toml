@@ -483,6 +483,8 @@ python-docx = ["docx"]
 python-pptx = ["pptx"]
 python-multipart = ["multipart"]
 tavily-python = ["tavily"]
+opentelemetry-api = ["opentelemetry"]
+opentelemetry-sdk = ["opentelemetry"]
 opentelemetry-exporter-otlp-proto-http = ["opentelemetry"]
 
 [tool.vulture]
