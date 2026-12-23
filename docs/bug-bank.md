@@ -3612,7 +3612,15 @@ for (const logo of logos) {
   When a plan changes the provider kind, have it reset `base_url`, `headers`, `api_key_env`, and `api_key_ref` instead of relying on defaults.
 - Locked by: `tests/unit/cli/test_first_run_provider_menu.py` and `tests/unit/core/test_onboarding_provider_headers.py`.
 
-### BB-345: File uploads ignored files.scan_hook and omitted explicit unscanned status
+### BB-345: Approval endpoints lacked per-session ownership enforcement
+
+- Symptom: `GET /approvals` returned every pending request and `POST /approvals/{request_id}` resolved any pending request regardless of which session created it.
+- Root cause: `PermissionRequest` and `RegistryApprover` did not carry the originating `session_id`, and `build_approvals_router` did not receive `_require_auth` or `_check_session_ownership`.
+- Fix: Added optional `session_id` on `PermissionRequest`, `RegistryApprover`, `PendingApprovalRegistry`, and `boot_agent`, forwarded `session_id` directly from `_RuntimeBase._boot_session_agent`, and enforced offloaded C1 ownership checks (with hydrated cache refresh) in `src/hachi/gateway/routes/approvals.py`.
+- Avoid: Pass `control_plane`, `_require_auth`, and `_check_session_ownership` to every router that exposes session-scoped state or actions, and offload owner lookups to a worker thread.
+- Locked by: `tests/test_approval_session_ownership.py`.
+
+### BB-346: File uploads ignored files.scan_hook and omitted explicit unscanned status
 
 - Symptom: `_get_file_pipeline` in `src/hachi/gateway/routes/files.py` always constructed `NoOpScanner()` regardless of `FileSettings.scan_hook`, and `FileMeta` did not distinguish verified clean scans from unscanned `NoOpScanner` uploads.
 - Root cause: `FileSettings.scan_hook` had no runtime resolver and `FileMeta` lacked a persisted `scan_status` field.
