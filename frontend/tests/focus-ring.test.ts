@@ -28,9 +28,6 @@ function walkFiles(dir: string, suffix: string): string[] {
 const OUTLINE_NONE_RE = /(?:^|;)\s*outline\s*:\s*(?:none|0)(?:\s|;|$)/i;
 const INLINE_OUTLINE_NONE_RE = /outline\s*:\s*(?:['"]none['"]|0\b)/;
 
-// `routes/memory.tsx` still uses inline styles and is deferred to #274.
-const DEFERRED_TSX = new Set(['routes/memory.tsx']);
-
 function findModuleViolations(
   rawCss: string,
   relPath: string,
@@ -133,12 +130,11 @@ describe('Focus rings: text fields and controls must keep a visible focus indica
     expect(violations).toEqual([]);
   });
 
-  it('no non-deferred TSX file sets inline outline: none', () => {
+  it('no TSX file sets inline outline: none', () => {
     const tsxFiles = walkFiles(SRC, '.tsx');
     const violations: string[] = [];
     for (const file of tsxFiles) {
       const rel = relative(SRC, file).replaceAll('\\', '/');
-      if (DEFERRED_TSX.has(rel)) continue;
       const lines = readFileSync(file, 'utf-8').split('\n');
       for (let i = 0; i < lines.length; i += 1) {
         if (INLINE_OUTLINE_NONE_RE.test(lines[i])) {

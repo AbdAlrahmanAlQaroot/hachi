@@ -1,0 +1,11 @@
+.loop {
+  display: block;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trace {
+    stroke-dasharray: 90 150;
+    animation: var(--hachi-loop-motion);
+  }
+}

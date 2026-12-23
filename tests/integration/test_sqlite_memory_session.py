@@ -63,7 +63,11 @@ def test_booted_sqlite_session_recalls_a_reworded_fact(
     model = FixedEmbedder(
         {FACT: _unit(1, 0, 0), REWORDED: _unit(0.95, 0.05, 0)}, default=_unit(0, 0, 1)
     )
-    monkeypatch.setattr(hachi.core.memory._backends, "MiniLMEmbedder", lambda _model_dir: model)
+    monkeypatch.setattr(
+        hachi.core.memory._backends,
+        "MiniLMEmbedder",
+        lambda _model_dir, **_kwargs: model,
+    )
     MemoryWriter(memory_dir=paths.memory_dir).write_fact(FACT)
     session = hachi.gateway.orchestrator.boot_agent()
     try:

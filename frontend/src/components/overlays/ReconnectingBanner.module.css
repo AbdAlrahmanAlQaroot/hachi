@@ -1,0 +1,27 @@
+.pill {
+  flex-shrink: 0;
+  align-self: center;
+  margin: var(--space-2) var(--space-4) 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-2) + 2px);
+  padding: calc(var(--space-2) + 1px) var(--space-4);
+  border: var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--hachi-working-tint);
+  box-shadow: 0 6px 20px rgba(28, 26, 32, 0.1);
+  white-space: nowrap;
+}
+
+.text {
+  font-size: var(--type-small-size);
+  font-weight: var(--weight-medium);
+  color: var(--hachi-working-fg);
+}
+
+@media (max-width: 767px) {
+  .pill {
+    max-width: calc(100% - 2 * var(--space-4));
+    white-space: normal;
+  }
+}

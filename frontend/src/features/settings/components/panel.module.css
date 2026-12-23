@@ -75,5 +75,5 @@
 
 .bannerError {
   background: var(--hachi-danger-tint);
-  color: var(--hachi-danger);
+  color: var(--hachi-danger-fg);
 }

@@ -7,6 +7,7 @@
 .header {
   display: flex;
   align-items: center;
+  gap: var(--space-4);
   border-bottom: 0.5px solid var(--hachi-line);
   position: relative;
   padding: 0 32px;
@@ -16,13 +17,16 @@
 
 .titleWrap {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .sessionTitleButton {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  max-width: 320px;
+  max-width: min(20rem, 100%);
+  min-height: calc(var(--space-7) - var(--space-1));
   padding: 4px 8px;
   cursor: pointer;
   font: inherit;
@@ -53,12 +57,10 @@
 }
 
 .statusText {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 13px;
+  margin-left: auto;
+  flex-shrink: 0;
+  font: var(--text-small);
   color: var(--hachi-muted);
-  pointer-events: none;
 }
 
 .pastBanner {
@@ -79,7 +81,7 @@
   border-radius: 8px;
   border: 0.5px solid var(--hachi-line);
   font: 500 12px var(--font-body);
-  color: var(--hachi-brand);
+  color: var(--hachi-trust);
   cursor: pointer;
 }
 
@@ -106,11 +108,12 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 18px;
-  padding: 48px 0;
+  gap: var(--space-4);
+  padding: var(--space-6) 0;
 }
 
 .welcomeTitle {
+  text-wrap: balance;
   font-family: var(--font-display);
   font-weight: 500;
   font-size: 22px;
@@ -120,6 +123,7 @@
 .welcomeSubtitle {
   font-size: 15px;
   color: var(--hachi-muted);
+  text-wrap: balance;
 }
 
 .starterRow {
@@ -167,11 +171,13 @@
     padding: 0 16px;
   }
 
-  /* The absolute-positioned status text overlaps the session title at 375px.
-     De-absolute it so the header wraps naturally. */
-  .header > .statusText {
-    position: static;
-    transform: none;
-    margin-left: auto;
+  /* Leave space for the session title and status at the top of a short phone. */
+  .welcome {
+    padding-block: var(--space-3);
+  }
+
+  .pastBanner {
+    flex-wrap: wrap;
+    padding-inline: var(--space-4);
   }
 }

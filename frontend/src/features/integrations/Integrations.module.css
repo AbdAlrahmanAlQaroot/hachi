@@ -1,0 +1,140 @@
+.accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: var(--space-3);
+}
+
+.accountHeader,
+.accountActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.accountInfo {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+
+.accountActions {
+  margin-top: auto;
+}
+
+.accountActions > button {
+  min-height: calc(var(--space-7) - var(--space-1));
+}
+
+.accountActions > button:first-child {
+  background: var(--hachi-canvas);
+}
+
+.servers {
+  container-type: inline-size;
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--hachi-surface);
+  overflow: hidden;
+}
+
+/* Reserve matching columns for the header and the row controls (BB-17). */
+.serverHeader,
+.serverRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem 3rem 4rem 4rem 3rem auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  font: var(--text-small);
+}
+
+.serverHeader {
+  border-bottom: var(--border);
+  padding-block: var(--space-3);
+  color: var(--hachi-muted);
+}
+
+.serverName {
+  overflow-wrap: anywhere;
+  font: var(--text-mono);
+}
+
+.serverError {
+  color: var(--hachi-danger-fg);
+  font: var(--text-small);
+}
+
+.metadata {
+  display: contents;
+  font: var(--text-mono);
+  color: var(--hachi-muted);
+  overflow-wrap: anywhere;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.field {
+  display: none;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.remove {
+  min-width: calc(var(--space-7) - var(--space-1));
+}
+
+button.remove {
+  min-height: calc(var(--space-7) - var(--space-1));
+}
+
+/* The sidebar can leave a tablet less room than a landscape phone. */
+@container (max-width: 41rem) {
+  .serverHeader {
+    display: none;
+  }
+
+  .serverRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-3);
+    padding-top: var(--space-4);
+  }
+
+  .serverStatus,
+  .remove {
+    justify-self: end;
+  }
+
+  .metadata {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    color: var(--hachi-ink);
+  }
+
+  .number {
+    text-align: left;
+  }
+
+  .field {
+    display: block;
+    font: var(--text-small);
+  }
+
+  .metadata .field {
+    color: var(--hachi-muted);
+  }
+
+  .toggle {
+    justify-content: flex-start;
+  }
+}

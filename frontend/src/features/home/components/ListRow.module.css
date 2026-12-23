@@ -15,12 +15,13 @@
 }
 
 .success {
-  color: var(--hachi-success);
+  color: var(--hachi-success-fg);
 }
 
 .text {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .title {
@@ -29,13 +30,13 @@
 }
 
 .detail {
-  font-size: 12px;
+  font: var(--text-small);
   color: var(--hachi-muted);
   margin-top: 2px;
 }
 
 .cost {
-  font-size: 12px;
+  font: var(--text-small);
   color: var(--hachi-muted);
   font-variant-numeric: tabular-nums;
 }
