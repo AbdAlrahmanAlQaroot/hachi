@@ -1,10 +1,11 @@
 .manageButton {
   width: 100%;
-  padding: 13px;
-  padding-left: 16px;
+  min-height: calc(var(--space-7) - var(--space-1));
+  padding: var(--space-3) var(--space-4);
   border: none;
   color: var(--hachi-trust);
-  font: 500 13px var(--font-body);
+  font: var(--text-small);
+  font-weight: var(--weight-medium);
   cursor: pointer;
   text-align: left;
   transition: background var(--dur-fast) var(--ease);

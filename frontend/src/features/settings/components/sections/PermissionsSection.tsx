@@ -161,7 +161,7 @@ export default function PermissionsSection() {
 
   return (
     <div className={styles.section}>
-      <PanelHeader title="Permissions" subtitle="How much Hachi can do before it asks you." />
+      <PanelHeader title="Permissions" subtitle="Choose when Hachi needs your approval." />
 
       {/* The leash */}
       <div className={panelStyles.card}>
@@ -169,9 +169,13 @@ export default function PermissionsSection() {
           <span className={styles.leashIcon}>
             <Icon name="leash" size={18} />
           </span>
-          <h3 className={panelStyles.sectionHeading}>Permissions &amp; safety: the leash</h3>
+          <h3 className={panelStyles.sectionHeading}>The leash</h3>
         </div>
-        <div className={styles.leashSubtitle}>How much Hachi can do before it asks you.</div>
+        <div className={styles.leashSubtitle}>
+          {highlighted
+            ? 'Press Enter to apply the highlighted level.'
+            : 'Select a safety level for your tasks.'}
+        </div>
 
         {!configLoaded ? (
           <div className={styles.loadingState}>
@@ -249,7 +253,7 @@ export default function PermissionsSection() {
                     .join(' ')}
                   style={{
                     background: committed
-                      ? 'var(--hachi-brand-tint)'
+                      ? 'var(--hachi-trust-tint)'
                       : isFocused
                         ? 'var(--hachi-cream)'
                         : 'var(--hachi-canvas)',
@@ -265,7 +269,7 @@ export default function PermissionsSection() {
                       .join(' ')}
                     style={{
                       borderRadius: '50%',
-                      border: `2px solid ${committed ? 'var(--hachi-brand)' : 'var(--hachi-line)'}`,
+                      border: `2px solid ${committed ? 'var(--hachi-trust)' : 'var(--hachi-line)'}`,
                     }}
                   />
                   <div className={styles.leashOptionText}>

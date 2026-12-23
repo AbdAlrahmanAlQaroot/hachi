@@ -534,7 +534,7 @@ class FilePipeline:
             media_type: MIME type string (e.g. ``'text/plain'``).
             data:       Binary stream.  Need not be seekable; consumed once.
             owner_token_hash: Optional sha256 digest of the uploading caller's
-                        bearer token for per-caller access isolation (BB-336).
+                        bearer token for per-caller access isolation (BB-345).
 
         Returns:
             The persisted :class:`FileMeta` at ``stored`` status.

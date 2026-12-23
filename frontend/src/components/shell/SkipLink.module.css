@@ -1,0 +1,18 @@
+/* Off-screen until a keyboard user tabs to it. */
+.link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 300;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border);
+  border-radius: var(--radius-md);
+  background: var(--hachi-surface);
+  color: var(--hachi-ink);
+  font: var(--text-small);
+  transform: translateY(-200%);
+}
+
+.link:focus {
+  transform: none;
+}

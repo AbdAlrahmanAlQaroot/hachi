@@ -76,6 +76,7 @@ export const ConversationComposer = memo(function ConversationComposer({
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.nativeEvent.isComposing) return;
     if (slash.handleMenuKey(e)) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -147,6 +148,7 @@ export const ConversationComposer = memo(function ConversationComposer({
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading || streaming}
               title="Attach a file"
+              aria-label="Attach a file"
             >
               <Icon name={uploading ? 'refresh' : 'paperclip'} size={18} />
             </button>
@@ -157,10 +159,10 @@ export const ConversationComposer = memo(function ConversationComposer({
               onChange={handleInput}
               onKeyDown={handleKeyDown}
               rows={1}
-              placeholder="Message Hachi…  /  for commands"
+              placeholder="Message Hachi"
               aria-label="Message Hachi"
               aria-autocomplete="list"
-              aria-controls="hachi-slash-listbox"
+              aria-controls={slash.menuVisible ? 'hachi-slash-listbox' : undefined}
               aria-activedescendant={
                 slash.menuVisible && slash.slashIdx >= 0
                   ? `slash-item-${slash.slashIdx}`
@@ -197,6 +199,7 @@ export const ConversationComposer = memo(function ConversationComposer({
                 aria-haspopup="menu"
                 aria-expanded={voice.voiceMenuOpen}
                 title="Talk to Hachi"
+                aria-label="Talk to Hachi"
                 style={{
                   background: voice.voiceMenuOpen ? 'var(--hachi-cream)' : undefined,
                   color: voice.voiceMenuOpen ? 'var(--hachi-ink)' : undefined,
@@ -240,9 +243,17 @@ export const ConversationComposer = memo(function ConversationComposer({
           />
         )}
 
-        <div className={styles.hint}>
-          Hachi runs on your machine · it asks before anything risky · you can stop anytime
-        </div>
+        {hasUploadError ? (
+          <div role="alert" className={`${styles.hint} ${styles.uploadError}`}>
+            Remove failed attachments before sending. You can attach them again to retry.
+          </div>
+        ) : (
+          <div className={styles.hint}>
+            {canSend && !voice.isPush && !slash.menuVisible
+              ? 'Enter to send · Shift+Enter for a new line'
+              : 'Type / for commands · You can stop Hachi anytime'}
+          </div>
+        )}
       </div>
     </div>
   );

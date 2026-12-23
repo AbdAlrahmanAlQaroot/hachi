@@ -1,3 +1,9 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Settings } from '../src/features/settings/Settings';
@@ -7,8 +13,6 @@ import { type CssModules, allRules, shadowed } from './state-rules';
 // `.hachi-setup-btn`, `.hachi-settings-navbtn`, and `.hachi-spend-cap-display-btn`,
 // whose `:hover` rules change `background` or `border-color`, while setting
 // those properties inline so hover never showed.
-
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => () => undefined }));
 
 vi.mock('../src/lib/data/domains/config', () => ({
   loadConfig: vi.fn(() => Promise.resolve()),
@@ -34,11 +38,16 @@ describe('Settings: inline styles must not shadow hover and focus rules (BB-234)
     vi.clearAllMocks();
   });
 
-  it('every hover and focus rule across Settings sections can apply', () => {
-    const { container } = render(<Settings />);
+  it('every hover and focus rule across Settings sections can apply', async () => {
+    const router = createRouter({
+      routeTree: createRootRoute({ component: Settings }),
+      history: createMemoryHistory({ initialEntries: ['/'] }),
+    });
+    const { container } = render(<RouterProvider router={router} />);
     const rules = allRules(MODULES);
     for (const label of ['General', 'Permissions', 'Spend', 'AI & models', 'Voice']) {
-      fireEvent.click(screen.getByRole('button', { name: label }));
+      fireEvent.click(await screen.findByRole('button', { name: label }));
+      await screen.findByRole('button', { name: label, current: 'page' });
       const { findings, checked } = shadowed(container, rules);
       expect(checked).toBeGreaterThanOrEqual(1);
       expect(findings).toEqual([]);

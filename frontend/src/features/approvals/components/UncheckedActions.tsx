@@ -34,7 +34,8 @@ export function UncheckedActions({ safety, onOpenSettings }: UncheckedActionsPro
       <h2 className={styles.heading}>Runs without a leash check</h2>
       <div className={styles.card}>
         <div className={styles.intro}>
-          Typical for the <strong>{safety}</strong> level. These run without asking.
+          Typical for the <strong className={styles.level}>{safety}</strong> level. These run
+          without asking.
         </div>
         {uncheckedActionsFor(safety).map((action) => (
           <div key={action} className={styles.item}>

@@ -1,4 +1,4 @@
-"""Regression tests for per-caller file ownership isolation (BB-336)."""
+"""Regression tests for per-caller file ownership isolation (BB-345)."""
 
 from __future__ import annotations
 

@@ -13,6 +13,8 @@ import { ConfirmButton } from '../components/ui/ConfirmButton';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { PendingCard } from '../components/ui/PendingCard';
+import { isMcpFormDirty } from '../features/integrations/mcpForm';
+import styles from '../features/integrations/Integrations.module.css';
 import type { Integration, McpServer, McpTool } from '../lib/data/types';
 import type { IntegrationExtended, McpServerExtended } from '../lib/data/domains/integrations';
 import {
@@ -657,7 +659,7 @@ function IntCard({
       }}
     >
       {/* header row */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+      <div className={styles.accountHeader}>
         <div
           style={{
             width: 40,
@@ -671,7 +673,7 @@ function IntCard({
         >
           <ConnectorLogo id={i.id} size={22} />
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className={styles.accountInfo}>
           <div
             style={{ fontWeight: 500, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}
           >
@@ -806,7 +808,7 @@ function IntCard({
       )}
 
       {/* action buttons */}
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div className={styles.accountActions}>
         <button
           className="hachi-int-primary-btn"
           onClick={isUnconfigured ? undefined : onConnect}
@@ -824,7 +826,6 @@ function IntCard({
               : hasCredentialFields && !connected
                 ? '0.5px solid var(--hachi-trust)'
                 : '0.5px solid var(--hachi-line)',
-            background: 'var(--hachi-canvas)',
             color: primaryFg,
             font: '500 13px var(--font-body)',
             cursor:
@@ -933,44 +934,19 @@ function McpServerRow({ server: s, isLast }: McpServerRowProps) {
 
   return (
     <div
-      className="hachi-mcp-server-row"
+      className={styles.serverRow}
       style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 13,
-        padding: '12px 16px',
-        borderBottom: isLast ? 'none' : '0.5px solid var(--hachi-line)',
-        opacity: enabled ? 1 : 0.55,
-        transition: 'opacity var(--dur-fast) var(--ease)',
+        borderBottom: isLast ? 'none' : 'var(--border)',
       }}
     >
       {/* name + error */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 13,
-            color: 'var(--hachi-ink)',
-          }}
-        >
-          {s.name}
-        </div>
-        {s.err && (
-          <div
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 11.5,
-              color: 'var(--hachi-danger)',
-              marginTop: 2,
-            }}
-          >
-            {s.err}
-          </div>
-        )}
+      <div className={styles.serverName}>
+        {s.name}
+        {s.err && <div className={styles.serverError}>{s.err}</div>}
       </div>
 
       {/* status */}
-      <span style={{ width: 96, flexShrink: 0 }}>
+      <span className={styles.serverStatus}>
         <StatusChip
           bg={m.bg}
           fg={m.fg}
@@ -982,67 +958,36 @@ function McpServerRow({ server: s, isLast }: McpServerRowProps) {
         />
       </span>
 
-      {/* tool count */}
-      <span
-        style={{
-          width: 52,
-          flexShrink: 0,
-          textAlign: 'right',
-          fontFamily: 'var(--font-mono)',
-          fontSize: 12.5,
-          color: 'var(--hachi-ink)',
-          fontVariantNumeric: 'tabular-nums',
-        }}
-      >
-        {toolCount}
-      </span>
+      <div className={styles.metadata}>
+        <span className={styles.number}>
+          <span className={styles.field}>Tools</span>
+          {toolCount}
+        </span>
+        <span>
+          <span className={styles.field}>Transport</span>
+          {s.transport}
+        </span>
+        <span className={styles.number}>
+          <span className={styles.field}>Uptime</span>
+          {s.uptime}
+        </span>
+      </div>
 
-      {/* transport */}
-      <span
-        style={{
-          width: 64,
-          flexShrink: 0,
-          fontFamily: 'var(--font-mono)',
-          fontSize: 12,
-          color: 'var(--hachi-muted)',
-        }}
-      >
-        {s.transport}
-      </span>
-
-      {/* uptime */}
-      <span
-        style={{
-          width: 64,
-          flexShrink: 0,
-          textAlign: 'right',
-          fontFamily: 'var(--font-mono)',
-          fontSize: 12,
-          color: 'var(--hachi-muted)',
-        }}
-      >
-        {s.uptime}
-      </span>
-
-      {/* enable/disable toggle (BB-17): fixed 40px column (= Switch width =
-          the "Enabled" header width) so cells line up under their headers.
-          Previously this had no width, so every cell after Uptime drifted. */}
-      <span
-        style={{ width: 40, flexShrink: 0, display: 'flex', alignItems: 'center' }}
-        title={enabled ? 'Disable server' : 'Enable server'}
-      >
+      {/* The switch shares a column with its header on wide screens (BB-17). */}
+      <span className={styles.toggle} title={enabled ? 'Disable server' : 'Enable server'}>
         <Switch
           checked={enabled}
           onChange={handleToggle}
           disabled={toggling}
-          ariaLabel={enabled ? 'Disable server' : 'Enable server'}
+          ariaLabel={`Enable ${s.name}`}
         />
+        <span className={styles.field}>{enabled ? 'Enabled' : 'Disabled'}</span>
       </span>
 
       {/* delete button: single click shows confirm label, second click fires */}
       <button
         type="button"
-        className="hachi-mcp-delete-btn"
+        className={`hachi-mcp-delete-btn ${styles.remove}`}
         data-confirm={String(confirmDelete)}
         onClick={handleDelete}
         onBlur={handleDeleteBlur}
@@ -1052,15 +997,10 @@ function McpServerRow({ server: s, isLast }: McpServerRowProps) {
         title={confirmDelete ? 'Click again to confirm removal' : 'Remove server'}
         style={{
           flexShrink: 0,
-          // BB-17: normal state occupies the same 32px slot the header reserves
-          // (the empty spacer span) so columns align; the confirm state grows to
-          // fit "Remove?", a transient interaction, not the resting layout.
-          width: confirmDelete ? 'auto' : 32,
           justifyContent: 'center',
           display: 'flex',
           alignItems: 'center',
           gap: 4,
-          height: 26,
           padding: confirmDelete ? '0 8px' : '0 4px',
           borderRadius: 7,
           cursor: deleting ? 'not-allowed' : 'pointer',
@@ -1071,7 +1011,7 @@ function McpServerRow({ server: s, isLast }: McpServerRowProps) {
           whiteSpace: 'nowrap',
         }}
       >
-        <Icon name="minus" size={13} />
+        <Icon name="trash" size={13} />
         {confirmDelete && <span>Remove?</span>}
       </button>
     </div>
@@ -1419,7 +1359,7 @@ function AddMcpDialog({ onClose }: AddMcpDialogProps) {
         if (!state.submitting) onClose();
       }}
       titleId="add-mcp-dialog-title"
-      dirtyGuard={state.submitting}
+      dirtyGuard={state.submitting || isMcpFormDirty(state)}
       width={520}
     >
       {/* Header */}
@@ -2183,14 +2123,7 @@ function Integrations() {
                 <NoIntegrations />
               </div>
             ) : (
-              <div
-                className="hachi-int-grid"
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: 12,
-                }}
-              >
+              <div className={styles.accounts}>
                 {integrations.map((i) => (
                   <IntCardWithStatus key={i.id} integration={i} />
                 ))}
@@ -2211,34 +2144,16 @@ function Integrations() {
             >
               MCP servers: tools Hachi can call
             </h2>
-            <div
-              style={{
-                background: 'var(--hachi-surface)',
-                border: '0.5px solid var(--hachi-line)',
-                borderRadius: 16,
-                overflow: 'hidden',
-              }}
-            >
+            <div className={styles.servers}>
               {/* table header */}
-              <div
-                className="hachi-mcp-table-header"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 13,
-                  padding: '11px 16px',
-                  borderBottom: '0.5px solid var(--hachi-line)',
-                  fontSize: 11.5,
-                  color: 'var(--hachi-muted)',
-                }}
-              >
-                <span style={{ flex: 1, minWidth: 0 }}>Server</span>
-                <span style={{ width: 96, flexShrink: 0 }}>Status</span>
-                <span style={{ width: 52, flexShrink: 0, textAlign: 'right' }}>Tools</span>
-                <span style={{ width: 64, flexShrink: 0 }}>Transport</span>
-                <span style={{ width: 64, flexShrink: 0, textAlign: 'right' }}>Uptime</span>
-                <span style={{ width: 40, flexShrink: 0 }}>Enabled</span>
-                <span style={{ width: 32, flexShrink: 0 }}></span>
+              <div className={styles.serverHeader}>
+                <span>Server</span>
+                <span>Status</span>
+                <span className={styles.number}>Tools</span>
+                <span>Transport</span>
+                <span className={styles.number}>Uptime</span>
+                <span>Enabled</span>
+                <span className={styles.remove} />
               </div>
 
               {mcpServers.length === 0 ? (

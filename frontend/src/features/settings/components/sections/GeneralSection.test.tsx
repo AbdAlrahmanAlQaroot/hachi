@@ -5,7 +5,6 @@ import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { useStore } from '../../../../lib/store/store';
 
 vi.mock('../../../../components/icons/Icon', () => ({ Icon: () => null }));
-vi.mock('../../../../components/ui/Switch', () => ({ Switch: () => null }));
 vi.mock('../panel', () => ({
   PanelHeader: () => null,
   cardStyle: {},
@@ -35,7 +34,9 @@ Object.defineProperty(window, 'matchMedia', {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  useStore.getState().setTheme('auto');
   useStore.setState({
+    operator: false,
     setup: {
       open: false,
       step: 0,
@@ -49,6 +50,19 @@ afterEach(() => {
       tier: 'lightning',
       completed: false,
     },
+  });
+});
+
+describe('General settings switches', () => {
+  it('toggles operator view and dark mode by clicking their visible labels', async () => {
+    const { default: GeneralSection } = await import('./GeneralSection');
+    render(<GeneralSection />);
+
+    for (const name of ['Operator view', 'Dark mode']) {
+      const control = screen.getByRole('switch', { name });
+      fireEvent.click(screen.getByText(name));
+      expect(control).toHaveProperty('checked', true);
+    }
   });
 });
 

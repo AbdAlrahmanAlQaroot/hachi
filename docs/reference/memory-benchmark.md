@@ -39,7 +39,8 @@ uv run python -m benchmarks.memory_bench --output benchmarks/memory_bench/result
 ```
 
 `fts5_only` runs offline in a few seconds.
-`sqlite` needs the `memory` extra and downloads its embedding model the first time, so that run needs a network connection.
+`sqlite` needs the `memory` extra and downloads its embedding model, about 90 MB, the first time it runs.
+The command prints that download notice before starting, so the run needs a network connection.
 Neither needs a model key.
 
 When a change affects recall, rerun the benchmark, update `results.json` and the table below in the same pull request, and say what changed.

@@ -1,4 +1,4 @@
-"""Per-caller ownership table helpers for ``FileMetaStore`` (BB-336).
+"""Per-caller ownership table helpers for ``FileMetaStore`` (BB-345).
 
 Ownership is stored in a dedicated ``file_owners(file_id, owner_token_hash)``
 table rather than a single column on ``files``. Content-addressed ``file_id``

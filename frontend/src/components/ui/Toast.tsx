@@ -1,4 +1,5 @@
 import { CSSProperties } from 'react';
+import { Icon } from '../icons/Icon';
 
 export type ToastTone = 'success' | 'blocked' | 'info';
 
@@ -115,7 +116,7 @@ export function Toast({
       )}
       {onDismiss && (
         <button type="button" onClick={onDismiss} aria-label="Dismiss" style={dismissStyle}>
-          ×
+          <Icon name="x" size={12} />
         </button>
       )}
     </div>
