@@ -24,6 +24,7 @@ import {
   abortSseLive,
   deleteSessionLive,
   cleanupEmptySessionsLive,
+  getLiveSessionId,
 } from '../../lib/data/domains/chat';
 import ContinuousVoice from './components/ContinuousVoice';
 import { getVoiceConfig } from '../../lib/data/domains/voice';
@@ -33,7 +34,8 @@ import { StarterButton } from './components/StarterButton';
 import { ConversationComposer } from './components/composer/ConversationComposer';
 import { JumpToLatest } from '../../components/ui/JumpToLatest';
 import { PendingCard } from '../../components/ui/PendingCard';
-import { openPastConversation } from './data';
+import { editMessage, openPastConversation } from './data';
+import { canEditMessage } from './editing';
 import { CHAT_STARTERS } from './starters';
 import styles from './Conversation.module.css';
 
@@ -61,6 +63,9 @@ export function Conversation() {
   const messagesRaw = useStore((s) => s.messages);
   const messagesLen = messagesRaw.length;
   const lastMsgId = messagesLen > 0 ? messagesRaw[messagesLen - 1].id : -1;
+  // A send's turn is bound to your message after the reply ends, which changes neither the
+  // list's length nor its last message, so the count of bound turns re-creates it too.
+  const boundTurns = useStore((s) => s.messages.reduce((n, m) => (m.turn ? n + 1 : n), 0));
   const streaming = useStore((s) => !isPastSession && s.streaming);
   const inContext = useStore((s) => (isPastSession ? null : s.inContext));
   const operator = useStore((s) => s.operator);
@@ -86,7 +91,7 @@ export function Conversation() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the list re-creates only when its shape or the streaming tail changes, not on every store flush
   const liveMessages = useMemo(
     () => messagesRaw,
-    [messagesLen, lastMsgId, streaming, streamingText],
+    [messagesLen, lastMsgId, streaming, streamingText, boundTurns],
   );
   const messages = isPastSession ? (pastMessages ?? []) : liveMessages;
 
@@ -113,6 +118,7 @@ export function Conversation() {
   // re-renders during a turn; all prior messages stay stable. The streaming text
   // itself is chunked (StreamingText) so its own re-render cost is bounded.
   const lastMsg = messages.length > 0 ? messages[messages.length - 1] : null;
+  const editView = { liveSessionId: getLiveSessionId(), streaming, isPastSession };
   const isStreamingLast = streaming && lastMsg?.role === 'hachi';
 
   // Streaming chat was silent to screen readers: no aria-live region existed
@@ -402,6 +408,7 @@ export function Conversation() {
             {!chatEmpty && (
               <div className={styles.messageList}>
                 {messages.map((msg, idx) => {
+                  const editable = canEditMessage(msg, editView);
                   const isLast = idx === messages.length - 1;
                   const streamingThis = isLast && isStreamingLast;
                   return (
@@ -414,6 +421,7 @@ export function Conversation() {
                         isStreaming={streamingThis}
                         operator={operator}
                         onRetry={isPastSession ? undefined : handleRetry}
+                        onEdit={editable ? editMessage : undefined}
                         lastUsedModel={isLast ? lastUsedModel : null}
                       />
                     </div>

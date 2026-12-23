@@ -3,7 +3,7 @@
 // Wrapped in React.memo so that updating the last streaming message text does
 // NOT re-render every prior (stable) message in the list.
 
-import { memo, useState, useCallback } from 'react';
+import { memo, useState, useCallback, useEffect, useRef } from 'react';
 import { Icon } from '../../../components/icons/Icon';
 import { HachiMark } from '../../../components/brand/HachiMark';
 import { Markdown } from '../../../components/ui/Markdown';
@@ -13,6 +13,7 @@ import { TtsButton } from './TtsButton';
 import { StreamingCursor } from './StreamingText';
 import { ActionCardRow } from './ActionCardRow';
 import { RoutineCard } from './RoutineCard';
+import { MessageEditor } from './MessageEditor';
 import { fmtRelative } from '../../../lib/ui/format';
 import { copyText } from '../../../lib/ui/clipboard';
 import styles from './MessageItem.module.css';
@@ -23,10 +24,13 @@ interface MessageItemProps {
   isStreaming: boolean;
   operator: boolean;
   onRetry?: () => void;
+  /** Set when you can edit this message; called with the edited text. */
+  onEdit?: (messageId: number, text: string) => void;
   lastUsedModel?: string | null;
 }
 
-function CopyButton({ text }: { text: string }) {
+/** Copies `text`. With `iconOnly`, only the icon shows; the name stays for screen readers. */
+function CopyButton({ text, iconOnly = false }: { text: string; iconOnly?: boolean }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = useCallback(() => {
@@ -42,7 +46,7 @@ function CopyButton({ text }: { text: string }) {
       type="button"
       className={[
         'hachi-ghost-icon-btn-bg',
-        styles.copyButton,
+        iconOnly ? styles.iconButton : styles.copyButton,
         copied ? styles.copyButtonCopied : styles.copyButtonIdle,
       ]
         .filter(Boolean)
@@ -51,8 +55,8 @@ function CopyButton({ text }: { text: string }) {
       title={copied ? 'Copied!' : 'Copy message'}
       aria-label={copied ? 'Copied!' : 'Copy message'}
     >
-      <Icon name={copied ? 'check' : 'copy'} size={13} />
-      {copied ? 'Copied' : 'Copy'}
+      <Icon name={copied ? 'check' : 'copy'} size={iconOnly ? 16 : 13} />
+      {!iconOnly && (copied ? 'Copied' : 'Copy')}
     </button>
   );
 }
@@ -68,8 +72,20 @@ export const MessageItem = memo(function MessageItem({
   isStreaming,
   operator,
   onRetry,
+  onEdit,
   lastUsedModel,
 }: MessageItemProps) {
+  const [editing, setEditing] = useState(false);
+  // When Edit stops being offered (Hachi starts replying), the open editor closes for good.
+  if (editing && !onEdit) setEditing(false);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const returnFocusRef = useRef(false);
+  // After a cancel, keyboard focus goes back to the Edit button that opened the editor.
+  useEffect(() => {
+    if (editing || !returnFocusRef.current) return;
+    returnFocusRef.current = false;
+    editButtonRef.current?.focus();
+  }, [editing]);
   const isYou = msg.role === 'you';
   const isHachi = msg.role === 'hachi';
   const showCursor = isStreaming && isHachi && isLast;
@@ -100,17 +116,42 @@ export const MessageItem = memo(function MessageItem({
           </div>
         )}
         {/* text bubble, then its action row: shown on hover or keyboard focus,
-            and always on touch screens */}
-        {msg.text && (
-          <>
-            <div className={styles.userBubble}>
-              <Markdown text={msg.text} />
-            </div>
-            <div className={styles.userActions}>
-              <CopyButton text={msg.text} />
-            </div>
-          </>
-        )}
+            and always on touch screens. Edit swaps both for an inline editor. */}
+        {msg.text &&
+          (editing && onEdit ? (
+            <MessageEditor
+              initialText={msg.text}
+              onCancel={() => {
+                returnFocusRef.current = true;
+                setEditing(false);
+              }}
+              onSend={(text) => {
+                setEditing(false);
+                onEdit(msg.id, text);
+              }}
+            />
+          ) : (
+            <>
+              <div className={styles.userBubble}>
+                <Markdown text={msg.text} />
+              </div>
+              <div className={styles.userActions}>
+                <CopyButton text={msg.text} iconOnly />
+                {onEdit && (
+                  <button
+                    ref={editButtonRef}
+                    type="button"
+                    className={['hachi-ghost-icon-btn-bg', styles.editButton].join(' ')}
+                    onClick={() => setEditing(true)}
+                    title="Edit message"
+                    aria-label="Edit message"
+                  >
+                    <Icon name="pencil" size={16} />
+                  </button>
+                )}
+              </div>
+            </>
+          ))}
       </div>
     );
   }

@@ -17,6 +17,21 @@
   color: var(--hachi-muted);
 }
 
+/* The buttons under your message show only an icon, with a name for screen readers. */
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.editButton {
+  composes: iconButton copyButtonIdle;
+}
+
 .userMessage {
   display: flex;
   flex-direction: column;
@@ -24,9 +39,13 @@
   gap: 6px;
 }
 
+/* The row tucks up to the bubble and reaches into the gap below it, so the hidden
+   icons push Hachi's reply down only a little. The right margin lines the last icon
+   up with the bubble's edge. */
 .userActions {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) 0;
   opacity: 0;
   transition: opacity var(--transition);
 }

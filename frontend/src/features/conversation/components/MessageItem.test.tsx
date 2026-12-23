@@ -72,3 +72,98 @@ describe('MessageItem copy', () => {
     expect(execCommand).toHaveBeenCalledWith('copy');
   });
 });
+
+describe('MessageItem edit', () => {
+  it('shows only icons under your message, each named for screen readers', () => {
+    render(
+      <MessageItem
+        msg={yourMessage}
+        isLast={false}
+        isStreaming={false}
+        operator={false}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    for (const name of ['Copy message', 'Edit message']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveTextContent(/^$/);
+      expect(button.querySelector('svg')).not.toBeNull();
+    }
+  });
+
+  it('offers no Edit when the conversation cannot rewind to the message', () => {
+    renderMessage(yourMessage);
+
+    expect(screen.queryByRole('button', { name: 'Edit message' })).toBeNull();
+  });
+
+  it('edits your message in place and sends the new text', () => {
+    const onEdit = vi.fn<(messageId: number, text: string) => void>();
+    render(
+      <MessageItem
+        msg={yourMessage}
+        isLast={false}
+        isStreaming={false}
+        operator={false}
+        onEdit={onEdit}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit message' }));
+    const box = screen.getByRole('textbox', { name: 'Edited message' });
+    fireEvent.change(box, { target: { value: 'Find refurbished laptops under 30,000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(onEdit).toHaveBeenCalledWith(1, 'Find refurbished laptops under 30,000');
+    expect(screen.queryByRole('textbox', { name: 'Edited message' })).toBeNull();
+  });
+
+  it('puts the message back and returns focus to Edit when you cancel', () => {
+    render(
+      <MessageItem
+        msg={yourMessage}
+        isLast={false}
+        isStreaming={false}
+        operator={false}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit message' }));
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Edited message' }), { key: 'Escape' });
+
+    expect(screen.getByText('Find refurbished laptops with 16 GB of RAM')).toBeVisible();
+    expect(screen.queryByRole('textbox', { name: 'Edited message' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit message' })).toHaveFocus();
+  });
+
+  it('closes the editor for good when Edit stops being offered', () => {
+    const onEdit = vi.fn<(messageId: number, text: string) => void>();
+    const { rerender } = render(
+      <MessageItem
+        msg={yourMessage}
+        isLast={false}
+        isStreaming={false}
+        operator={false}
+        onEdit={onEdit}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit message' }));
+
+    // Hachi starts replying to something else, so editing isn't possible for now.
+    rerender(<MessageItem msg={yourMessage} isLast={false} isStreaming={false} operator={false} />);
+    expect(screen.queryByRole('textbox', { name: 'Edited message' })).toBeNull();
+
+    rerender(
+      <MessageItem
+        msg={yourMessage}
+        isLast={false}
+        isStreaming={false}
+        operator={false}
+        onEdit={onEdit}
+      />,
+    );
+    expect(screen.queryByRole('textbox', { name: 'Edited message' })).toBeNull();
+  });
+});
