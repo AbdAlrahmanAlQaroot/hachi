@@ -3668,6 +3668,14 @@ for (const logo of logos) {
 - Avoid: derive reported versions from package metadata and apply explicit formatter overrides to already-attached root handlers.
 - Locked by: `tests/test_dx_crossplatform_validation.py::TestDiagnosticsAndLogging`.
 
+### BB-352: The chat copy button threw when the browser had no clipboard API
+
+- Symptom: on a page that isn't a secure context, such as the web UI served over plain http on a LAN address, clicking Copy under a Hachi reply did nothing and logged `TypeError: Cannot read properties of undefined (reading 'writeText')`.
+- Root cause: `CopyButton` in `frontend/src/features/conversation/components/MessageItem.tsx` called `navigator.clipboard.writeText` directly, and `navigator.clipboard` is undefined outside a secure context, so the call threw before its `.catch` could run.
+- Fix: `copyText` in `frontend/src/lib/ui/clipboard.ts` awaits the Clipboard API inside a `try` and falls back to copying from a hidden text area, and both the message `CopyButton` and the code block copy in `Markdown.tsx` call it.
+- Avoid: copy text only through `copyText` from `frontend/src/lib/ui/clipboard.ts`, never through `navigator.clipboard` directly.
+- Locked by: `frontend/src/lib/ui/clipboard.test.ts` and `frontend/src/features/conversation/components/MessageItem.test.tsx`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
