@@ -167,7 +167,7 @@ def test_a_malformed_turn_to_rewind_to_fails_validation() -> None:
 
 
 def test_a_slash_command_cannot_rewind() -> None:
-    """A slash command with a rewind is a 422, not a 500 (BB-349)."""
+    """A slash command with a rewind is a 422, not a 500 (BB-353)."""
     chat = _RecordingChat()
     client, session_id = _client(chat)
 

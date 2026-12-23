@@ -371,7 +371,7 @@ def create_gateway_app(
             code="validation_error",
             message="Request validation failed",
             # A validator that raises ValueError leaves the exception in each error's
-            # ctx; encode it the way FastAPI's own handler does (BB-349).
+            # ctx; encode it the way FastAPI's own handler does (BB-353).
             details={"errors": jsonable_encoder(exc.errors())},
         )
 

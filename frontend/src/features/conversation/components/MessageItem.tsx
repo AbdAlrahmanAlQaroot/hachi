@@ -14,6 +14,7 @@ import { StreamingCursor } from './StreamingText';
 import { ActionCardRow } from './ActionCardRow';
 import { RoutineCard } from './RoutineCard';
 import { fmtRelative } from '../../../lib/ui/format';
+import { copyText } from '../../../lib/ui/clipboard';
 import styles from './MessageItem.module.css';
 
 interface MessageItemProps {
@@ -29,15 +30,11 @@ function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = useCallback(() => {
-    navigator.clipboard
-      .writeText(text)
-      .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      })
-      .catch(() => {
-        /* clipboard unavailable */
-      });
+    void copyText(text).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
   }, [text]);
 
   return (
@@ -102,11 +99,17 @@ export const MessageItem = memo(function MessageItem({
             })}
           </div>
         )}
-        {/* text bubble */}
+        {/* text bubble, then its action row: shown on hover or keyboard focus,
+            and always on touch screens */}
         {msg.text && (
-          <div className={styles.userBubble}>
-            <Markdown text={msg.text} />
-          </div>
+          <>
+            <div className={styles.userBubble}>
+              <Markdown text={msg.text} />
+            </div>
+            <div className={styles.userActions}>
+              <CopyButton text={msg.text} />
+            </div>
+          </>
         )}
       </div>
     );
