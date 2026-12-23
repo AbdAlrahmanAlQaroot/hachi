@@ -37,6 +37,7 @@ class IngestCandidate:
     base_type: str
     size: int
     stream: IO[bytes]
+    owner_token_hash: str | None = None
 
 
 def _record_failure(
@@ -58,7 +59,8 @@ def _record_failure(
                 media_type=candidate.base_type,
                 size=candidate.size,
                 status="failed",
-            )
+            ),
+            owner_token_hash=candidate.owner_token_hash,
         )
 
 
@@ -92,7 +94,7 @@ def commit_ingested_file(
             status="quarantined",
             scan_status="quarantined",
         )
-        meta_store.save(quarantined)
+        meta_store.save(quarantined, owner_token_hash=candidate.owner_token_hash)
         _logger.warning(
             "FilePipeline: quarantined %r: threat=%r scanner=%r",
             candidate.file_id,
@@ -122,7 +124,7 @@ def commit_ingested_file(
         ),
     )
     try:
-        meta_store.save(stored)
+        meta_store.save(stored, owner_token_hash=candidate.owner_token_hash)
     except Exception:
         if not had_committed_blob:
             with contextlib.suppress(Exception):
