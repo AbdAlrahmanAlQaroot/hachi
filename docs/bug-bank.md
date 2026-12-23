@@ -3620,6 +3620,14 @@ for (const logo of logos) {
 - Avoid: Pass `control_plane`, `_require_auth`, and `_check_session_ownership` to every router that exposes session-scoped state or actions, and offload owner lookups to a worker thread.
 - Locked by: `tests/test_approval_session_ownership.py`.
 
+### BB-346: File uploads ignored files.scan_hook and omitted explicit unscanned status
+
+- Symptom: `_get_file_pipeline` in `src/hachi/gateway/routes/files.py` always constructed `NoOpScanner()` regardless of `FileSettings.scan_hook`, and `FileMeta` did not distinguish verified clean scans from unscanned `NoOpScanner` uploads.
+- Root cause: `FileSettings.scan_hook` had no runtime resolver and `FileMeta` lacked a persisted `scan_status` field.
+- Fix: Added `src/hachi/core/storage/_file_scanner.py` (`resolve_scanner`, streaming `ClamAVCommandScanner`, `RejectAllScanner`, `ScannerConfigurationError`, `ScannerExecutionError`, `derive_scan_status`), persisted `scan_status` (`unscanned`, `clean`, `quarantined`) via additive SQLite migration on `FileMeta`/`FileMetaStore`, wired `_files_scan_hook()` into `_get_file_pipeline`, skipped inline extraction and blocked content serving for quarantined files, and returned HTTP 503 on misconfigured or failing scanners.
+- Avoid: Resolve `FileSettings.scan_hook` fail-closed with `HachiError` subclasses, stream scan input in bounded chunks, skip post-upload extraction for quarantined files, and record explicit `scan_status` on every ingested `FileMeta`.
+- Locked by: `tests/test_file_scanner_config_status.py`.
+
 ### BB-348: ToolRegistry executed tool calls without validating arguments against input_schema
 
 - Symptom: missing required arguments, wrong primitive types (including `bool` passed for `integer`), or out-of-range numbers reached tool handlers and failed with raw `TypeError` or silent misbehavior.
