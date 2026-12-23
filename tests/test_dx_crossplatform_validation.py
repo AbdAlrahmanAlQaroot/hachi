@@ -140,6 +140,7 @@ class TestKeylessCustomEndpointOnboarding:
         options = [SelectOption(value="one", label="One"), SelectOption(value="two", label="Two")]
         console = Console(record=True)
         with (
+            patch("hachi.cli.wizard._menu.sys.platform", "linux"),
             patch("hachi.cli.wizard._menu._supports_arrow_nav", return_value=True),
             patch("hachi.cli.wizard._menu._stdin_fd", return_value=0),
             patch("hachi.cli.wizard._menu._menu_mode", _failed_mode),
