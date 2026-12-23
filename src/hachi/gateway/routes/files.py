@@ -133,7 +133,11 @@ def _add_upload_routes(files_router: APIRouter) -> None:
                 detail=f"File exceeds maximum allowed size ({max_bytes} bytes)",
             )
 
-        from hachi.core.storage import FileTooLargeError, ScannerConfigurationError
+        from hachi.core.storage import (
+            FileTooLargeError,
+            ScannerConfigurationError,
+            ScannerExecutionError,
+        )
 
         try:
             await file.seek(0)
@@ -145,17 +149,17 @@ def _add_upload_routes(files_router: APIRouter) -> None:
             )
         except FileTooLargeError as exc:
             raise HTTPException(status_code=413, detail=str(exc)) from exc
-        except ScannerConfigurationError as exc:
-            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except (ScannerConfigurationError, ScannerExecutionError) as exc:
+            raise HTTPException(status_code=exc.http_status, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         finally:
             await file.close()
 
-        # Trigger extraction synchronously as a best-effort inline step when
-        # the durable-handler path is not configured (e.g. during tests).
-        # In production (durable_handlers=true) the EventBus subscription does this.
-        _trigger_extraction_inline(meta.file_id, meta.name, meta.media_type)
+        # Skip extraction when the scanner quarantined the upload so the stored
+        # metadata stays quarantined instead of failing or re-extracting an old blob.
+        if meta.status != "quarantined":
+            _trigger_extraction_inline(meta.file_id, meta.name, meta.media_type)
 
         return meta.model_dump()
 
@@ -190,7 +194,9 @@ def _add_read_routes(files_router: APIRouter) -> None:
         meta = store.get(file_id)
         if meta is None:
             raise HTTPException(status_code=404, detail=f"File {file_id!r} not found")
-        if meta.status not in {"stored", "extracted", "indexed"}:
+        if meta.status not in {"stored", "extracted", "indexed"} or (
+            meta.scan_status == "quarantined"
+        ):
             raise HTTPException(status_code=404, detail="File is not available")
 
         from hachi.core.config import get_hachi_paths

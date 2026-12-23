@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import shutil
 import subprocess
+import tempfile
 from typing import IO, TYPE_CHECKING, Literal
 
 from hachi.core.errors import HachiError
@@ -23,6 +24,7 @@ _logger = logging.getLogger(__name__)
 ScanStatus = Literal["unscanned", "clean", "quarantined"]
 
 _DEFAULT_CLAMAV_TIMEOUT_S = 60.0
+_SCAN_CHUNK_SIZE = 64 * 1024
 
 
 class ScannerConfigurationError(HachiError, ValueError):
@@ -33,6 +35,18 @@ class ScannerConfigurationError(HachiError, ValueError):
         super().__init__(
             detail,
             code="storage.scanner_not_configured",
+            http_status=503,
+        )
+
+
+class ScannerExecutionError(HachiError):
+    """Raised when an external malware scanner times out or fails to run."""
+
+    def __init__(self, detail: str) -> None:
+        """Create a fail-closed scanner execution error."""
+        super().__init__(
+            detail,
+            code="storage.scanner_failed",
             http_status=503,
         )
 
@@ -76,19 +90,35 @@ class ClamAVCommandScanner:
         return cls(binary=binary)
 
     def scan(self, file_id: str, data: IO[bytes]) -> ScanResult:
-        """Stream *data* to ``clamscan --no-summary -`` and map its exit code."""
+        """Stream *data* in bounded chunks to ``clamscan --no-summary -``."""
         from hachi.core.storage._files import ScanResult
 
         data.seek(0)
-        proc = subprocess.run(  # noqa: S603
-            [self._binary, "--no-summary", "-"],
-            input=data.read(),
-            capture_output=True,
-            timeout=self._timeout_s,
-            shell=False,
-            check=False,
-        )
-        data.seek(0)
+        try:
+            with tempfile.TemporaryFile() as spool:
+                while chunk := data.read(_SCAN_CHUNK_SIZE):
+                    spool.write(chunk)
+                spool.seek(0)
+                try:
+                    proc = subprocess.run(  # noqa: S603 -- resolved clamscan path, shell=False
+                        [self._binary, "--no-summary", "-"],
+                        stdin=spool,
+                        capture_output=True,
+                        timeout=self._timeout_s,
+                        shell=False,
+                        check=False,
+                    )
+                except subprocess.TimeoutExpired as exc:
+                    raise ScannerExecutionError(
+                        f"clamscan timed out after {self._timeout_s}s while scanning {file_id}"
+                    ) from exc
+                except OSError as exc:
+                    raise ScannerExecutionError(
+                        f"clamscan could not be executed for {file_id}: {exc}"
+                    ) from exc
+        finally:
+            data.seek(0)
+
         if proc.returncode == 0:
             return ScanResult(safe=True, threat=None, scanner="ClamAVCommandScanner")
         if proc.returncode == 1:
@@ -96,7 +126,9 @@ class ClamAVCommandScanner:
             threat = stdout or f"malware detected in {file_id}"
             return ScanResult(safe=False, threat=threat, scanner="ClamAVCommandScanner")
         stderr = proc.stderr.decode("utf-8", errors="replace").strip()
-        raise RuntimeError(f"clamscan failed (exit {proc.returncode}): {stderr or 'unknown error'}")
+        raise ScannerExecutionError(
+            f"clamscan failed (exit {proc.returncode}): {stderr or 'unknown error'}"
+        )
 
 
 def resolve_scanner(scan_hook: str) -> VirusScanHook:

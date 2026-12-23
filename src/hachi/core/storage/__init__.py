@@ -25,6 +25,7 @@ if TYPE_CHECKING:
         ClamAVCommandScanner,
         RejectAllScanner,
         ScannerConfigurationError,
+        ScannerExecutionError,
         ScanStatus,
         resolve_scanner,
     )
@@ -56,6 +57,7 @@ _EXPORTS = {
     "RejectAllScanner": "_file_scanner",
     "ScanStatus": "_file_scanner",
     "ScannerConfigurationError": "_file_scanner",
+    "ScannerExecutionError": "_file_scanner",
     "resolve_scanner": "_file_scanner",
     "FileTooLargeError": "_file_spool",
     "ContentExtractor": "_files",
@@ -87,6 +89,7 @@ __all__ = [
     "ScanResult",
     "ScanStatus",
     "ScannerConfigurationError",
+    "ScannerExecutionError",
     "StorageProvider",
     "VirusScanHook",
     "_build_extractor_chain",
