@@ -28,7 +28,7 @@ describe('copyText', () => {
     expect(execCommand).not.toHaveBeenCalled();
   });
 
-  it('copies through a hidden text area when the Clipboard API is missing (BB-348)', async () => {
+  it('copies through a hidden text area when the Clipboard API is missing (BB-352)', async () => {
     let copiedValue: string | null = null;
     installExecCommand((command) => {
       const area = document.querySelector('textarea');
