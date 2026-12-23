@@ -39,10 +39,17 @@ def doctor(
 
     # The most common "why isn't it working" cause: the configured provider's API
     # key isn't actually resolvable. Surface it explicitly.
-    provider_ok, provider_msg = service.validate_provider(
-        kind=cfg.provider.kind,
-        api_key_env=getattr(cfg.provider, "api_key_env", None),
-    )
+    from hachi.core.config import provider_requires_api_key
+
+    api_key_env = getattr(cfg.provider, "api_key_env", None)
+    base_url = getattr(cfg.provider, "base_url", None)
+    if not provider_requires_api_key(cfg.provider.kind, base_url=base_url, api_key_env=api_key_env):
+        provider_ok, provider_msg = True, "Local or keyless endpoint. No API key required."
+    else:
+        provider_ok, provider_msg = service.validate_provider(
+            kind=cfg.provider.kind,
+            api_key_env=api_key_env,
+        )
 
     skill_count = 0
     skills_health = "unknown"

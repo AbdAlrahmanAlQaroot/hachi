@@ -66,6 +66,39 @@ describe('Sidebar on desktop (BB-284)', () => {
 
     expect(screen.getByRole('switch', { name: /operator view/i })).toHaveProperty('checked', true);
   });
+
+  it('shows the Hachi version below Settings and above operator view when loaded', () => {
+    stubViewport(false);
+    useStore.setState({ gatewayVersion: '0.4.0' });
+    render(<Sidebar />);
+
+    const settingsLink = screen.getByRole('link', { name: 'Settings' });
+    const versionText = screen.getByText('hachi v0.4.0');
+    const operatorLabel = screen.getByText('operator view');
+
+    expect(
+      settingsLink.compareDocumentPosition(versionText) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      versionText.compareDocumentPosition(operatorLabel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('does not double-prefix a version that already starts with v', () => {
+    stubViewport(false);
+    useStore.setState({ gatewayVersion: 'v0.4.0' });
+    render(<Sidebar />);
+
+    expect(screen.getByText('hachi v0.4.0')).toBeTruthy();
+  });
+
+  it('omits the version row when no gateway version is loaded yet', () => {
+    stubViewport(false);
+    useStore.setState({ gatewayVersion: null });
+    render(<Sidebar />);
+
+    expect(screen.queryByText(/^hachi v/)).toBeNull();
+  });
 });
 
 describe('Sidebar drawer on a phone (BB-269)', () => {
