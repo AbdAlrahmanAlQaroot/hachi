@@ -30,7 +30,7 @@ import time
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from hachi.core.agent import _safety_guards
+from hachi.core.agent import _safety_guards, _schema_validation
 from hachi.core.agent._tool_results import ToolResultBlocks
 from hachi.core.agent._turn_context import TurnContext
 from hachi.core.events import (
@@ -363,6 +363,7 @@ class ToolRegistry:
         """
         if tool_call.parse_error:
             raise ValueError(f"Tool call '{tool_call.name}' rejected: {tool_call.parse_error}")
+        _schema_validation.validate_registered_call(self._schemas, tool_call)
 
         if tool_call.name not in self._tools:
             return f"Error: Tool '{tool_call.name}' is not registered."
