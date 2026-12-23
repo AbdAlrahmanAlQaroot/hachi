@@ -34,7 +34,7 @@
 
 .statusIconReady {
   background: var(--hachi-success-tint);
-  color: var(--hachi-success);
+  color: var(--hachi-success-fg);
 }
 
 .statusIconPending {
@@ -111,8 +111,8 @@
 }
 
 .providerOptionSelected {
-  background: var(--hachi-brand);
-  color: #fff;
+  background: var(--hachi-trust);
+  color: var(--hachi-canvas);
 }
 
 .providerOptionIdle {
@@ -167,8 +167,8 @@
 }
 
 .voiceOptionSelected {
-  background: var(--hachi-brand-tint);
-  color: var(--hachi-brand);
+  background: var(--hachi-trust-tint);
+  color: var(--hachi-trust);
 }
 
 .voiceOptionIdle {
@@ -226,6 +226,7 @@
   padding: 0;
   cursor: pointer;
   text-align: left;
+  font-family: inherit;
 }
 
 .advancedIcon {
@@ -264,27 +265,21 @@
 
 .sttGroupLabel {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .openaiGroupLabel {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   margin-top: 4px;
 }
 
 .elevenLabsGroupLabel {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: var(--weight-medium);
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   margin-top: 4px;
 }
 
@@ -322,4 +317,15 @@
 .saveErrorText {
   font-size: 13px;
   color: var(--hachi-danger);
+}
+
+@media (max-width: 767px) {
+  .statusCard {
+    flex-wrap: wrap;
+  }
+
+  /* The rest of the first line: the card's width less the 44px icon and the 14px gap. */
+  .statusText {
+    flex-basis: calc(100% - 58px);
+  }
 }

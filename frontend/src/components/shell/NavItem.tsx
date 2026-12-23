@@ -11,7 +11,7 @@ export interface NavItemProps {
 }
 
 export function NavItem({ label, icon, active, badge, route, onNavigate }: NavItemProps) {
-  const iconColor = active ? 'var(--hachi-brand)' : 'var(--hachi-muted)';
+  const iconColor = active ? 'var(--hachi-trust)' : 'var(--hachi-muted)';
   const fontWeight = active ? '500' : '400';
 
   return (
@@ -25,10 +25,8 @@ export function NavItem({ label, icon, active, badge, route, onNavigate }: NavIt
         alignItems: 'center',
         gap: '12px',
         width: '100%',
-        padding: '9px 12px',
         borderRadius: '10px',
         border: 'none',
-        background: 'transparent',
         color: 'var(--hachi-ink)',
         font: 'inherit',
         fontWeight,

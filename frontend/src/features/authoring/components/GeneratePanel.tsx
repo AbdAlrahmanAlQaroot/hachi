@@ -28,7 +28,9 @@ export function GeneratePanel({ draft, hasTarget, children }: GeneratePanelProps
           value={draft.prompt}
           onChange={(e) => draft.setPrompt(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) void draft.generate();
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              void draft.generate();
+            }
           }}
           aria-label="Describe the change you want"
           className={styles.promptInput}

@@ -162,6 +162,12 @@ enable_session_history = true
 #   and never downloads the embedding model.
 enable_semantic_memory = true
 
+# type: bool, default: false
+# effect: let semantic memory download the about 90 MB embedding model on first
+#   use. When false, keyword search stays active until you run
+#   `hachi memory download-model`.
+allow_embedding_download = false
+
 # type: str, default: "sqlite"
 # effect: memory backend. "sqlite" needs the `memory` extra
 #   (pip install 'hachi-og[memory]'); without it, Hachi uses "fts5_only"

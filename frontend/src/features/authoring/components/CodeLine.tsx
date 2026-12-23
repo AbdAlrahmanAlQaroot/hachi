@@ -45,7 +45,7 @@ export function CodeLine({ line, index, isDiff }: CodeLineProps) {
       </span>
       {/* Color bar */}
       <span className={styles.bar} style={{ background: barColor }} />
-      {/* Code tokens: overflow-hidden, no wrap */}
+      {/* Code tokens: no wrap; the code view scrolls sideways */}
       <span className={styles.code}>
         {parts.map((p, pi) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: tokens can repeat, and a line's tokens never reorder

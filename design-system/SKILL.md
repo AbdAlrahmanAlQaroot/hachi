@@ -12,7 +12,7 @@ If the user invokes this skill without any other guidance, ask them what they wa
 A local-first personal AI agent you can trust — it runs long, autonomous tasks on your machine, but only ever within the permissions and budget you set. **You hold the leash.** Endorse as "Hachi by Open Gigantic". Warm, premium, flat. Calm Torii-red Shiba mascot.
 
 ## The non-negotiables
-- **One accent.** Torii red `#D64933` — mark + primary actions only, never body text or large fills. Cream `#F3E9D2` / bone `#FBF7EF` carry the warmth.
+- **One accent.** Torii red `#C94230` — mark + primary actions only, never body text or large fills. Selection, navigation and meters use navy. Cream `#F3E9D2` / bone `#FBF7EF` carry the warmth.
 - **Flat.** No gradients, glows, or shadows beyond a functional focus ring. Hairline 0.5px borders, radius 16 cards.
 - **Two weights only** (400/500). General Sans (display), Inter (body), JetBrains Mono (terminal/code). **Sentence case everywhere; never ALL CAPS.** Wordmark is lowercase `hachi`.
 - **Voice:** calm, loyal, plainspoken. Address the user as *you*; Hachi speaks of itself in third person ("Hachi is resting"). No emoji.

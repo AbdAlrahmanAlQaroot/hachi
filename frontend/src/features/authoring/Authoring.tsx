@@ -21,7 +21,7 @@ import { TargetList } from './components/TargetList';
 import styles from './Authoring.module.css';
 
 const AUTHORING_WHY =
-  'Pass 1 reads only the index (~30 tokens) to route to the right node. Pass 2 reads dense summaries. Pass 3 reads full content only when needed. Most queries never reach it.';
+  'Hachi uses the index to find relevant skills. A summary may be enough to answer a question without reading the entire file.';
 
 // ---- Authoring screen ----
 export function Authoring() {
@@ -61,9 +61,7 @@ export function Authoring() {
       {/* Header */}
       <div className={styles.header}>
         <h1 className={styles.title}>Authoring</h1>
-        <span className={styles.subtitle}>
-          edit Hachi's own brain, and review every change first
-        </span>
+        <span className={styles.subtitle}>Edit skills and configuration</span>
       </div>
 
       {/* Scrollable body */}
@@ -74,8 +72,8 @@ export function Authoring() {
             headline=""
             body={
               <>
-                Skills use the <strong className={styles.ogFormat}>.og</strong> format: a 3-pass
-                graph that cuts token usage by up to 70 % vs. loading entire files.
+                In <strong className={styles.ogFormat}>.og</strong> files, 3-pass reading lets Hachi
+                check the index and summary before loading the full skill.
               </>
             }
             whyTooltip={AUTHORING_WHY}
@@ -83,8 +81,7 @@ export function Authoring() {
 
           {/* Lead copy */}
           <div className={styles.lead}>
-            Generate a patch, review the diff, then apply or reject. Nothing is written silently.
-            You hold the leash here too.
+            Generate a patch, review the diff, then choose whether to apply it.
           </div>
 
           {/* Empty / loading state when no targets */}

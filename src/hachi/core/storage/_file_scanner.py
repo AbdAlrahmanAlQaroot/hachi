@@ -1,4 +1,4 @@
-"""Configurable file malware scanner policy and status helpers (BB-336).
+"""Configurable file malware scanner policy and status helpers (BB-345).
 
 Replaces hardcoded ``NoOpScanner`` wiring with a fail-closed resolver driven by
 ``FileSettings.scan_hook`` and derives an explicit ``scan_status`` (``unscanned``,

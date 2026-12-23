@@ -1,4 +1,4 @@
-"""Regression tests for configurable file scanner policy and explicit scan status (BB-336)."""
+"""Regression tests for configurable file scanner policy and explicit scan status (BB-345)."""
 
 from __future__ import annotations
 

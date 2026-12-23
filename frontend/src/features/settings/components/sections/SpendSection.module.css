@@ -102,8 +102,6 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 6px 0;
   border-bottom: 0.5px solid var(--hachi-line);
   text-align: left;
@@ -113,8 +111,6 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 6px 0;
   border-bottom: 0.5px solid var(--hachi-line);
   text-align: right;
@@ -124,8 +120,6 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 6px 0;
   border-bottom: 0.5px solid var(--hachi-line);
   text-align: right;
@@ -135,8 +129,6 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 6px 0;
   border-bottom: 0.5px solid var(--hachi-line);
   text-align: right;
@@ -158,8 +150,6 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 6px 0;
   border-bottom: 0.5px solid var(--hachi-line);
   text-align: left;
@@ -169,8 +159,6 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 6px 0;
   border-bottom: 0.5px solid var(--hachi-line);
   text-align: right;
@@ -180,8 +168,6 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 6px 0;
   border-bottom: 0.5px solid var(--hachi-line);
   text-align: right;
@@ -191,8 +177,6 @@
   font-size: 11px;
   font-weight: 500;
   color: var(--hachi-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   padding: 6px 0;
   border-bottom: 0.5px solid var(--hachi-line);
   text-align: right;
@@ -329,7 +313,7 @@
 
 .meterFill {
   height: 100%;
-  background: var(--hachi-brand);
+  background: var(--hachi-trust);
   border-radius: 999px;
   transition: width var(--dur) var(--ease);
 }

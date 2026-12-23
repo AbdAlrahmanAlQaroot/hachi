@@ -164,10 +164,18 @@ jobs:
       - name: Dependency CVE scan, pip-audit (advisory on main)
         run: |
           uv run pip-audit --skip-editable \
-            --ignore-vuln PYSEC-2026-3721
+            --ignore-vuln PYSEC-2026-3721 \
+            --ignore-vuln CVE-2026-137940
         # PYSEC-2026-3721 is in `pip` itself: the installer in the audit venv,
           # not a runtime dependency of hachi-og and not shipped to users.
           # Nothing a user installs is affected; upgrading it is a CI-image chore.
+        # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9, moderate) is fixed upstream but
+        # unreleased: Pillow 13.0.0 is the newest release on PyPI, and the fix
+        # merged on 2026-11-27 after it. Drop this ignore once a fixed release
+        # ships. Tracking issue: https://github.com/OpenGigantic/hachi/issues/815
+        # Hachi only opens, resizes, converts, and saves images in
+        # src/hachi/tools/vision_tools.py, so the ImageMath divide and modulo
+        # path is never reached.
         continue-on-error: ${{ github.event_name != 'pull_request' }}
 
       # ---------------------------------------------------------------------------

@@ -1,0 +1,99 @@
+.wrap {
+  --switch-track-width: calc(var(--space-6) + var(--space-2));
+  --switch-track-height: var(--space-5);
+  --switch-thumb: var(--space-4);
+  --switch-hit: calc(var(--space-7) - var(--space-1));
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  user-select: none;
+}
+
+.wrap.disabled {
+  cursor: not-allowed;
+}
+
+/* The real control: kept for assistive tech and the keyboard, hidden from sight. */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A touch-sized target around the track that takes no extra room in the row. */
+.hitArea {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--switch-hit);
+  height: var(--switch-hit);
+  margin: calc((var(--switch-track-height) - var(--switch-hit)) / 2)
+    calc((var(--switch-track-width) - var(--switch-hit)) / 2);
+}
+
+.track {
+  position: relative;
+  display: inline-block;
+  width: var(--switch-track-width);
+  height: var(--switch-track-height);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--hachi-line);
+  transition: background var(--dur-fast) var(--ease);
+  pointer-events: none;
+}
+
+.input:checked + .hitArea .track {
+  background: var(--hachi-trust);
+}
+
+.input:disabled + .hitArea .track {
+  opacity: 0.45;
+}
+
+/* The focus ring goes on the track, because the input itself is one clipped pixel (BB-266). */
+.input:focus-visible + .hitArea .track {
+  outline: 2px solid var(--hachi-brand);
+  outline-offset: 2px;
+}
+
+.thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--space-1);
+  width: var(--switch-thumb);
+  height: var(--switch-thumb);
+  border-radius: 50%;
+  /* White in both themes: the thumb sits on a filled track, not on the page. */
+  background: white;
+  transform: translateY(-50%);
+  transition: transform var(--dur-fast) var(--ease);
+  pointer-events: none;
+}
+
+.input:checked + .hitArea .thumb {
+  transform: translate(
+    calc(var(--switch-track-width) - var(--switch-thumb) - 2 * var(--space-1)),
+    -50%
+  );
+}
+
+.label {
+  font-family: var(--font-body);
+  font-size: var(--type-body-size);
+  color: var(--text-default);
+}
+
+.wrap.disabled .label {
+  color: var(--text-muted);
+}

@@ -20,7 +20,9 @@ import {
 } from '../lib/data/domains/memory';
 import { Icon } from '../components/icons/Icon';
 import { HachiMascot } from '../components/brand/HachiMascot';
+import { Button } from '../components/ui/Button';
 import { ConfirmButton } from '../components/ui/ConfirmButton';
+import styles from '../features/memory/Memory.module.css';
 import type {
   MemGroup,
   Fact,
@@ -82,12 +84,14 @@ function GhostIconBtn({
 
 function TextBtn({
   onClick,
+  ariaLabel,
   children,
   style,
   hoverStyle,
   disabled,
 }: {
   onClick: () => void;
+  ariaLabel?: string;
   children: React.ReactNode;
   style: React.CSSProperties;
   /** Only `background` is honored, carried to CSS via the --hover-bg custom property. */
@@ -97,6 +101,7 @@ function TextBtn({
   return (
     <button
       className="hachi-text-btn"
+      aria-label={ariaLabel}
       onClick={onClick}
       disabled={disabled}
       style={{
@@ -190,14 +195,13 @@ function FactCard({
             style={{
               width: '100%',
               resize: 'none',
-              border: '0.5px solid var(--hachi-brand)',
+              border: '0.5px solid var(--hachi-trust)',
               borderRadius: '8px',
               background: 'var(--hachi-canvas)',
               font: 'inherit',
               fontSize: '14px',
               lineHeight: '21px',
               color: 'var(--hachi-ink)',
-              outline: 'none',
               padding: '9px 11px',
               boxSizing: 'border-box',
             }}
@@ -255,7 +259,7 @@ type MemTab = 'recall' | 'audit';
 function TabBar({ active, onChange }: { active: MemTab; onChange: (t: MemTab) => void }) {
   const tabs: { key: MemTab; label: string; icon: string }[] = [
     { key: 'recall', label: 'Recall', icon: 'sparkles' },
-    { key: 'audit', label: 'Audit & History', icon: 'shield' },
+    { key: 'audit', label: 'Audit and history', icon: 'shield' },
   ];
   return (
     <div
@@ -275,6 +279,7 @@ function TabBar({ active, onChange }: { active: MemTab; onChange: (t: MemTab) =>
           <button
             key={t.key}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onChange(t.key)}
             style={{
               display: 'inline-flex',
@@ -337,11 +342,12 @@ function Memory() {
   const [memSearch, setMemSearch] = useState('');
   // Start empty; placeholder communicates intent without pre-filling a repo-specific example
   const [recallQuery, setRecallQuery] = useState('');
-  // Start false so "Closest Matches" only renders after the user submits a query
-  const [recallDone, setRecallDone] = useState(false);
+  // Show matches only for the question that produced them.
+  const [recalledQuery, setRecalledQuery] = useState('');
+  const recallDone = recalledQuery !== '' && recalledQuery === recallQuery.trim();
   // Disable Recall button while a fetch is in-flight
   const [recallLoading, setRecallLoading] = useState(false);
-  // Sub-view tabs: "Recall" vs "Audit & History"
+  // Sub-view tabs: "Recall" vs "Audit and history"
   const [activeTab, setActiveTab] = useState<MemTab>('recall');
 
   const addFactInputRef = useRef<HTMLTextAreaElement>(null);
@@ -375,8 +381,8 @@ function Memory() {
   // --- session renderVals ---
   const sessionRows = sessions.map((s: Session) => ({
     ...s,
-    turnsLabel: s.turns + ' turns',
-    label: s.active ? 'Current' : 'Resume',
+    turnsLabel: `${s.turns} ${s.turns === 1 ? 'turn' : 'turns'}`,
+    label: s.active ? 'Current' : 'View',
     icon: s.active ? 'eye' : 'chat',
     // Navigate to /conversation. The gateway has no dedicated resume
     // endpoint: session history is display-only; the chat module's ensureSession()
@@ -388,10 +394,6 @@ function Memory() {
         void navigate({ to: '/conversation' });
         return;
       }
-      showToast(
-        'Opening conversation. Context from "' + s.title + '" is shown above for reference',
-        'info',
-      );
       void navigate({ to: '/conversation', search: { session: s.id } });
     },
   }));
@@ -489,7 +491,6 @@ function Memory() {
               font: 'inherit',
               fontSize: '13px',
               color: 'var(--hachi-ink)',
-              outline: 'none',
             }}
           />
         </div>
@@ -539,60 +540,42 @@ function Memory() {
                   </span>
                   <span style={{ fontWeight: 500, fontSize: '15px' }}>Ask memory anything</span>
                 </div>
-                <div style={{ display: 'flex', gap: '10px' }}>
+                <form
+                  className={styles.recall}
+                  aria-label="Ask memory anything"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const question = recallQuery.trim();
+                    if (!question || recallLoading) return;
+                    setRecallLoading(true);
+                    setRecalledQuery('');
+                    void recallMemory(question).then((ok) => {
+                      if (ok) setRecalledQuery(question);
+                      setRecallLoading(false);
+                    });
+                  }}
+                >
                   <input
                     value={recallQuery}
                     onChange={(e) => {
                       setRecallQuery(e.target.value);
-                      setRecallDone(false);
+                      setRecalledQuery('');
                     }}
                     // Placeholder communicates intent; no pre-filled example
-                    placeholder="What do you want Hachi to recall?"
+                    placeholder="Ask a question"
                     aria-label="Ask memory anything"
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      height: '40px',
-                      padding: '0 13px',
-                      border: '0.5px solid var(--hachi-line)',
-                      borderRadius: '10px',
-                      background: 'var(--hachi-canvas)',
-                      font: 'inherit',
-                      fontSize: '14px',
-                      color: 'var(--hachi-ink)',
-                      outline: 'none',
-                    }}
+                    className={styles.question}
                   />
                   {/* Disabled + loading state during fetch */}
-                  <TextBtn
-                    disabled={recallLoading}
-                    onClick={() => {
-                      if (recallLoading) return;
-                      setRecallLoading(true);
-                      void recallMemory(recallQuery).finally(() => {
-                        setRecallLoading(false);
-                        setRecallDone(true);
-                      });
-                    }}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '7px',
-                      height: '40px',
-                      padding: '0 15px',
-                      borderRadius: '10px',
-                      border: '0.5px solid transparent',
-                      background: 'var(--hachi-brand-hover)',
-                      color: 'var(--hachi-canvas)',
-                      font: '500 13px var(--font-body)',
-                      cursor: recallLoading ? 'not-allowed' : 'pointer',
-                    }}
-                    hoverStyle={{ background: 'var(--hachi-brand-active)' }}
+                  <Button
+                    type="submit"
+                    disabled={recallLoading || !recallQuery.trim()}
+                    aria-busy={recallLoading}
                   >
                     <Icon name={recallLoading ? 'refresh' : 'search'} size={15} />
                     {recallLoading ? 'Recalling…' : 'Recall'}
-                  </TextBtn>
-                </div>
+                  </Button>
+                </form>
 
                 {/* Only render results section after a query has been submitted */}
                 {recallDone && (
@@ -677,7 +660,7 @@ function Memory() {
                 <div
                   style={{
                     background: 'var(--hachi-surface)',
-                    border: '0.5px solid var(--hachi-brand)',
+                    border: '0.5px solid var(--hachi-trust)',
                     borderRadius: '16px',
                     padding: '18px',
                     display: 'flex',
@@ -691,10 +674,10 @@ function Memory() {
                       width: '38px',
                       height: '38px',
                       borderRadius: '10px',
-                      background: 'var(--hachi-brand-tint)',
+                      background: 'var(--hachi-trust-tint)',
                       display: 'grid',
                       placeItems: 'center',
-                      color: 'var(--hachi-brand)',
+                      color: 'var(--hachi-trust)',
                     }}
                   >
                     <Icon name="sparkles" size={19} />
@@ -756,7 +739,7 @@ function Memory() {
                 <div
                   style={{
                     background: 'var(--hachi-surface)',
-                    border: '0.5px solid var(--hachi-brand)',
+                    border: '0.5px solid var(--hachi-trust)',
                     borderRadius: '16px',
                     padding: '18px',
                     display: 'flex',
@@ -788,7 +771,6 @@ function Memory() {
                         fontSize: '13px',
                         color: 'var(--hachi-ink)',
                         cursor: 'pointer',
-                        outline: 'none',
                       }}
                     >
                       {VAULT_GROUPS.map((vg) => (
@@ -824,7 +806,6 @@ function Memory() {
                         fontSize: '14px',
                         lineHeight: '21px',
                         color: 'var(--hachi-ink)',
-                        outline: 'none',
                         padding: '9px 11px',
                         boxSizing: 'border-box',
                       }}
@@ -1144,7 +1125,7 @@ function Memory() {
                           style={{
                             fontSize: '11.5px',
                             fontWeight: 500,
-                            color: 'var(--hachi-success)',
+                            color: 'var(--hachi-success-fg)',
                             background: 'var(--hachi-success-tint)',
                             padding: '3px 9px',
                             borderRadius: '999px',
@@ -1172,7 +1153,7 @@ function Memory() {
                       color: 'var(--hachi-muted)',
                     }}
                   >
-                    Sessions: pick up where you left off
+                    Conversation history
                   </h2>
                   <div
                     style={{
@@ -1212,6 +1193,7 @@ function Memory() {
                           </div>
                         </div>
                         <TextBtn
+                          ariaLabel={`${s.label} ${s.title}`}
                           onClick={() => {
                             void s.resume();
                           }}

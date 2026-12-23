@@ -1,14 +1,27 @@
 // BB-237: Retain the saved fact until the gateway confirms its replacement.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { saveFact } from './memory';
+import { useStore } from '../../store/store';
+import { loadMemory, recallMemory, saveFact } from './memory';
 
 const send = vi.hoisted(() => vi.fn());
+const get = vi.hoisted(() => vi.fn().mockResolvedValue({ groups: [] }));
 vi.mock('../client', async (original) => ({
   ...(await original<typeof import('../client')>()),
   USE_MOCKS: false,
-  apiGet: async () => ({ groups: [] }),
+  apiGet: get,
   apiSend: send,
 }));
+
+it('does not present a previous answer when a new recall request fails', async () => {
+  await loadMemory();
+  get.mockResolvedValueOnce([{ fact: 'First answer' }]);
+  await recallMemory('First question');
+  expect(useStore.getState().recall[0].fact).toBe('First answer');
+  get.mockRejectedValueOnce(new Error('offline'));
+  await recallMemory('Different question');
+  expect(useStore.getState().recall).toEqual([]);
+  expect(useStore.getState().toasts.at(-1)?.message).toContain('Could not search memory');
+});
 
 describe('saving a memory edit', () => {
   beforeEach(() => {

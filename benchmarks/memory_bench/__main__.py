@@ -5,8 +5,8 @@ Usage:
     uv run python -m benchmarks.memory_bench fts5_only            # some backends
     uv run python -m benchmarks.memory_bench --output results.json
 
-The sqlite backend downloads its embedding model the first time it runs, so that run
-needs a network connection.
+The sqlite backend downloads its embedding model the first time it runs and announces
+the download before starting, so that run needs a network connection.
 """
 
 from __future__ import annotations
@@ -31,6 +31,13 @@ def main(argv: list[str] | None = None) -> int:
     backends = args.backends or list(BACKENDS)
 
     corpus = load_corpus()
+    if "sqlite" in backends:
+        print(
+            "sqlite: uses all-MiniLM-L6-v2; downloads about 90 MB from Hugging Face "
+            "if not cached",
+            file=sys.stderr,
+            flush=True,
+        )
     results = {b: report(run(b, corpus)) for b in backends}
 
     header = f"{'backend':<10} {'kind':<11} {'R@1':>6} {'R@5':>6} {'R@10':>6} {'MRR':>6}"

@@ -1,4 +1,5 @@
 .view {
+  display: grid;
   background: var(--hachi-canvas);
   max-height: 380px;
   overflow: auto;

@@ -33,7 +33,7 @@ Start with the [README](../README.md) for what Hachi is and how to install it.
 ## Design
 
 - [TUI spec](design/hachi-tui-spec.md) and [web UI requirements](design/hachi-web-ui-requirements.md).
-- [Backend API gaps](web/backend-api-gaps.md): frontend features that still need gateway support.
+- [Backend API gaps](web/backend-api-gaps.md): the historical 2026-06 gateway gap record, kept for context.
 - [Brand assets](brand/): the logo marks, app icon, and design tokens.
 
 Running logs keep uppercase names (`DECISIONS.md`); everything else uses kebab-case.
