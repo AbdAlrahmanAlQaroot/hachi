@@ -26,11 +26,9 @@ interface MessageItemProps {
   onRetry?: () => void;
   /** Set when you can edit this message; called with the edited text. */
   onEdit?: (messageId: number, text: string) => void;
-  lastUsedModel?: string | null;
 }
 
-/** Copies `text`. With `iconOnly`, only the icon shows; the name stays for screen readers. */
-function CopyButton({ text, iconOnly = false }: { text: string; iconOnly?: boolean }) {
+function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = useCallback(() => {
@@ -46,7 +44,7 @@ function CopyButton({ text, iconOnly = false }: { text: string; iconOnly?: boole
       type="button"
       className={[
         'hachi-ghost-icon-btn-bg',
-        iconOnly ? styles.iconButton : styles.copyButton,
+        styles.iconButton,
         copied ? styles.copyButtonCopied : styles.copyButtonIdle,
       ]
         .filter(Boolean)
@@ -55,8 +53,7 @@ function CopyButton({ text, iconOnly = false }: { text: string; iconOnly?: boole
       title={copied ? 'Copied!' : 'Copy message'}
       aria-label={copied ? 'Copied!' : 'Copy message'}
     >
-      <Icon name={copied ? 'check' : 'copy'} size={iconOnly ? 16 : 13} />
-      {!iconOnly && (copied ? 'Copied' : 'Copy')}
+      <Icon name={copied ? 'check' : 'copy'} size={16} />
     </button>
   );
 }
@@ -73,7 +70,6 @@ export const MessageItem = memo(function MessageItem({
   operator,
   onRetry,
   onEdit,
-  lastUsedModel,
 }: MessageItemProps) {
   const [editing, setEditing] = useState(false);
   // When Edit stops being offered (Hachi starts replying), the open editor closes for good.
@@ -136,7 +132,7 @@ export const MessageItem = memo(function MessageItem({
                 <Markdown text={msg.text} />
               </div>
               <div className={styles.userActions}>
-                <CopyButton text={msg.text} iconOnly />
+                <CopyButton text={msg.text} />
                 {onEdit && (
                   <button
                     ref={editButtonRef}
@@ -178,14 +174,11 @@ export const MessageItem = memo(function MessageItem({
             {showCursor && <StreamingCursor />}
           </div>
 
-          {/* action row: [Copy] [Listen] [via model] · timestamp */}
+          {/* action row: [Copy] [Listen] · timestamp */}
           {!showCursor && msg.text && !isError && (
             <div className={styles.actions}>
               <CopyButton text={msg.text} />
-              <TtsButton text={msg.text} />
-              {isLast && lastUsedModel && (
-                <span className={styles.modelLabel}>via {lastUsedModel}</span>
-              )}
+              <TtsButton text={msg.text} className={styles.iconButton} />
               {msg.ts && (
                 <time
                   dateTime={new Date(msg.ts).toISOString()}

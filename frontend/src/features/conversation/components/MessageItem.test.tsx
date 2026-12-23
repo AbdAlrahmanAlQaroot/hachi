@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ChatMessage } from '../../../lib/data/types';
 import { MessageItem } from './MessageItem';
 
-// jsdom has neither the Clipboard API nor document.execCommand, so each test
+// jsdom has no Clipboard API, document.execCommand or speechSynthesis, so each test
 // installs the ones it needs and removes them afterwards.
 function installClipboard(writeText: (text: string) => Promise<void>): void {
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -36,6 +36,7 @@ afterEach(() => {
   cleanup();
   Reflect.deleteProperty(navigator, 'clipboard');
   Reflect.deleteProperty(document, 'execCommand');
+  Reflect.deleteProperty(window, 'speechSynthesis');
 });
 
 describe('MessageItem copy', () => {
@@ -59,6 +60,17 @@ describe('MessageItem copy', () => {
 
     expect(screen.getByText('specs.pdf')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Copy message' })).toBeNull();
+  });
+
+  it('shows only icons under a reply, each named for screen readers', () => {
+    Object.defineProperty(window, 'speechSynthesis', { value: {}, configurable: true });
+    renderMessage(hachiReply);
+
+    for (const name of ['Copy message', 'Read aloud']) {
+      const button = screen.getByRole('button', { name });
+      expect(button).toHaveTextContent(/^$/);
+      expect(button.querySelector('svg')).not.toBeNull();
+    }
   });
 
   it('copies a reply when the browser has no Clipboard API (BB-348)', async () => {

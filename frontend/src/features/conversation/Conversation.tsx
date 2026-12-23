@@ -13,6 +13,7 @@ import { useStore } from '../../lib/store/store';
 import { useHachiStatus } from '../../lib/hooks/useHachiStatus';
 import { useTaskStartBlocker } from '../../lib/hooks/useTaskStarter';
 import { Icon } from '../../components/icons/Icon';
+import { Button } from '../../components/ui/Button';
 import { HachiMascot } from '../../components/brand/HachiMascot';
 import { LeashPrompt } from '../../components/brand/LeashPrompt';
 import type { Integration } from '../../lib/data/types';
@@ -80,7 +81,6 @@ export function Conversation() {
   const dataMode = useStore((s) => s.dataMode);
   const showToast = useStore((s) => s.showToast);
   // FIX 4: last used model id (from usage SSE event via store)
-  const lastUsedModel = useStore((s) => (isPastSession ? null : s.lastUsedModel));
 
   // Memoize the messages array passed to the list: re-create only when length,
   // last id, or streaming flag changes (not on every token flush of the tail).
@@ -231,7 +231,7 @@ export function Conversation() {
   }, []);
 
   // An empty assistant bubble after a failed send does not mean Hachi is working.
-  const { state, label } = useHachiStatus();
+  const { state } = useHachiStatus();
   const startBlocked = useTaskStartBlocker();
 
   // Active session title: only use a session explicitly marked active.
@@ -239,13 +239,17 @@ export function Conversation() {
   // conversation (newSessionLive clears all active flags but keeps the list).
   const sessionLabel = isPastSession
     ? (sessions.find((s) => s.id === pastId)?.title ?? 'Past conversation')
-    : (activeSession?.title ?? 'New conversation');
+    : (activeSession?.title ?? 'New chat');
 
-  function selectConversation(id?: string) {
-    if (id) switchSession(id);
-    else newSession();
+  function selectConversation(id: string) {
+    switchSession(id);
     if (sessionParam) void navigate({ to: '/conversation' });
     pickerButton.current?.focus();
+  }
+
+  function startConversation() {
+    newSession();
+    if (sessionParam) void navigate({ to: '/conversation' });
   }
 
   // Filter chat starters to those whose integration is connected (or have no requirement)
@@ -306,9 +310,10 @@ export function Conversation() {
             aria-expanded={pickerOpen}
             onClick={() => setPickerOpen((v) => !v)}
             // Names the action as well as the session; the bare label told users nothing
-            // about the picker. Keeps the full title, which the 320px maxWidth truncates.
+            // about the picker, and a new chat's title would repeat the New chat button.
+            // Keeps the full title, which the 320px maxWidth truncates.
+            aria-label={`${sessionLabel}: switch conversation`}
             title={`${sessionLabel}: switch conversation`}
-            style={{ borderRadius: 8 }}
           >
             <span className={styles.sessionTitle}>{sessionLabel}</span>
             <span
@@ -325,16 +330,21 @@ export function Conversation() {
               sessions={sessions}
               activeId={pastId ?? activeSessionId ?? null}
               onSwitch={selectConversation}
-              onNew={selectConversation}
               onDelete={handleDeleteSession}
               onCleanupEmpty={handleCleanupEmpty}
               onClose={() => setPickerOpen(false)}
             />
           )}
         </div>
-        <span data-status className={styles.statusText}>
-          {label}
-        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={['hachi-ghost-icon-btn-bg', styles.newChat].join(' ')}
+          onClick={startConversation}
+        >
+          <Icon name="plus" size={16} />
+          New chat
+        </Button>
       </div>
 
       {/* Announces the completed reply to screen readers. Streaming updates the
@@ -422,7 +432,6 @@ export function Conversation() {
                         operator={operator}
                         onRetry={isPastSession ? undefined : handleRetry}
                         onEdit={editable ? editMessage : undefined}
-                        lastUsedModel={isLast ? lastUsedModel : null}
                       />
                     </div>
                   );

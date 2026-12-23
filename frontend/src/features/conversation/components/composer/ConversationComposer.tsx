@@ -159,7 +159,7 @@ export const ConversationComposer = memo(function ConversationComposer({
               onChange={handleInput}
               onKeyDown={handleKeyDown}
               rows={1}
-              placeholder="Message Hachi"
+              placeholder="Message Hachi, or type / for commands"
               aria-label="Message Hachi"
               aria-autocomplete="list"
               aria-controls={slash.menuVisible ? 'hachi-slash-listbox' : undefined}
@@ -243,15 +243,9 @@ export const ConversationComposer = memo(function ConversationComposer({
           />
         )}
 
-        {hasUploadError ? (
-          <div role="alert" className={`${styles.hint} ${styles.uploadError}`}>
+        {hasUploadError && (
+          <div role="alert" className={styles.uploadError}>
             Remove failed attachments before sending. You can attach them again to retry.
-          </div>
-        ) : (
-          <div className={styles.hint}>
-            {canSend && !voice.isPush && !slash.menuVisible
-              ? 'Enter to send · Shift+Enter for a new line'
-              : 'Type / for commands · You can stop Hachi anytime'}
           </div>
         )}
       </div>
