@@ -3676,6 +3676,14 @@ for (const logo of logos) {
 - Avoid: copy text only through `copyText` from `frontend/src/lib/ui/clipboard.ts`, never through `navigator.clipboard` directly.
 - Locked by: `frontend/src/lib/ui/clipboard.test.ts` and `frontend/src/features/conversation/components/MessageItem.test.tsx`.
 
+### BB-353: A request validator that raised ValueError returned a 500 instead of a 422
+
+- Symptom: a request body that failed a model validator raising `ValueError`, such as a slash command sent with `rewind_to_turn_id`, got a 500 response, and the log showed `PydanticSerializationError: Unable to serialize unknown type: <class 'ValueError'>`.
+- Root cause: the `RequestValidationError` handler in `create_gateway_app` put `exc.errors()` straight into the `ErrorResponse` details, and pydantic keeps the raised exception object in each error's `ctx`, which JSON can't hold.
+- Fix: the handler passes the errors through `jsonable_encoder`, as FastAPI's own handler does.
+- Avoid: encode validation errors with `jsonable_encoder` before putting them in a response.
+- Locked by: `tests/integration/test_session_turn_ids.py::test_a_slash_command_cannot_rewind`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
