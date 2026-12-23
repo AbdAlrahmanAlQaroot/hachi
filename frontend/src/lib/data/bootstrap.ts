@@ -1,8 +1,8 @@
 // ============================================================
 // Hachi web app: live-data bootstrap entry
 //
-// Only the three domains that feed always-visible sidebar elements
-// (budget/spend, session list, provider/leash) are loaded eagerly at
+// Only the four domains that feed always-visible sidebar elements
+// (budget/spend, session list, provider/leash, gateway version) are loaded eagerly at
 // boot. All other domains are loaded lazily when their route is first
 // visited; each route calls its own `load<Domain>()` on mount
 // (see lib/data/README.md, "The loader pattern").
