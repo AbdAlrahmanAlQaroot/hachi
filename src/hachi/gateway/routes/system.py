@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _pkg_version
 from pathlib import Path
 from typing import Any
 
@@ -13,10 +15,17 @@ from hachi.gateway.control_plane import GatewayControlPlane
 from hachi.gateway.schemas.system import CapabilityToggleRequest, HealthResponse, ReadinessResponse
 
 
+def _gateway_version() -> str:
+    try:
+        return _pkg_version("hachi-og")
+    except PackageNotFoundError:
+        return "0.0.0-dev"
+
+
 def _service_descriptor() -> dict[str, Any]:
     return {
         "service": "Hachi Gateway",
-        "version": "1.0.0",
+        "version": _gateway_version(),
         "health": "/health",
         "readiness": "/readiness",
         "docs": "/docs",

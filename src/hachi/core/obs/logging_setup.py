@@ -175,6 +175,11 @@ def setup_logging(
                 )
             )
         root.addHandler(handler)
+    elif log_format == "json":
+        json_formatter = HachiJsonFormatter()
+        for existing in root.handlers:
+            if not isinstance(existing.formatter, HachiJsonFormatter):
+                existing.setFormatter(json_formatter)
 
     if root.level == logging.NOTSET or root.level > effective_level:
         root.setLevel(effective_level)
