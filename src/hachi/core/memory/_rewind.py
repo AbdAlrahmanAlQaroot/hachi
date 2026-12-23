@@ -79,6 +79,16 @@ class HistoryRewindMixin:
             last_user_query=self._last_user_query,
         )
 
+    def carry_over(self, previous: HistoryRewindMixin) -> None:
+        """Continue the conversation *previous* holds, keeping the same message objects."""
+        checkpoint = previous.capture_turn_checkpoint()
+        with previous._history_lock:
+            history = list(previous._history)
+        with self._history_lock:
+            self._history = history
+            self._task_ledger = list(previous._task_ledger)
+            self._restore(checkpoint)
+
     def check_rewind(self, user_message: Message) -> bool:
         """Check that a rewind to just before *user_message* can run now.
 

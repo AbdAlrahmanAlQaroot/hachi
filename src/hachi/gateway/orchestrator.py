@@ -97,6 +97,7 @@ from hachi.core.security import (
 )
 from hachi.core.sessions import SessionStore, generate_title
 from hachi.core.storage import CheckpointManager
+from hachi.gateway.session_handoff import SessionHandoffMixin
 from hachi.gateway.shared_services import ProcessSharedServices
 from hachi.gateway.turn_rewind import TurnLog, TurnRewindMixin
 from hachi.gateway.turns import TurnRequest, new_turn_id
@@ -375,7 +376,7 @@ def _register_capability_setup_stub(
     tool_registry.register(schema, _handler)
 
 
-class AgentSession(TurnRewindMixin):
+class AgentSession(SessionHandoffMixin, TurnRewindMixin):
     """A persistent session wrapping the execution loop.
 
     Memory architecture:
@@ -1543,8 +1544,8 @@ class AgentSession(TurnRewindMixin):
                     snap = tracker.snapshot()
                     self._session_store.record_session_cost(
                         self._session_id,
-                        snap.total_tokens,
-                        snap.estimated_cost_usd,
+                        self._carried_tokens + snap.total_tokens,
+                        self._carried_cost_usd + snap.estimated_cost_usd,
                     )
                     # Compute the per-turn delta from the cumulative snapshot so the
                     # daily ledger accumulates exactly what this turn spent.

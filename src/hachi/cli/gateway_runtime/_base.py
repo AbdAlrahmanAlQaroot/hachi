@@ -13,6 +13,7 @@ from hachi.core.config import get_hachi_paths
 from hachi.core.sessions import SessionStore
 from hachi.gateway.control_plane import ConnectRequest, GatewayEvent, GatewayProtocolError
 from hachi.gateway.orchestrator import AgentSession, boot_agent
+from hachi.gateway.session_handoff import hand_over
 from hachi.gateway.turns import TurnRequest
 from hachi.jobs import ScheduleStore
 
@@ -90,6 +91,7 @@ class _RuntimeBase:
         self._chat_locks: dict[str, threading.Lock] = {}
         self._session_lifecycle_tokens: dict[str, object] = {}
         self._retiring_agents: dict[object, list[tuple[AgentSession, str, str]]] = {}
+        self._handoffs: dict[threading.Lock, list[tuple[AgentSession, AgentSession]]] = {}
         # Set by _start_gateway_server so the first session boot resumes it.
         self._pending_resume_session_id: str | None = None
         # Authoring state: pending patches and revert snapshots, per instance.
@@ -109,22 +111,20 @@ class _RuntimeBase:
             _shutdown_agent(agent, session_id, reason)
             return
 
-        pending_shutdowns: list[tuple[AgentSession, str, str]] = []
-        acquired = False
         with self._agents_lock:
             self._retiring_agents.setdefault(session_lock, []).append((agent, session_id, reason))
-            acquired = session_lock.acquire(blocking=False)
-            if acquired:
-                pending_shutdowns = self._retiring_agents.pop(session_lock, [])
-
-        if acquired:
-            session_lock.release()
-            self._shutdown_retired_agents(pending_shutdowns)
+        self._finish_agent_retirement(session_lock)
 
     def _finish_agent_retirement(self, session_lock: threading.Lock) -> None:
-        """Shut down every retired agent after a turn releases the session lock."""
+        """Shut down the agents retired from a session lock, unless a turn holds it."""
         with self._agents_lock:
-            pending = self._retiring_agents.pop(session_lock, [])
+            if not session_lock.acquire(blocking=False):
+                return
+            try:
+                hand_over(self._handoffs.pop(session_lock, []))
+                pending = self._retiring_agents.pop(session_lock, [])
+            finally:
+                session_lock.release()
         self._shutdown_retired_agents(pending)
 
     @staticmethod
@@ -348,7 +348,8 @@ class _RuntimeBase:
         """Reboot cached agents so provider changes apply to live sessions.
 
         Replacements keep each session's chat lock, so queued turns use the
-        current agent. Failed boots leave the current agent in place.
+        current agent, which takes over the conversation once the old agent is
+        idle. Failed boots leave the current agent in place.
         """
         with self._agents_lock:
             sessions = list(self._agents.items())
@@ -373,6 +374,7 @@ class _RuntimeBase:
                 replaced = self._agents.get(session_id) is old
                 if replaced:
                     self._agents[session_id] = fresh
+                    self._handoffs.setdefault(session_lock, []).append((old, fresh))
 
             if replaced:
                 self._retire_agent_after_turn(
@@ -409,6 +411,7 @@ class _RuntimeBase:
                 with self._agents_lock:
                     if self._chat_locks.get(session_id) is not session_lock:
                         raise GatewayProtocolError("Unknown session_id")
+                    hand_over(self._handoffs.pop(session_lock, []))
                     agent = self._agents.get(session_id)
                     if agent is None:
                         raise GatewayProtocolError("Unknown session_id")
