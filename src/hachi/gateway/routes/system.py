@@ -12,10 +12,16 @@ from fastapi import APIRouter, Depends, Request, params
 from fastapi.responses import FileResponse, JSONResponse
 
 from hachi.gateway.control_plane import GatewayControlPlane
-from hachi.gateway.schemas.system import CapabilityToggleRequest, HealthResponse, ReadinessResponse
+from hachi.gateway.schemas.system import (
+    CapabilityToggleRequest,
+    HealthResponse,
+    ReadinessResponse,
+    StatusResponse,
+)
 
 
 def _gateway_version() -> str:
+    """Return the installed ``hachi-og`` package version, or a dev fallback."""
     try:
         return _pkg_version("hachi-og")
     except PackageNotFoundError:
@@ -50,7 +56,7 @@ def _add_status_routes(
 ) -> None:
     """Add the routes that describe the service and report its health and readiness."""
 
-    @system.get("/status")
+    @system.get("/status", response_model=StatusResponse)
     async def get_status() -> Any:
         """Stable home for the service descriptor.
 

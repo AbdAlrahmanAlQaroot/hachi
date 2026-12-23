@@ -2414,6 +2414,22 @@ export interface components {
             /** Kennel Id */
             kennel_id: string;
         };
+        /**
+         * StatusResponse
+         * @description Service descriptor returned by ``GET /status``.
+         */
+        StatusResponse: {
+            /** Service */
+            service: string;
+            /** Version */
+            version: string;
+            /** Health */
+            health: string;
+            /** Readiness */
+            readiness: string;
+            /** Docs */
+            docs: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -2733,7 +2749,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["StatusResponse"];
                 };
             };
             /** @description Missing or invalid bearer token */

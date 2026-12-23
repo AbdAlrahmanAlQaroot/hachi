@@ -70,10 +70,16 @@ function SidebarContents({
   const openPalette = useStore((s) => s.openPalette);
   const spent = useStore((s) => s.spent);
   const budget = useStore((s) => s.budget);
+  const gatewayVersion = useStore((s) => s.gatewayVersion);
   const setWorkFilter = useStore((s) => s.setWorkFilter);
   const { state, label, pendingApprovals } = useHachiStatus();
 
   const currentPath = location.pathname;
+  const versionLabel = gatewayVersion
+    ? gatewayVersion.startsWith('v')
+      ? gatewayVersion
+      : `v${gatewayVersion}`
+    : null;
 
   const handleBudgetClick = () => {
     setWorkFilter('spend');
@@ -178,6 +184,9 @@ function SidebarContents({
           </React.Fragment>
         ))}
       </nav>
+
+      {/* Hachi version: sits below Settings and right above operator view. */}
+      {versionLabel && <p className={styles.version}>{`hachi ${versionLabel}`}</p>}
 
       {/* Operator view toggle: the icon and text are the switch's label, so the
           whole row toggles it. */}
