@@ -20,7 +20,7 @@ from hachi.gateway.schemas.system import (
 )
 
 
-def _resolved_version() -> str:
+def _gateway_version() -> str:
     """Return the installed ``hachi-og`` package version, or a dev fallback."""
     try:
         return _pkg_version("hachi-og")
@@ -31,7 +31,7 @@ def _resolved_version() -> str:
 def _service_descriptor() -> dict[str, Any]:
     return {
         "service": "Hachi Gateway",
-        "version": _resolved_version(),
+        "version": _gateway_version(),
         "health": "/health",
         "readiness": "/readiness",
         "docs": "/docs",
