@@ -3636,6 +3636,14 @@ for (const logo of logos) {
 - Avoid: Every attachment storage and retrieval path must enforce C1 caller ownership in a single SQLite query while preserving multi-uploader access for content-addressed SHA-256 duplicates.
 - Locked by: `tests/test_file_ownership_isolation.py`.
 
+### BB-349: A request validator that raised ValueError returned a 500 instead of a 422
+
+- Symptom: a request body that failed a model validator raising `ValueError`, such as a slash command sent with `rewind_to_turn_id`, got a 500 response, and the log showed `PydanticSerializationError: Unable to serialize unknown type: <class 'ValueError'>`.
+- Root cause: the `RequestValidationError` handler in `create_gateway_app` put `exc.errors()` straight into the `ErrorResponse` details, and pydantic keeps the raised exception object in each error's `ctx`, which JSON can't hold.
+- Fix: the handler passes the errors through `jsonable_encoder`, as FastAPI's own handler does.
+- Avoid: encode validation errors with `jsonable_encoder` before putting them in a response.
+- Locked by: `tests/integration/test_session_turn_ids.py::test_a_slash_command_cannot_rewind`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
