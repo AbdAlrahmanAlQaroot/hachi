@@ -65,11 +65,13 @@ describe('startTaskLive', () => {
     gatewayReplies(() => {
       throw new ApiError('Hachi can’t go back to that message anymore.', 409, 'turn_not_found');
     });
-    const onFailure = vi.fn<(err: unknown) => boolean>().mockReturnValue(true);
+    const onFailure = vi
+      .fn<(err: unknown, sessionEnded: boolean) => boolean>()
+      .mockReturnValue(true);
 
     await startTaskLive('q1 edited', 2, [], { rewindTo: 'aaaa0001', onFailure });
 
-    await vi.waitFor(() => expect(onFailure).toHaveBeenCalledWith(expect.any(ApiError)));
+    expect(onFailure).toHaveBeenCalledWith(expect.any(ApiError), false);
     expect(useStore.getState().messages[1].text).toBe('');
   });
 
@@ -77,11 +79,13 @@ describe('startTaskLive', () => {
     gatewayReplies(() => {
       throw new ApiError("Session 'gw-1' is no longer active.", 410, 'session_expired');
     });
-    const onFailure = vi.fn<(err: unknown) => boolean>().mockReturnValue(true);
+    const onFailure = vi
+      .fn<(err: unknown, sessionEnded: boolean) => boolean>()
+      .mockReturnValue(true);
 
     await startTaskLive('q1 edited', 2, [], { rewindTo: 'aaaa0001', onFailure });
 
-    await vi.waitFor(() => expect(onFailure).toHaveBeenCalled());
+    expect(onFailure).toHaveBeenCalledWith(expect.any(ApiError), true);
     expect(getLiveSessionId()).toBeNull();
     const sends = net.apiSend.mock.calls.filter(([, path]) => String(path).endsWith('/messages'));
     expect(sends).toHaveLength(1);

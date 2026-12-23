@@ -12,12 +12,15 @@ it('keeps New chat in the layout beside long session titles', () => {
   expect(ruleBody(css, 'titleWrap')).toMatch(/min-width\s*:\s*0/);
 });
 
-it('keeps New chat on the session title row and the message bar one line tall on a phone', () => {
+it('keeps New chat on the session title row on a phone', () => {
   const header = ruleBody(
     phoneBlock(stylesheet('../src/features/conversation/Conversation.module.css')),
     'header',
   );
   expect(header ?? '').not.toMatch(/flex-wrap\s*:\s*wrap/);
+});
+
+it('keeps the empty message bar one line tall on a phone', () => {
   const composer = stylesheet(
     '../src/features/conversation/components/composer/ConversationComposer.module.css',
   );

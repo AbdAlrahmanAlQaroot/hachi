@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Icon } from '../../../components/icons/Icon';
 import styles from './TtsButton.module.css';
 
-export function TtsButton({ text, className }: { text: string; className?: string }) {
+export function TtsButton({ text, className }: { text: string; className: string }) {
   const [speaking, setSpeaking] = useState(false);
 
   function handleSpeak() {

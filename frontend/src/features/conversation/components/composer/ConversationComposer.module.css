@@ -1,14 +1,15 @@
-/* Only the bar: no divider or hint around it. */
+/* Only the bar, with no divider or hint around it. Sized and padded like the
+   transcript's column, so the bar lines up with the messages. */
 .composerWrap {
   flex-shrink: 0;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
   background: var(--hachi-canvas);
   padding: var(--space-2) var(--space-6) var(--space-4);
 }
 
-/* As wide as the transcript's text column, so the bar lines up with the messages. */
 .composerInner {
-  max-width: calc(760px - 2 * var(--space-6));
-  margin: 0 auto;
   position: relative;
 }
 
@@ -80,7 +81,7 @@
   line-height: 24px;
   color: var(--hachi-ink);
   outline: none;
-  padding: var(--space-1) var(--space-1);
+  padding: var(--space-1);
   max-height: 140px;
   overflow-y: auto;
 }
@@ -161,10 +162,6 @@
 @media (max-width: 767px) {
   .composerWrap {
     padding: var(--space-2) var(--space-4) var(--space-3);
-  }
-
-  .composerInner {
-    max-width: calc(760px - 2 * var(--space-4));
   }
 
   .inputRow {

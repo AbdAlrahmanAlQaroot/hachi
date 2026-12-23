@@ -4,10 +4,8 @@ import type { ChatMessage } from '../../lib/data/types';
 import { capMessages, nextId, useStore } from '../../lib/store/store';
 import { initialHistory } from './store';
 
-// Errors that mean the gateway left the conversation as it was: it refused the rewind,
-// or the session the edit belongs to has ended.
+// Errors that mean the gateway refused the rewind and left the conversation as it was.
 const REFUSED = new Set(['turn_not_found', 'memory_busy', 'daily_cap_reached']);
-const SESSION_ENDED = new Set(['session_expired', 'unknown_session']);
 const SESSION_ENDED_MESSAGE =
   "This conversation's session has ended, so Hachi didn't change the message.";
 
@@ -44,13 +42,14 @@ export function openPastConversation(sessionId: string, onUnavailable: () => voi
  *
  * The gateway rewinds the conversation to just before the message's turn, then runs
  * the edit as a new turn. If it refuses, the conversation is put back as it was.
+ * Resolves once the send and any handling of its failure are done.
  */
-export function editMessage(messageId: number, text: string): void {
+export function editMessage(messageId: number, text: string): Promise<void> {
   const { messages, streaming, hydrate } = useStore.getState();
   const index = messages.findIndex((m) => m.id === messageId);
   const turn = index >= 0 ? messages[index].turn : undefined;
   const edited = text.trim();
-  if (!turn || streaming || !edited) return;
+  if (!turn || streaming || !edited) return Promise.resolve();
 
   const youId = nextId();
   const hachiId = nextId();
@@ -63,14 +62,15 @@ export function editMessage(messageId: number, text: string): void {
       { id: hachiId, role: 'hachi', text: '', cards: [], ts: Date.now() },
     ],
   });
-  void startTaskLive(edited, hachiId, [], {
+  return startTaskLive(edited, hachiId, [], {
     rewindTo: turn.turnId,
-    onFailure: (err) => restoreUnchanged(err, hachiId, messages, index),
+    onFailure: (err, sessionEnded) => restoreUnchanged(err, sessionEnded, hachiId, messages, index),
   });
 }
 
 /**
- * Put the conversation back when the gateway didn't change it.
+ * Put the conversation back when the gateway didn't change it: it refused the rewind,
+ * or the send found the edit's session ended, which the chat loader decides.
  *
  * A turn the gateway no longer knows can't be rewound to, and neither can older ones,
  * since it forgets the oldest first, so those messages lose Edit.
@@ -78,22 +78,22 @@ export function editMessage(messageId: number, text: string): void {
  */
 function restoreUnchanged(
   err: unknown,
+  sessionEnded: boolean,
   hachiId: number,
   before: ChatMessage[],
   editedIndex: number,
 ): boolean {
-  if (!(err instanceof ApiError) || !err.code) return false;
-  const sessionEnded = SESSION_ENDED.has(err.code);
-  if (!sessionEnded && !REFUSED.has(err.code)) return false;
+  const refusal = err instanceof ApiError && err.code && REFUSED.has(err.code) ? err : null;
+  if (!sessionEnded && !refusal) return false;
   const { messages, hydrate, showToast } = useStore.getState();
   // After a switch to another conversation, leave that one alone.
   if (!messages.some((m) => m.id === hachiId)) return true;
   const restored =
-    err.code === 'turn_not_found'
+    refusal?.code === 'turn_not_found'
       ? before.map((m, i) => (i <= editedIndex && m.turn ? { ...m, turn: undefined } : m))
       : before;
   abortSseLive();
   hydrate({ messages: restored, streaming: false });
-  showToast(sessionEnded ? SESSION_ENDED_MESSAGE : err.message, 'blocked');
+  showToast(refusal ? refusal.message : SESSION_ENDED_MESSAGE, 'blocked');
   return true;
 }
