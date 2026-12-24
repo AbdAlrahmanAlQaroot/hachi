@@ -5,6 +5,10 @@ import { HachiMascot } from '../brand/HachiMascot';
 import { Switch } from '../ui/Switch';
 import { NavItem } from './NavItem';
 import { BudgetWidget } from './BudgetWidget';
+import { RecentConversations } from './RecentConversations';
+import { RoundIconButton } from '../ui/RoundIconButton';
+import { TopBarSlot } from './TopBarSlot';
+import { usePageScrolled } from './usePageScrolled';
 import { useStore } from '../../lib/store/store';
 import { useHachiStatus } from '../../lib/hooks/useHachiStatus';
 import { useIsMobile } from '../../lib/hooks/useMediaQuery';
@@ -138,6 +142,9 @@ function SidebarContents({
         )}
       </button>
 
+      {/* A phone has no conversation picker, so the menu lists conversations. */}
+      {onNavClick && <RecentConversations onOpen={onNavClick} />}
+
       {/* Nav list: flexes and scrolls when taller than the sidebar, so the
           operator toggle and budget widget below it are never clipped. */}
       <nav aria-label="Main" className={`hachi-scroll ${styles.nav}`}>
@@ -238,6 +245,7 @@ export function Sidebar() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
+  const isPageScrolled = usePageScrolled('hachi-main', location.pathname);
 
   // Close drawer on route change
   useEffect(() => {
@@ -277,19 +285,21 @@ export function Sidebar() {
     return (
       <>
         {/* Top bar: always visible on mobile */}
-        <div className="hachi-topbar" role="banner">
-          <button
+        <div
+          className="hachi-topbar"
+          role="banner"
+          data-scrolled={isPageScrolled ? 'true' : undefined}
+        >
+          <RoundIconButton
             ref={menuButtonRef}
-            type="button"
-            className="hachi-hamburger"
-            aria-label={drawerOpen ? 'Close navigation' : 'Open navigation'}
-            aria-expanded={drawerOpen}
-            aria-controls="hachi-drawer"
+            icon={drawerOpen ? 'x' : 'menu'}
+            label={drawerOpen ? 'Close navigation' : 'Open navigation'}
+            isExpanded={drawerOpen}
+            controls="hachi-drawer"
             onClick={() => setDrawerOpen((v) => !v)}
-          >
-            <Icon name={drawerOpen ? 'x' : 'menu'} size={22} />
-          </button>
+          />
           <span className="hachi-topbar-title">hachi</span>
+          <TopBarSlot />
         </div>
 
         {/* Backdrop: always mounted; opacity driven by data-open so transition fires */}

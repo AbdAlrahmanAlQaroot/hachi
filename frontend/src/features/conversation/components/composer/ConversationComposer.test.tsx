@@ -124,6 +124,14 @@ describe('ConversationComposer: slash commands', () => {
     expect(useStore.getState().composer).toBe('');
   });
 
+  it('leaves /sessions out where there is no picker to open, as on a phone (BB-50)', () => {
+    render(<ConversationComposer onStartContinuous={() => {}} gatewayReady={false} />);
+    const box = screen.getByRole('textbox', { name: 'Message Hachi' });
+    type(box, '/');
+    expect(screen.getByRole('option', { name: /^\/memory/ })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /^\/sessions/ })).toBeNull();
+  });
+
   it('sends a command with an argument on Enter (BB-200)', () => {
     const box = renderComposer();
     type(box, '/remember my dog is called Hachi');

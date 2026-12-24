@@ -23,6 +23,8 @@ interface ApprovalItemProps {
   onAllowOnce: () => void;
   onAlwaysAllow: () => void;
   onDecline: () => void;
+  /** Sized for a finger, as on a phone: every control is a 44px target. */
+  isTouch?: boolean;
 }
 
 export function ApprovalItem({
@@ -30,13 +32,14 @@ export function ApprovalItem({
   onAllowOnce,
   onAlwaysAllow,
   onDecline,
+  isTouch,
 }: ApprovalItemProps) {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const risk = RISK[approval.risk];
 
   return (
-    <div className={styles.approval}>
+    <div className={isTouch ? [styles.approval, styles.touch].join(' ') : styles.approval}>
       <button
         type="button"
         className={styles.line}
@@ -51,10 +54,17 @@ export function ApprovalItem({
           <Icon name="chevron-down" size={14} />
         </span>
       </button>
-      {open && <ApprovalDetails id={detailsId} approval={approval} onAlwaysAllow={onAlwaysAllow} />}
+      {open && (
+        <ApprovalDetails
+          id={detailsId}
+          approval={approval}
+          onAlwaysAllow={onAlwaysAllow}
+          isTouch={isTouch}
+        />
+      )}
       <div className={styles.decide}>
         <LeashDecisions
-          compact
+          compact={!isTouch}
           highRisk={approval.risk === 'high'}
           subject={approval.request}
           onDecline={onDecline}
@@ -69,9 +79,13 @@ interface ApprovalDetailsProps {
   id: string;
   approval: Approval;
   onAlwaysAllow: () => void;
+  isTouch?: boolean;
 }
 
-function ApprovalDetails({ id, approval, onAlwaysAllow }: ApprovalDetailsProps) {
+/** A 44px touch target, as tall as the leash decisions on a phone. */
+const TOUCH_HEIGHT = { height: 'calc(var(--space-7) - var(--space-1))' };
+
+function ApprovalDetails({ id, approval, onAlwaysAllow, isTouch }: ApprovalDetailsProps) {
   const { label: timeLeft } = useCountdown(approval.expiresAt);
 
   return (
@@ -94,6 +108,7 @@ function ApprovalDetails({ id, approval, onAlwaysAllow }: ApprovalDetailsProps) 
         tone="neutral"
         ariaLabel={`Always allow: ${approval.request}`}
         className={styles.always}
+        style={isTouch ? TOUCH_HEIGHT : undefined}
         onConfirm={onAlwaysAllow}
       />
     </div>

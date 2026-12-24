@@ -4,6 +4,7 @@
 import { useRef } from 'react';
 import { Icon } from '../../components/icons/Icon';
 import { useStore } from '../../lib/store/store';
+import { needsYou } from './needsYou';
 import styles from './ActivityToggle.module.css';
 
 interface ActivityToggleProps {
@@ -32,7 +33,7 @@ export function ActivityToggle({ open, onToggle, controls }: ActivityToggleProps
         <button
           type="button"
           className={[styles.chip, styles.chipWaiting].join(' ')}
-          aria-label={`${waiting} ${waiting === 1 ? 'needs' : 'need'} you. Open activity`}
+          aria-label={`${needsYou(waiting)}. Open activity`}
           onClick={openFromCount}
         >
           <Icon name="leash" size={16} />

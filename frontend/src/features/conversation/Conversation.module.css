@@ -218,26 +218,11 @@
 }
 
 @media (max-width: 767px) {
-  /* A phone has no room for the floating card; it gets its own layout. */
-  .headerActions,
-  .aside {
-    display: none;
-  }
-
-  .header {
-    padding: 0 16px;
-    height: auto;
-    min-height: 56px;
-    padding-top: 10px;
-    padding-bottom: 10px;
-    gap: 8px;
-  }
-
   .transcriptColumn {
     padding: 0 16px;
   }
 
-  /* Leave space for the session title and New chat at the top of a short phone. */
+  /* Keeps the welcome and its starters on a short phone's screen. */
   .welcome {
     padding-block: var(--space-3);
   }

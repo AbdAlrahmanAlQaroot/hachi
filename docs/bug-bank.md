@@ -680,6 +680,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   Before advertising a slash command anywhere (README, help text, frontend composer list), check `handle_slash_command` in `src/hachi/gateway/slash_commands.py` for a branch that matches the word.
   Three independent vocabularies (README, `_SLASH_HELP_TEXT`, frontend `SLASH_ITEMS`) drifting out of sync with the real implementation and with each other is how this shipped unnoticed for 11 of 13 commands.
 - Locked by: `tests/test_gateway_new_endpoints.py` (`test_slash_memory_returns_recall_results`, `test_slash_memory_without_query_returns_usage_hint`, `test_slash_remember_adds_a_fact`, `test_slash_remember_without_fact_returns_usage_hint`).
+  The web composer offers `/sessions` only where it opens the conversation picker: `ConversationComposer.test.tsx` in `frontend/src/features/conversation/components/composer` (`leaves /sessions out where there is no picker to open`) and `frontend/tests/home-activity.test.tsx` (`leaves /sessions out of the message bar`), for a phone.
   Each was confirmed to fail against the pre-fix code (returned `"Unknown command"` instead of calling `memory_recall`/`add_memory_fact`).
   The README/composer deletions are docs/UI-copy corrections with no dedicated regression test (nothing to regress once the fake references are removed); the frontend's existing 119-test vitest suite + `tsc --noEmit` confirm no other code depended on the removed `SLASH_ITEMS` entries.
 
@@ -3729,6 +3730,14 @@ for (const logo of logos) {
 - Fix: the store's `loaded.sessions` flag turns true only when the list loads, and the welcome waits for it.
 - Avoid: don't read an empty list as "nothing yet" until a load has succeeded.
 - Locked by: `frontend/tests/navigation.test.tsx` (`does not welcome you as new before your conversations have loaded`).
+
+### BB-359: The message bar showed a sideways scrollbar on a phone
+
+- Symptom: on a narrow screen, a horizontal scrollbar sat under the placeholder in the empty message bar, and a long draft showed a vertical one inside the bar.
+- Root cause: the placeholder is held to one line, which is wider than a phone's bar, and the text box scrolled down (`overflow-y: auto`), which makes a box scroll sideways too.
+- Fix: the text box hides sideways overflow and its scrollbar, the placeholder ends in an ellipsis, and a phone shows the short placeholder "Message Hachi".
+- Avoid: when one axis of a box scrolls, set the other axis's overflow too, or content held to one line scrolls it.
+- Locked by: `frontend/tests/layout-rules.test.ts` (`never shows a scrollbar inside the message bar`) and `frontend/tests/home-activity.test.tsx` (`keeps the message bar placeholder short enough for a phone`).
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
