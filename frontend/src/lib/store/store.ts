@@ -200,6 +200,8 @@ interface State extends ConversationHistory, ShellStatus {
   kennelConsent: KennelConsentItem | null;
   // kennel browse mode (true = list mode, no specific item selected)
   kennelBrowseOpen: boolean;
+  // the activity panel over a phone screen
+  activitySheetOpen: boolean;
   // spend caps (editable)
   taskCap: number;
   dailyCap: number;
@@ -348,6 +350,7 @@ interface Actions {
   stopRun: () => void;
   // kennel browse
   openKennelBrowse: () => void;
+  setActivitySheetOpen: (open: boolean) => void;
   // settings helpers
   addFolderWithPath: (path: string) => void;
   addCommandWithText: (cmd: string) => void;
@@ -472,6 +475,7 @@ const domainDefaults = (): Omit<State, 'operator' | 'theme'> => ({
   },
   kennelConsent: null,
   kennelBrowseOpen: false,
+  activitySheetOpen: false,
   taskCap: 1.0,
   dailyCap: USE_MOCKS ? initialBudget : 5.0,
   slashOpen: false,
@@ -1018,6 +1022,7 @@ export const useStore = create<State & Actions>()(
         },
         cancelKennel: () => set({ kennelConsent: null, kennelBrowseOpen: false }),
         openKennelBrowse: () => set({ kennelBrowseOpen: true, kennelConsent: null }),
+        setActivitySheetOpen: (open) => set({ activitySheetOpen: open }),
         removeSkill: (id) => {
           set((s) => ({ skills: s.skills.filter((k) => k.id !== id) }));
           toast("Removed. One fewer thing on Hachi's plate", 'success');

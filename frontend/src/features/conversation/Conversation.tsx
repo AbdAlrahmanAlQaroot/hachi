@@ -12,7 +12,10 @@ import { useSearch, useNavigate } from '@tanstack/react-router';
 import { useStore } from '../../lib/store/store';
 import { useHachiStatus } from '../../lib/hooks/useHachiStatus';
 import { useTaskStartBlocker } from '../../lib/hooks/useTaskStarter';
+import { useIsMobile } from '../../lib/hooks/useMediaQuery';
 import { Icon } from '../../components/icons/Icon';
+import { TopBarActions } from '../../components/shell/TopBarActions';
+import { RoundIconButton } from '../../components/ui/RoundIconButton';
 import { HachiMascot } from '../../components/brand/HachiMascot';
 import { LeashPrompt } from '../../components/brand/LeashPrompt';
 import type { Integration } from '../../lib/data/types';
@@ -42,7 +45,8 @@ import styles from './Conversation.module.css';
 // ---- Conversation component ----------------------------------------
 
 interface ConversationProps {
-  /** Controls placed in the header after New chat, such as the activity toggle. */
+  /** Controls placed after New chat, such as the activity toggle: in the header, or in
+   * the top bar on a phone. */
   headerActions?: ReactNode;
   /** A card that floats over the transcript's right side, such as the activity panel. */
   aside?: ReactNode;
@@ -80,6 +84,7 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
   const startTask = useStore((s) => s.startTask);
   const openSetup = useStore((s) => s.openSetup);
   const sessionsLoaded = useStore((s) => s.loaded.sessions);
+  const isMobile = useIsMobile();
   const icAllow = useStore((s) => s.icAllow);
   const icAlwaysAllow = useStore((s) => s.icAlwaysAllow);
   const icDeny = useStore((s) => s.icDeny);
@@ -313,51 +318,60 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
   return (
     <div className={aside ? [styles.root, styles.withAside].join(' ') : styles.root}>
       {/* ---- header ---- */}
-      <div className={styles.header}>
-        {/* Session title: click to open the session picker */}
-        <div className={styles.titleWrap}>
-          <button
-            ref={pickerButton}
-            type="button"
-            className={['hachi-session-title-btn', styles.sessionTitleButton]
-              .filter(Boolean)
-              .join(' ')}
-            aria-controls={pickerOpen ? 'recent-sessions' : undefined}
-            aria-expanded={pickerOpen}
-            onClick={() => setPickerOpen((v) => !v)}
-            // Names the action as well as the session; the bare label told users nothing
-            // about the picker, and a new chat's title would repeat the New chat button.
-            // Keeps the full title, which the 320px maxWidth truncates.
-            aria-label={`${sessionLabel}: switch conversation`}
-            title={`${sessionLabel}: switch conversation`}
-          >
-            <span className={styles.sessionTitle}>{sessionLabel}</span>
-            <span
-              className={[styles.chevron, pickerOpen ? styles.chevronOpen : styles.chevronClosed]
+      {/* A phone has no room for the header: New chat and the header's actions go to the
+          top bar, and conversations are listed in the menu. */}
+      {isMobile ? (
+        <TopBarActions>
+          <RoundIconButton icon="plus" label="New chat" onClick={startConversation} />
+          {headerActions}
+        </TopBarActions>
+      ) : (
+        <div className={styles.header}>
+          {/* Session title: click to open the session picker */}
+          <div className={styles.titleWrap}>
+            <button
+              ref={pickerButton}
+              type="button"
+              className={['hachi-session-title-btn', styles.sessionTitleButton]
                 .filter(Boolean)
                 .join(' ')}
+              aria-controls={pickerOpen ? 'recent-sessions' : undefined}
+              aria-expanded={pickerOpen}
+              onClick={() => setPickerOpen((v) => !v)}
+              // Names the action as well as the session; the bare label told users nothing
+              // about the picker, and a new chat's title would repeat the New chat button.
+              // Keeps the full title, which the 320px maxWidth truncates.
+              aria-label={`${sessionLabel}: switch conversation`}
+              title={`${sessionLabel}: switch conversation`}
             >
-              <Icon name="chevron-down" size={12} />
-            </span>
+              <span className={styles.sessionTitle}>{sessionLabel}</span>
+              <span
+                className={[styles.chevron, pickerOpen ? styles.chevronOpen : styles.chevronClosed]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                <Icon name="chevron-down" size={12} />
+              </span>
+            </button>
+            {pickerOpen && (
+              <SessionPicker
+                triggerRef={pickerButton}
+                sessions={sessions}
+                activeId={pastId ?? activeSessionId ?? null}
+                onSwitch={selectConversation}
+                onDelete={handleDeleteSession}
+                onCleanupEmpty={handleCleanupEmpty}
+                onClose={() => setPickerOpen(false)}
+              />
+            )}
+          </div>
+          <button type="button" className={styles.newChat} onClick={startConversation}>
+            <Icon name="plus" size={16} />
+            New chat
           </button>
-          {pickerOpen && (
-            <SessionPicker
-              triggerRef={pickerButton}
-              sessions={sessions}
-              activeId={pastId ?? activeSessionId ?? null}
-              onSwitch={selectConversation}
-              onDelete={handleDeleteSession}
-              onCleanupEmpty={handleCleanupEmpty}
-              onClose={() => setPickerOpen(false)}
-            />
-          )}
+          {headerActions && <div className={styles.headerActions}>{headerActions}</div>}
         </div>
-        <button type="button" className={styles.newChat} onClick={startConversation}>
-          <Icon name="plus" size={16} />
-          New chat
-        </button>
-        {headerActions && <div className={styles.headerActions}>{headerActions}</div>}
-      </div>
+      )}
 
       {/* Announces the completed reply to screen readers. Streaming updates the
           visible transcript on every chunk, but this only updates once per turn. */}
@@ -477,7 +491,8 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
       {!isPastSession && (
         <div className={styles.composerSlot}>
           <ConversationComposer
-            onOpenSessionsPicker={() => setPickerOpen(true)}
+            // A phone has no picker; its conversations are in the menu.
+            onOpenSessionsPicker={isMobile ? undefined : () => setPickerOpen(true)}
             onStartContinuous={() => setContinuousOpen(true)}
             gatewayReady={gatewayVoiceReady ?? false}
           />

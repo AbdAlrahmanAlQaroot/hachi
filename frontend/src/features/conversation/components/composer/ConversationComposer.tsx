@@ -19,7 +19,8 @@ import { VoiceWave } from './VoiceWave';
 import styles from './ConversationComposer.module.css';
 
 interface ConversationComposerProps {
-  onOpenSessionsPicker: () => void;
+  /** Opens the conversation picker for /sessions; without it, /sessions isn't offered. */
+  onOpenSessionsPicker?: () => void;
   onStartContinuous: () => void;
   gatewayReady: boolean;
 }

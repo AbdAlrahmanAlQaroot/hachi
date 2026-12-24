@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { createRootRoute, Outlet } from '@tanstack/react-router';
 import { Sidebar } from '../components/shell/Sidebar';
 import { SkipLink } from '../components/shell/SkipLink';
+import { TopBarSlotProvider } from '../components/shell/TopBarSlotProvider';
 import { GovernanceBar } from '../components/shell/GovernanceBar';
 import { GlobalOverlays, ReconnectingBanner } from '../components/overlays';
 import { useStore } from '../lib/store/store';
@@ -14,12 +15,18 @@ function RootLayout() {
   const dataMode = useStore((s) => s.dataMode);
   const isMobile = useIsMobile();
 
-  // C5: any page-level overlay (CommandPalette / SetupWizard / KennelConsent) should
+  // C5: any page-level overlay (CommandPalette / SetupWizard / KennelConsent / the
+  // phone's activity sheet) should
   // lock body scroll and make the app behind it inert. Otherwise the page scrolls
   // behind the scrim, a mouse user can click background controls, and a screen-reader
   // virtual cursor walks straight into the page behind the "modal".
   const anyOverlayOpen = useStore(
-    (s) => s.palette.open || s.setup.open || s.kennelConsent !== null || s.kennelBrowseOpen,
+    (s) =>
+      s.palette.open ||
+      s.setup.open ||
+      s.kennelConsent !== null ||
+      s.kennelBrowseOpen ||
+      s.activitySheetOpen,
   );
   useBodyScrollLock(anyOverlayOpen);
   const appRef = useRef<HTMLDivElement>(null);
@@ -83,7 +90,7 @@ function RootLayout() {
           style={{
             flex: 1,
             minWidth: 0,
-            // On mobile full height minus the 52px top-bar rendered inside Sidebar
+            // On mobile full height minus the top bar rendered inside Sidebar
             minHeight: 0,
             position: 'relative',
             display: 'flex',
@@ -104,5 +111,10 @@ function RootLayout() {
 }
 
 export const Route = createRootRoute({
-  component: RootLayout,
+  // The phone top bar's slot is shared by the shell and the page on screen.
+  component: () => (
+    <TopBarSlotProvider>
+      <RootLayout />
+    </TopBarSlotProvider>
+  ),
 });

@@ -32,10 +32,27 @@ describe('Conversation: the activity card lines up with the header', () => {
       /margin-right\s*:\s*calc\(var\(--aside-width\) \+ 2 \* var\(--space-4\)\)/,
     );
   });
+});
 
-  it('keeps the card and its toggle off a phone until the phone layout has them', () => {
-    const phone = phoneBlock(css);
-    expect(selectorBody(phone, '.headerActions, .aside') ?? '').toMatch(/display\s*:\s*none/);
+describe('Phone: the top bar and the activity sheet line up', () => {
+  const bar = selectorBody(phoneBlock(stylesheet('../src/styles/responsive.css')), '.hachi-topbar');
+  const button = ruleBody(stylesheet('../src/components/ui/RoundIconButton.module.css'), 'button');
+  const panel = stylesheet('../src/features/activity/ActivityPanel.module.css');
+  const padding = (body: string | null) => body?.match(/padding\s*:\s*([^;]+);/)?.[1].trim();
+
+  it("puts each round button's circle 16px from the edge of the screen", () => {
+    // The bar pads 16px less the button's own padding, which keeps its fill off the edge.
+    expect(padding(button)).toBe('calc(var(--space-1) * 1.5)');
+    expect(padding(bar)).toBe('0 calc(var(--space-4) - var(--space-1) * 1.5)');
+    expect(button).toMatch(/background-clip\s*:\s*content-box/);
+  });
+
+  it('gives the sheet a head the height of the top bar, its close button where Activity was', () => {
+    const head = selectorBody(panel, '.sheet .head');
+    expect(bar).toMatch(/height\s*:\s*var\(--shell-topbar-height\)/);
+    expect(head).toMatch(/min-height\s*:\s*var\(--shell-topbar-height\)/);
+    // Top and right as the bar pads them; the title keeps the panel's left edge.
+    expect(padding(head)).toBe(`${padding(bar)} 0 var(--space-4)`);
   });
 });
 
@@ -50,12 +67,14 @@ describe('Activity panel: an approval keeps its title on one line (BB-39)', () =
   });
 });
 
-it('keeps New chat on the session title row on a phone', () => {
-  const header = ruleBody(
-    phoneBlock(stylesheet('../src/features/conversation/Conversation.module.css')),
-    'header',
+it("keeps New chat on the top bar's one row on a phone", () => {
+  // A phone shows the chat's New chat in the top bar instead of the chat header.
+  const bar = selectorBody(phoneBlock(stylesheet('../src/styles/responsive.css')), '.hachi-topbar');
+  expect(bar).toMatch(/display\s*:\s*flex/);
+  expect(bar).not.toMatch(/flex-wrap\s*:\s*wrap/);
+  expect(ruleBody(stylesheet('../src/components/ui/RoundIconButton.module.css'), 'button')).toMatch(
+    /flex-shrink\s*:\s*0/,
   );
-  expect(header ?? '').not.toMatch(/flex-wrap\s*:\s*wrap/);
 });
 
 it('keeps the empty message bar one line tall on a phone', () => {

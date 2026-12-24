@@ -2622,7 +2622,8 @@ Approvals show one line with Decline and Allow once, weighted as the leash card 
 The panel's toggle sits in the conversation header after New chat and shows the live counts while the panel is closed.
 It remembers whether you left it open, and starts open unless you have no conversations yet.
 On screens 1200px and wider the conversation slides over to make room for the open card; narrower, the card floats over it.
-A phone has no room for the card, so it shows the chat alone until the phone layout gives the panel a screen of its own.
+A phone has no room for the card or the chat header.
+There New chat and Activity sit in the top bar, Activity opens the panel as a sheet over the whole screen, and the menu lists recent conversations above the pages.
 A first visit opens an empty chat with Today's welcome and starters; after that, Home opens your last chat.
 `/conversation` redirects to Home and keeps `?session=`, so old links still open past conversations.
 Today's ask box and its starter chips went: the message bar starts tasks, and the empty chat has starters.

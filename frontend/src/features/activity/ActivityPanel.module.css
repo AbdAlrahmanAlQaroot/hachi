@@ -191,3 +191,34 @@
   flex-shrink: 0;
   color: var(--hachi-success);
 }
+
+/* ---- On a phone, inside ActivitySheet ---- */
+
+/* The panel fills the screen, and its head takes the place of the top bar it covers:
+   the same height, with the close button where the activity button was. */
+.sheet {
+  flex: 1;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+}
+
+.sheet .head {
+  min-height: var(--shell-topbar-height);
+  padding: 0 calc(var(--space-4) - var(--space-1) * 1.5) 0 var(--space-4);
+}
+
+.sheet .body {
+  flex: 1;
+}
+
+.close {
+  display: flex;
+  margin-left: auto;
+}
+
+/* Links stay one text line tall, and their padding reaches out to a 44px target. */
+.sheet .link {
+  padding: var(--space-3) 0;
+  margin: calc(var(--space-3) * -1) 0;
+}

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { initApprovals } from '../src/lib/data/fixtures';
+import { initApprovals, sessions } from '../src/lib/data/fixtures';
 import { Sidebar } from '../src/components/shell/Sidebar';
 import { useStore } from '../src/lib/store/store';
 import { phoneBlock, ruleBody, stylesheet } from './module-css';
@@ -14,7 +14,7 @@ vi.mock('@tanstack/react-router', () => ({
     </a>
   ),
   useNavigate: () => vi.fn(),
-  useLocation: () => ({ pathname: '/' }),
+  useLocation: () => ({ pathname: '/', search: {} }),
 }));
 
 /** jsdom has no matchMedia; answer the phone-width query the shell asks. */
@@ -158,6 +158,35 @@ describe('Sidebar drawer on a phone (BB-269)', () => {
     fireEvent.blur(screen.getByRole('link', { name: 'Settings' }));
 
     expect(menu.getAttribute('aria-expanded')).toBe('true');
+  });
+});
+
+describe('Sidebar drawer: recent conversations', () => {
+  it('lists them in the phone menu, and closes the menu when you choose one', () => {
+    const switchSession = vi.fn();
+    useStore.setState({ sessions, switchSession });
+    stubViewport(true);
+    render(<Sidebar />);
+    const menu = screen.getByRole('button', { name: 'Open navigation' });
+    fireEvent.click(menu);
+
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Recent conversations' })).getByRole('button', {
+        name: sessions[1].title,
+      }),
+    );
+
+    expect(switchSession).toHaveBeenCalledWith(sessions[1].id);
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(menu);
+  });
+
+  it('leaves them out of the desktop sidebar, which has the conversation picker', () => {
+    useStore.setState({ sessions });
+    stubViewport(false);
+    render(<Sidebar />);
+
+    expect(screen.queryByRole('region', { name: 'Recent conversations' })).toBeNull();
   });
 });
 

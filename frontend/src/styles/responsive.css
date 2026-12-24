@@ -56,16 +56,17 @@
     pointer-events: auto;
   }
 
-  /* Mobile top-bar: always visible, holds hamburger + brand title */
+  /* The phone top bar: the menu button, the title, and the page's own buttons, their
+     32px circles 16px from each edge. */
   .hachi-topbar {
     display: flex;
     align-items: center;
     height: var(--shell-topbar-height);
-    padding: 0 16px;
+    padding: 0 calc(var(--space-4) - var(--space-1) * 1.5);
     background: var(--hachi-surface);
     border-bottom: 0.5px solid var(--hachi-line);
     flex-shrink: 0;
-    gap: 12px;
+    gap: var(--space-1);
     position: relative;
     z-index: 10;
   }
@@ -81,26 +82,6 @@
   /* Drawer links: touch-sized rows */
   .hachi-nav-item {
     min-height: calc(var(--space-7) - var(--space-1));
-  }
-
-  /* Hamburger button */
-  .hachi-hamburger {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
-    border: none;
-    background: transparent;
-    color: var(--hachi-ink);
-    cursor: pointer;
-    flex-shrink: 0;
-    padding: 0;
-  }
-
-  .hachi-hamburger:hover {
-    background: var(--hachi-cream);
   }
 
   /* GovernanceBar: wrap items on narrow widths */

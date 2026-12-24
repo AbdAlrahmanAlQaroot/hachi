@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { allowAlways, approve, decline } from '../src/features/approvals/data';
 import { ACTIVITY_OPEN_KEY } from '../src/features/activity/useActivityPanel';
@@ -99,5 +99,138 @@ describe('Home: the activity panel', () => {
     vi.advanceTimersByTime(500);
     fireEvent.click(always);
     expect(allowAlways).toHaveBeenCalledWith(first.id);
+  });
+});
+
+describe('Home on a phone', () => {
+  const WAIT = { timeout: 5000 };
+
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(max-width: 767px)',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+  });
+
+  /** Renders Home and returns the top bar once Home has put its buttons there. */
+  async function visitPhoneHome() {
+    const history = createMemoryHistory({ initialEntries: ['/'] });
+    render(<RouterProvider router={createRouter({ routeTree, history })} />);
+    const bar = within(await screen.findByRole('banner', {}, WAIT));
+    await bar.findByRole('button', { name: 'New chat' }, WAIT);
+    return bar;
+  }
+
+  function goToWork(bar: ReturnType<typeof within>) {
+    fireEvent.click(bar.getByRole('button', { name: 'Open navigation' }));
+    const nav = within(screen.getByRole('navigation', { name: 'Main' }));
+    fireEvent.click(nav.getByRole('link', { name: 'Work' }));
+  }
+
+  it('puts New chat and Activity in the top bar, in place of the chat header', async () => {
+    const bar = await visitPhoneHome();
+
+    expect(bar.getByRole('button', { name: 'Activity, 1 needs you' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /switch conversation$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Activity panel' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Activity' })).toBeNull();
+  });
+
+  it('starts a new chat from the top bar', async () => {
+    useStore.setState({
+      messages: [{ id: 1, role: 'you', text: 'An earlier question', cards: [] }],
+    });
+    const bar = await visitPhoneHome();
+    expect(screen.getByText('An earlier question')).toBeVisible();
+
+    fireEvent.click(bar.getByRole('button', { name: 'New chat' }));
+
+    expect(screen.queryByText('An earlier question')).toBeNull();
+  });
+
+  it('opens activity over the screen, and Escape gives focus back to its button', async () => {
+    const bar = await visitPhoneHome();
+    const button = bar.getByRole('button', { name: 'Activity, 1 needs you' });
+
+    fireEvent.click(button);
+    const sheet = screen.getByRole('dialog', { name: 'Activity' });
+    expect(sheet).toHaveAttribute('aria-modal', 'true');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(document.activeElement).toBe(
+      within(sheet).getByRole('button', { name: 'Close activity' }),
+    );
+
+    fireEvent.keyDown(within(sheet).getByRole('button', { name: 'Close activity' }), {
+      key: 'Escape',
+    });
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('hides the app behind the sheet from screen readers until it closes', async () => {
+    const bar = await visitPhoneHome();
+    const banner = screen.getByRole('banner');
+    fireEvent.click(bar.getByRole('button', { name: 'Activity, 1 needs you' }));
+    expect(banner.closest('[aria-hidden="true"]')).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close activity' }));
+
+    expect(banner.closest('[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('leaves /sessions out of the message bar, since the menu lists conversations (BB-50)', async () => {
+    await visitPhoneHome();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message Hachi' }), {
+      target: { value: '/' },
+    });
+
+    expect(screen.getByRole('option', { name: /^\/memory/ })).toBeVisible();
+    expect(screen.queryByRole('option', { name: /^\/sessions/ })).toBeNull();
+  });
+
+  it('closes activity from its close button', async () => {
+    const bar = await visitPhoneHome();
+    fireEvent.click(bar.getByRole('button', { name: 'Activity, 1 needs you' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close activity' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('sends Allow once from the sheet through approve, on a full-size button (BB-259)', async () => {
+    const bar = await visitPhoneHome();
+    fireEvent.click(bar.getByRole('button', { name: 'Activity, 1 needs you' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Activity' }));
+    const allow = sheet.getByRole('button', { name: `Allow once: ${first.request}` });
+
+    expect(allow).toHaveStyle({ height: '44px' });
+    fireEvent.click(allow);
+
+    expect(approve).toHaveBeenCalledWith(first.id);
+  });
+
+  it('keeps New chat and Activity to Home', async () => {
+    const bar = await visitPhoneHome();
+
+    goToWork(bar);
+
+    await waitFor(() => expect(bar.queryByRole('button', { name: 'New chat' })).toBeNull(), WAIT);
+    expect(bar.queryByRole('button', { name: /^Activity/ })).toBeNull();
+  });
+
+  it('opens a conversation from the menu on Home, from another page', async () => {
+    const bar = await visitPhoneHome();
+    goToWork(bar);
+    await waitFor(() => expect(bar.queryByRole('button', { name: 'New chat' })).toBeNull(), WAIT);
+
+    fireEvent.click(bar.getByRole('button', { name: 'Open navigation' }));
+    const recent = within(screen.getByRole('region', { name: 'Recent conversations' }));
+    fireEvent.click(recent.getByRole('button', { name: 'Reply to Priya about Q3' }));
+
+    expect(await bar.findByRole('button', { name: 'New chat' }, WAIT)).toBeVisible();
+    expect(useStore.getState().sessions.find((s) => s.active)?.id).toBe('s2');
   });
 });

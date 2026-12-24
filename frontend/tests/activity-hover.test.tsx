@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { ActivityButton } from '../src/features/activity/ActivityButton';
 import { ActivityPanel } from '../src/features/activity/ActivityPanel';
+import { ActivitySheet } from '../src/features/activity/ActivitySheet';
 import { ActivityToggle } from '../src/features/activity/ActivityToggle';
 import { finished, initApprovals, routines, runs } from '../src/lib/data/fixtures';
 import { useStore } from '../src/lib/store/store';
@@ -22,6 +24,11 @@ vi.mock('@tanstack/react-router', () => ({
 
 const MODULES: CssModules = import.meta.glob<{ default: Record<string, string> }>(
   '../src/features/activity/**/*.module.css',
+  { eager: true },
+);
+
+const ROUND_BUTTON: CssModules = import.meta.glob<{ default: Record<string, string> }>(
+  '../src/components/ui/RoundIconButton.module.css',
   { eager: true },
 );
 
@@ -65,7 +72,34 @@ describe('Activity: inline styles must not shadow hover and focus rules (BB-201)
     fireEvent.click(screen.getAllByRole('button', { name: /wants to/ })[0]);
 
     const { findings, checked } = shadowed(container, allRules(MODULES));
-    expect(Object.keys(MODULES)).toHaveLength(3);
+    expect(Object.keys(MODULES)).toHaveLength(4);
+    expect(checked).toBeGreaterThanOrEqual(6);
+    expect(findings).toEqual([]);
+  });
+
+  it('every hover rule in the phone sheet and its button can apply', () => {
+    useStore.setState({ approvals: initApprovals(), runs, routines, finished, streaming: false });
+    const decide = () => undefined;
+    render(
+      <>
+        <ActivityButton open onOpen={decide} controls="activity" />
+        <ActivitySheet
+          id="activity"
+          onClose={decide}
+          onAllowOnce={decide}
+          onAlwaysAllow={decide}
+          onDecline={decide}
+        />
+      </>,
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: /wants to/ })[0]);
+
+    // The sheet renders outside the app, straight into the body.
+    const { findings, checked } = shadowed(
+      document.body,
+      allRules({ ...MODULES, ...ROUND_BUTTON }),
+    );
+    expect(Object.keys(ROUND_BUTTON)).toHaveLength(1);
     expect(checked).toBeGreaterThanOrEqual(6);
     expect(findings).toEqual([]);
   });

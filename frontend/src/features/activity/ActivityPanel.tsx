@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '../../components/icons/Icon';
+import { RoundIconButton } from '../../components/ui/RoundIconButton';
 import { useHachiStatus } from '../../lib/hooks/useHachiStatus';
 import { useStore } from '../../lib/store/store';
 import { statusMeta } from '../../lib/ui/status';
@@ -20,9 +21,18 @@ export interface ActivityPanelProps {
   onAllowOnce: (id: number) => void;
   onAlwaysAllow: (id: number) => void;
   onDecline: (id: number) => void;
+  /** Given when the panel fills a phone screen inside ActivitySheet: it adds a close
+   * button and sizes its items for a finger. */
+  onClose?: () => void;
 }
 
-export function ActivityPanel({ id, onAllowOnce, onAlwaysAllow, onDecline }: ActivityPanelProps) {
+export function ActivityPanel({
+  id,
+  onAllowOnce,
+  onAlwaysAllow,
+  onDecline,
+  onClose,
+}: ActivityPanelProps) {
   const navigate = useNavigate();
   const { state } = useHachiStatus();
   const approvals = useStore((s) => s.approvals);
@@ -48,8 +58,15 @@ export function ActivityPanel({ id, onAllowOnce, onAlwaysAllow, onDecline }: Act
     );
   }
 
+  // Inside the sheet's dialog the panel is no landmark of its own; the dialog has its name.
+  const Root = onClose ? 'div' : 'aside';
+
   return (
-    <aside id={id} aria-labelledby={`${id}-title`} className={styles.panel}>
+    <Root
+      id={onClose ? undefined : id}
+      aria-labelledby={onClose ? undefined : `${id}-title`}
+      className={onClose ? [styles.panel, styles.sheet].join(' ') : styles.panel}
+    >
       <div className={styles.head}>
         <h2 id={`${id}-title`} className={styles.title}>
           Activity
@@ -62,6 +79,11 @@ export function ActivityPanel({ id, onAllowOnce, onAlwaysAllow, onDecline }: Act
           />
           {STATUS_TEXT[state]}
         </span>
+        {onClose && (
+          <span className={styles.close}>
+            <RoundIconButton icon="x" label="Close activity" onClick={onClose} />
+          </span>
+        )}
       </div>
 
       <div className={styles.body}>
@@ -94,6 +116,7 @@ export function ActivityPanel({ id, onAllowOnce, onAlwaysAllow, onDecline }: Act
                 onAllowOnce={() => onAllowOnce(a.id)}
                 onAlwaysAllow={() => onAlwaysAllow(a.id)}
                 onDecline={() => onDecline(a.id)}
+                isTouch={Boolean(onClose)}
               />
             ))}
           </PanelSection>
@@ -169,7 +192,7 @@ export function ActivityPanel({ id, onAllowOnce, onAlwaysAllow, onDecline }: Act
           </PanelSection>
         )}
       </div>
-    </aside>
+    </Root>
   );
 }
 

@@ -21,6 +21,12 @@
   cursor: pointer;
 }
 
+/* The line stays one text line tall, and its padding reaches out to a 44px target. */
+.touch .line {
+  padding: var(--space-3) 0;
+  margin: calc(var(--space-3) * -1) 0;
+}
+
 .request {
   flex: 1;
   min-width: 0;
