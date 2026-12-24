@@ -92,10 +92,12 @@ function SidebarContents({
 
   return (
     <>
-      {/* Mascot */}
-      <div className={styles.mascot} role="img" aria-label={label}>
-        <HachiMascot state={state} scale={3} decor={false} />
-      </div>
+      {/* Mascot: the phone menu shows it smaller, in its header */}
+      {!onNavClick && (
+        <div className={styles.mascot} role="img" aria-label={label}>
+          <HachiMascot state={state} scale={3} decor={false} />
+        </div>
+      )}
 
       {/* Search / palette button */}
       <button
@@ -246,6 +248,7 @@ export function Sidebar() {
   const searchRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
   const isPageScrolled = usePageScrolled('hachi-main', location.pathname);
+  const { state, label } = useHachiStatus();
 
   // Close drawer on route change
   useEffect(() => {
@@ -330,9 +333,17 @@ export function Sidebar() {
             borderRight: 'var(--border)',
             display: 'flex',
             flexDirection: 'column',
-            padding: '8px 8px 12px',
+            padding: '0 8px 12px',
           }}
         >
+          {/* The menu covers the top bar, so it has its own header and close button. */}
+          <div className={styles.drawerHead}>
+            <span className={styles.drawerMark} role="img" aria-label={label}>
+              <HachiMascot state={state} scale={2.5} decor={false} />
+            </span>
+            <span className={styles.drawerTitle}>hachi</span>
+            <RoundIconButton icon="x" label="Close menu" onClick={dismissDrawer} />
+          </div>
           <SidebarContents searchRef={searchRef} onNavClick={dismissDrawer} />
         </aside>
       </>

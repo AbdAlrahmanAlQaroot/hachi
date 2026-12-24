@@ -2979,6 +2979,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: The link list was the only flexible row between fixed rows that used most of the height, and the drawer started at the top of the screen with the list still scrolling inside it.
 - Fix: The links are compact on desktop and the budget widget is shorter, so the list fits an 800px-tall window.
   The drawer starts under the top bar, scrolls as one piece, closes when focus leaves it, and returns focus to the menu button on Escape.
+  BB-360 later moved the drawer over the top bar, with its own close button in its header.
   The sidebar's right edge uses the `--border` hairline like the other shell edges.
 - Avoid: Don't put a scroller inside a scroller.
   Check a fixed sidebar at 800px tall before adding a row to it.
@@ -3738,6 +3739,15 @@ for (const logo of logos) {
 - Fix: the text box hides sideways overflow and its scrollbar, the placeholder ends in an ellipsis, and a phone shows the short placeholder "Message Hachi".
 - Avoid: when one axis of a box scrolls, set the other axis's overflow too, or content held to one line scrolls it.
 - Locked by: `frontend/tests/layout-rules.test.ts` (`never shows a scrollbar inside the message bar`) and `frontend/tests/home-activity.test.tsx` (`keeps the message bar placeholder short enough for a phone`).
+
+### BB-360: The phone menu sat under the top bar, which cut into it
+
+- Symptom: with the menu open on a phone, the top bar sat over the menu's top edge, and a strip of the chat showed between them.
+- Root cause: the bar sits in the page's flow, while the menu and its dimming layer were pinned to the screen 56px down, so the two lined up only while nothing shifted the page.
+  The approved mockup had the menu cover the bar, with its own header.
+- Fix: the menu and its dimming layer cover the screen from the top, and the menu has a header as tall as the bar, with the Hachi mark, the wordmark, and a close button that gives focus back to the menu button.
+- Avoid: don't line up an element in the page's flow with one pinned to the screen at a fixed offset; pin both, or neither.
+- Locked by: `frontend/tests/sidebar.test.tsx` (`covers the screen from the top, so the top bar never cuts into it` and `has its own close button, which gives focus back to the menu button`).
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

@@ -10,8 +10,9 @@
      (visibility keeps it out of the tab order). Open: on-screen. */
   .hachi-sidebar-drawer {
     position: fixed;
-    /* Starts under the top bar, so the menu button stays in reach to close it (BB-269). */
-    top: var(--shell-topbar-height);
+    /* Covers the screen from the top, top bar included, with its own close button in its
+       header (BB-269, BB-360). */
+    top: 0;
     left: 0;
     bottom: 0;
     width: 280px;
@@ -44,7 +45,6 @@
   .hachi-drawer-backdrop {
     position: fixed;
     inset: 0;
-    top: var(--shell-topbar-height);
     background: rgba(0, 0, 0, 0.35);
     z-index: 199;
     opacity: 0;
