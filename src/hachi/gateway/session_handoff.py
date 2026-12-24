@@ -11,6 +11,8 @@ import logging
 import sqlite3
 from typing import TYPE_CHECKING
 
+from hachi.core.llm import make_history_portable, same_endpoint
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -46,6 +48,8 @@ class SessionHandoffMixin:
         """
         self._session_id, previous._session_id = previous._session_id, self._session_id
         self.memory.carry_over(previous.memory)
+        if not same_endpoint(previous.loop.llm_client, self.loop.llm_client):
+            make_history_portable(self.memory.history)
         self._turn_log = previous._turn_log
         self._title_generated = previous._title_generated
         self._resumed_transcript = previous._resumed_transcript

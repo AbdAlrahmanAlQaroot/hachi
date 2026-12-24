@@ -6,9 +6,9 @@ import json
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
-    from hachi.core.llm._client import ToolCall
+    from hachi.core.llm._client import BaseLLMClient, Message, ToolCall
 
 
 def extract_extra_content(raw: Mapping[str, Any]) -> dict[str, Any]:
@@ -40,6 +40,43 @@ def strip_extra_content(
     if isinstance(content, str):
         return content
     return [{k: v for k, v in block.items() if k != "extra_content"} for block in content]
+
+
+def same_endpoint(first: BaseLLMClient, second: BaseLLMClient) -> bool:
+    """Return whether two clients send their requests to the same provider API."""
+    first_url: object = getattr(first, "base_url", None)
+    return first_url == getattr(second, "base_url", None)
+
+
+def make_history_portable(messages: Sequence[Message]) -> None:
+    """Rewrite the tool calls in *messages* so that any provider accepts them.
+
+    Drops ``extra_content`` and renumbers the call ids, because providers reject
+    unknown fields and each other's id formats. The messages keep their identity and
+    get new content blocks.
+
+    Args:
+        messages: The history to rewrite, oldest first.
+    """
+    ids: dict[str, str] = {}
+    count = 0
+    for message in messages:
+        if isinstance(message.content, str):
+            continue
+        blocks: list[dict[str, Any]] = []
+        for block in message.content:
+            key = {"tool_use": "id", "tool_result": "tool_use_id"}.get(block.get("type", ""))
+            if key is None:
+                blocks.append(block)
+                continue
+            old_id = str(block.get(key, ""))
+            if key == "id" or old_id not in ids:
+                ids[old_id] = f"call{count:05d}"
+                count += 1
+            portable = {k: v for k, v in block.items() if k != "extra_content"}
+            portable[key] = ids[old_id]
+            blocks.append(portable)
+        message.content = blocks
 
 
 def merge_stream_tool_call_delta(

@@ -11,7 +11,7 @@ import pytest
 
 from hachi.cli.gateway_runtime import _InProcessGatewayRuntime
 from hachi.core.agent import ExecutionLoop, ToolRegistry
-from hachi.core.llm import CostTracker, LLMResponse
+from hachi.core.llm import CostTracker, LLMResponse, Message
 from hachi.core.memory import MemoryManager
 from hachi.core.sessions import SessionStore
 from hachi.gateway.orchestrator import AgentSession
@@ -180,3 +180,44 @@ def test_a_shutdown_during_a_turn_after_a_provider_change_leaves_no_empty_sessio
 
     assert store.count_sessions_before("9999") == 1
     assert _transcript(store) == [["My project is called Lantern.", "reply"]]
+
+
+@pytest.mark.parametrize(
+    "new_url,kept", [("https://gemini.test", True), ("https://other.test", False)]
+)
+def test_only_the_same_provider_gets_its_tool_call_metadata_back(
+    live: tuple[_InProcessGatewayRuntime, _Model, SessionStore], new_url: str, kept: bool
+) -> None:
+    runtime, _model, _store = live
+    runtime.chat("chat", "My project is called Lantern.")
+    old = runtime._agents["chat"]
+    old.loop.llm_client.base_url = "https://gemini.test"
+    use = {
+        "type": "tool_use",
+        "id": "functions.look:0",
+        "name": "look",
+        "input": {},
+        "extra_content": {"google": {"thought_signature": "s"}},
+    }
+    result = {"type": "tool_result", "tool_use_id": "functions.look:0", "content": "ok"}
+    old.memory._history += [
+        Message(role="assistant", content=[use]),
+        Message(role="user", content=[result]),
+    ]
+    boot = _boot
+
+    def boot_at_new_url(db_path: str, model: _Model) -> AgentSession:
+        session = boot(db_path, model)
+        session.loop.llm_client.base_url = new_url
+        return session
+
+    with patch(f"{__name__}._boot", side_effect=boot_at_new_url):
+        runtime.remove_provider("old")
+
+    assert runtime._agents["chat"] is not old
+    carried_use, carried_result = (
+        m.content[0] for m in runtime._agents["chat"].memory.history[-2:]
+    )
+    assert ("extra_content" in carried_use) is kept
+    assert (carried_use["id"] == "functions.look:0") is kept
+    assert carried_result["tool_use_id"] == carried_use["id"]

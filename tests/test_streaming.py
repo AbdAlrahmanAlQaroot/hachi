@@ -884,6 +884,36 @@ def test_anthropic_history_drops_gemini_extra_content() -> None:
     assert "extra_content" in block
 
 
+def test_portable_history_suits_any_provider() -> None:
+    from hachi.core.llm._tool_call_metadata import make_history_portable
+
+    def turn(answer: str) -> list[Message]:
+        use = {
+            "type": "tool_use",
+            "id": "functions.look:0",
+            "name": "look",
+            "input": {"value": answer},
+            "extra_content": {"google": {"thought_signature": "s"}},
+        }
+        result = {"type": "tool_result", "tool_use_id": "functions.look:0", "content": answer}
+        return [Message(role="assistant", content=[use]), Message(role="user", content=[result])]
+
+    history = [Message(role="user", content="hi"), *turn("first"), *turn("second")]
+
+    make_history_portable(history)
+    make_history_portable(history)
+
+    uses, results = (
+        [m.content[0] for m in history if m.role == role and isinstance(m.content, list)]
+        for role in ("assistant", "user")
+    )
+    assert [set(use) for use in uses] == [{"type", "id", "name", "input"}] * 2
+    assert [use["id"] for use in uses] == [result["tool_use_id"] for result in results]
+    assert len({use["id"] for use in uses}) == 2
+    assert all(len(use["id"]) == 9 and use["id"].isalnum() for use in uses)
+    assert history[0].content == "hi"
+
+
 def test_openai_stream_preserves_gemini_extra_content() -> None:
     client = _make_openai_client()
     signature = "test-gemini-stream-signature"
