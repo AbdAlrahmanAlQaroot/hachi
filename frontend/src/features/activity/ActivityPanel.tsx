@@ -1,7 +1,7 @@
 // ActivityPanel: what Hachi is doing, beside the conversation. Each section is a plain
 // heading over one list, and a section with nothing in it doesn't show.
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Icon } from '../../components/icons/Icon';
 import { RoundIconButton } from '../../components/ui/RoundIconButton';
@@ -42,6 +42,7 @@ export function ActivityPanel({
   const openRun = useStore((s) => s.openRun);
   const setWorkFilter = useStore((s) => s.setWorkFilter);
   const isEmpty = approvals.length + runs.length + routines.length + finished.length === 0;
+  const [isScrolled, setIsScrolled] = useState(false);
 
   function workLink(label: string, filter: string) {
     return (
@@ -67,7 +68,7 @@ export function ActivityPanel({
       aria-labelledby={onClose ? undefined : `${id}-title`}
       className={onClose ? [styles.panel, styles.sheet].join(' ') : styles.panel}
     >
-      <div className={styles.head}>
+      <div className={styles.head} data-scrolled={onClose && isScrolled ? 'true' : undefined}>
         <h2 id={`${id}-title`} className={styles.title}>
           Activity
         </h2>
@@ -86,7 +87,10 @@ export function ActivityPanel({
         )}
       </div>
 
-      <div className={styles.body}>
+      <div
+        className={styles.body}
+        onScroll={onClose ? (e) => setIsScrolled(e.currentTarget.scrollTop > 0) : undefined}
+      >
         {isEmpty && (
           <p className={styles.empty}>
             Nothing yet. What Hachi works on, watches and finishes shows up here.

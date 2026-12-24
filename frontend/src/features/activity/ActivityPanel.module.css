@@ -195,17 +195,25 @@
 /* ---- On a phone, inside ActivitySheet ---- */
 
 /* The panel fills the screen, and its head takes the place of the top bar it covers:
-   the same height, with the close button where the activity button was. */
+   the same height and color, with the close button where the activity button was,
+   and an edge only once the list scrolls under it. */
 .sheet {
   flex: 1;
   max-height: none;
   border: none;
   border-radius: 0;
+  background: var(--hachi-canvas);
 }
 
 .sheet .head {
   min-height: var(--shell-topbar-height);
   padding: 0 calc(var(--space-4) - var(--space-1) * 1.5) 0 var(--space-4);
+  border-bottom-color: transparent;
+  transition: border-color var(--transition);
+}
+
+.sheet .head[data-scrolled="true"] {
+  border-bottom-color: var(--hachi-line);
 }
 
 .sheet .body {

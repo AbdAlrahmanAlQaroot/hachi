@@ -8,6 +8,7 @@ import { BudgetWidget } from './BudgetWidget';
 import { RecentConversations } from './RecentConversations';
 import { RoundIconButton } from '../ui/RoundIconButton';
 import { TopBarSlot } from './TopBarSlot';
+import { usePageScrolled } from './usePageScrolled';
 import { useStore } from '../../lib/store/store';
 import { useHachiStatus } from '../../lib/hooks/useHachiStatus';
 import { useIsMobile } from '../../lib/hooks/useMediaQuery';
@@ -244,6 +245,7 @@ export function Sidebar() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
+  const isPageScrolled = usePageScrolled('hachi-main', location.pathname);
 
   // Close drawer on route change
   useEffect(() => {
@@ -283,7 +285,11 @@ export function Sidebar() {
     return (
       <>
         {/* Top bar: always visible on mobile */}
-        <div className="hachi-topbar" role="banner">
+        <div
+          className="hachi-topbar"
+          role="banner"
+          data-scrolled={isPageScrolled ? 'true' : undefined}
+        >
           <RoundIconButton
             ref={menuButtonRef}
             icon={drawerOpen ? 'x' : 'menu'}

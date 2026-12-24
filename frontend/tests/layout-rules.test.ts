@@ -47,6 +47,29 @@ describe('Phone: the top bar and the activity sheet line up', () => {
     expect(button).toMatch(/background-clip\s*:\s*content-box/);
   });
 
+  it('centers the wordmark between the buttons on either side', () => {
+    // Equal side columns keep the title centered on the screen, whatever each side holds.
+    expect(bar).toMatch(/grid-template-columns\s*:\s*1fr auto 1fr/);
+    expect(ruleBody(stylesheet('../src/components/shell/TopBarSlot.module.css'), 'slot')).toMatch(
+      /justify-self\s*:\s*end/,
+    );
+  });
+
+  it("takes the page's color and shows its edge only once the page scrolls under it", () => {
+    const phone = phoneBlock(stylesheet('../src/styles/responsive.css'));
+    expect(bar).toMatch(/background\s*:\s*var\(--hachi-canvas\)/);
+    expect(bar).toMatch(/border-bottom\s*:\s*var\(--border-width\) solid transparent/);
+    expect(selectorBody(phone, '.hachi-topbar[data-scrolled="true"]')).toMatch(
+      /border-bottom-color\s*:\s*var\(--hachi-line\)/,
+    );
+    // The sheet that covers the bar does the same.
+    expect(ruleBody(panel, 'sheet')).toMatch(/background\s*:\s*var\(--hachi-canvas\)/);
+    expect(selectorBody(panel, '.sheet .head')).toMatch(/border-bottom-color\s*:\s*transparent/);
+    expect(selectorBody(panel, '.sheet .head[data-scrolled="true"]')).toMatch(
+      /border-bottom-color\s*:\s*var\(--hachi-line\)/,
+    );
+  });
+
   it('gives the sheet a head the height of the top bar, its close button where Activity was', () => {
     const head = selectorBody(panel, '.sheet .head');
     expect(bar).toMatch(/height\s*:\s*var\(--shell-topbar-height\)/);
@@ -70,8 +93,8 @@ describe('Activity panel: an approval keeps its title on one line (BB-39)', () =
 it("keeps New chat on the top bar's one row on a phone", () => {
   // A phone shows the chat's New chat in the top bar instead of the chat header.
   const bar = selectorBody(phoneBlock(stylesheet('../src/styles/responsive.css')), '.hachi-topbar');
-  expect(bar).toMatch(/display\s*:\s*flex/);
-  expect(bar).not.toMatch(/flex-wrap\s*:\s*wrap/);
+  expect(bar).toMatch(/display\s*:\s*grid/);
+  expect(bar).toMatch(/grid-template-columns\s*:\s*1fr auto 1fr/);
   expect(ruleBody(stylesheet('../src/components/ui/RoundIconButton.module.css'), 'button')).toMatch(
     /flex-shrink\s*:\s*0/,
   );

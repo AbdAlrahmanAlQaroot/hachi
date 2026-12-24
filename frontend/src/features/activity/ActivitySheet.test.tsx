@@ -23,6 +23,11 @@ afterEach(() => {
   useStore.setState(INITIAL, true);
 });
 
+function parentOf(el: HTMLElement): HTMLElement {
+  if (!el.parentElement) throw new Error('expected a parent element');
+  return el.parentElement;
+}
+
 function renderSheet(onClose = vi.fn()) {
   useStore.setState({ approvals: [first], runs: [], routines: [], finished: [] });
   const view = render(
@@ -74,6 +79,18 @@ describe('ActivitySheet', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close activity' }));
 
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('shows the edge under its head only once its list scrolls', () => {
+    const { sheet } = renderSheet();
+    const head = parentOf(within(sheet).getByRole('heading', { name: 'Activity' }));
+    const list = parentOf(within(sheet).getByRole('region', { name: /^Needs you/ }));
+    expect(head.hasAttribute('data-scrolled')).toBe(false);
+
+    list.scrollTop = 60;
+    fireEvent.scroll(list);
+
+    expect(head.getAttribute('data-scrolled')).toBe('true');
   });
 
   it('renders outside the app, straight into the body', () => {

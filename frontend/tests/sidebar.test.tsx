@@ -161,6 +161,32 @@ describe('Sidebar drawer on a phone (BB-269)', () => {
   });
 });
 
+describe('Phone top bar', () => {
+  it('shows its edge once the page under it scrolls, and not before', () => {
+    stubViewport(true);
+    render(
+      <>
+        <Sidebar />
+        <main id="hachi-main">
+          <div data-testid="page" />
+        </main>
+      </>,
+    );
+    const bar = screen.getByRole('banner');
+    expect(bar.hasAttribute('data-scrolled')).toBe(false);
+
+    const page = screen.getByTestId('page');
+    Object.defineProperty(page, 'clientHeight', { configurable: true, value: 400 });
+    Object.defineProperty(page, 'scrollHeight', { configurable: true, value: 1200 });
+    act(() => {
+      page.scrollTop = 80;
+      fireEvent.scroll(page);
+    });
+
+    expect(bar.getAttribute('data-scrolled')).toBe('true');
+  });
+});
+
 describe('Sidebar drawer: recent conversations', () => {
   it('lists them in the phone menu, and closes the menu when you choose one', () => {
     const switchSession = vi.fn();

@@ -2,5 +2,5 @@
 .slot {
   display: flex;
   align-items: center;
-  margin-left: auto;
+  justify-self: end;
 }

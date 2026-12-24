@@ -6,6 +6,6 @@
   z-index: 40;
   display: flex;
   flex-direction: column;
-  background: var(--hachi-surface);
+  background: var(--hachi-canvas);
   color: var(--hachi-ink);
 }
