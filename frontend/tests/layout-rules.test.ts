@@ -39,6 +39,17 @@ describe('Conversation: the activity card lines up with the header', () => {
   });
 });
 
+describe('Activity panel: an approval keeps its title on one line (BB-39)', () => {
+  // A long request wrapped one word per line when its buttons shared its row.
+  it('cuts the request short and gives the decisions their own row', () => {
+    const css = stylesheet('../src/features/activity/components/ApprovalItem.module.css');
+    expect(ruleBody(css, 'approval')).toMatch(/flex-direction\s*:\s*column/);
+    expect(ruleBody(css, 'request')).toMatch(/white-space\s*:\s*nowrap/);
+    expect(ruleBody(css, 'request')).toMatch(/text-overflow\s*:\s*ellipsis/);
+    expect(ruleBody(css, 'decide')).toMatch(/display\s*:\s*grid/);
+  });
+});
+
 it('keeps New chat on the session title row on a phone', () => {
   const header = ruleBody(
     phoneBlock(stylesheet('../src/features/conversation/Conversation.module.css')),
@@ -68,25 +79,6 @@ it('keeps server switches available even when the MCP table is narrow', () => {
   const css = stylesheet('../src/features/integrations/Integrations.module.css');
   expect(ruleBody(css, 'servers')).toMatch(/container-type\s*:\s*inline-size/);
   expect(ruleBody(css, 'serverName')).toMatch(/overflow-wrap\s*:\s*anywhere/);
-});
-
-describe('Today: the header reserves room for the status', () => {
-  it('allows the status to wrap next to or below the title on a phone', () => {
-    const css = stylesheet('../src/features/home/Home.module.css');
-    expect(ruleBody(css, 'statusText')).not.toMatch(/position\s*:\s*absolute/);
-    expect(ruleBody(css, 'header')).toMatch(/flex-wrap\s*:\s*wrap/);
-  });
-});
-
-describe('Home: the ask input keeps its height on a phone (BB-260)', () => {
-  // On a phone the ask form stacks into a column. The input's `flex: 1` then applies
-  // to the vertical axis with a zero basis, and the input shrinks to its text height.
-  it('drops the row flex rule inside the phone block', () => {
-    const css = stylesheet('../src/features/home/components/StartCard.module.css');
-    expect(ruleBody(css, 'askInput')).toMatch(/flex\s*:\s*1\s*;/);
-    expect(ruleBody(phoneBlock(css), 'askForm')).toMatch(/flex-direction\s*:\s*column/);
-    expect(ruleBody(phoneBlock(css), 'askInput')).toMatch(/flex\s*:\s*none\s*;/);
-  });
 });
 
 describe('Integrations: account cards keep two columns on wide screens (BB-261)', () => {
@@ -138,17 +130,6 @@ describe('Reconnecting notice: clear of the phone top bar (BB-270)', () => {
     expect(shell).toMatch(/<Sidebar \/>[\s\S]*<main\b[^>]*>\s*<ReconnectingBanner \/>/);
     expect(ruleBody(phone, 'pill')).toMatch(/max-width\s*:\s*calc\(100% - 2 \* var\(--space-4\)/);
     expect(ruleBody(phone, 'pill')).toMatch(/white-space\s*:\s*normal/);
-  });
-});
-
-describe('Today: the ask input shows the standard focus ring (BB-271)', () => {
-  // Its own ring was a 2px tint, 1.12:1 against the canvas, in place of the outline
-  // every other control gets.
-  it('keeps the global outline and adds no tint-only ring', () => {
-    const module = stylesheet('../src/features/home/components/StartCard.module.css');
-    const global = stylesheet('../src/styles/interactive.css');
-    expect(ruleBody(module, 'askInput')).not.toMatch(/outline\s*:/);
-    expect(selectorBody(global, '.hachi-home-ask-input:focus')).not.toMatch(/box-shadow/);
   });
 });
 

@@ -421,7 +421,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   `/approvals`' `ApprovalCard` never had this bug because its actions already live in a separate full-width row below the header (`.hachi-approval-actions`, with a `flex-wrap`/`min-height:44px` mobile rule in `responsive.css`).
 - Avoid: any card with fixed-size trailing controls (buttons, badges) next to a variable-width title must not put those controls in the same flex row as a `flex:1; minWidth:0` title column.
   Give the controls their own full-width row instead, regardless of how much width looks available at desktop breakpoints.
-- Locked by: `frontend/src/features/home/components/ApprovalCard.test.tsx` (asserts the actions block is a DOM sibling of the header row, not nested inside it).
+- Locked by: `frontend/tests/layout-rules.test.ts` (the activity panel's approval stacks its request over its decisions, and keeps the request on one line).
+  The Today card where this was found has been removed.
 
 ### BB-38: `KennelConsent` rules-of-hooks violation: the browse↔consent transition could crash the overlay tree
 
@@ -1188,8 +1189,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   Deleted `fmtCountdown` from `LeashPrompt` (uses `useCountdown().label` from caller).
   Both `ApprovalCard` functions replaced with `<LeashPrompt />` composition.
   `hachi-leash-decline-high-btn` class added to `interactive.css` (resting background in class per BB-76).
-- Avoid: never duplicate approval-card markup; the design contract for equal-weight decisions lives once, in `LeashPrompt`.
-- Locked by: `frontend/src/components/brand/LeashPrompt.test.tsx` (the `LeashPrompt` button-weighting tests, BB-85); `frontend/src/features/home/components/ApprovalCard.test.tsx` (the Home `ApprovalCard` action-row layout tests; the structural invariant still holds via `LeashPrompt`'s layout).
+- Avoid: never duplicate approval-card markup; the design contract for equal-weight decisions lives once, in `LeashDecisions`, which `LeashPrompt` and the activity panel both render.
+- Locked by: `frontend/src/components/brand/LeashPrompt.test.tsx` (the button-weighting tests) and `frontend/src/features/activity/ActivityPanel.test.tsx` (`weights the decisions as the leash card does`).
 
 ### BB-86: Overflow approval count was non-interactive text with wrong terminology
 
@@ -1201,8 +1202,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   Label updated to `+ N more waiting on the leash →`.
   Resting `background: transparent` placed in the CSS class (not inline) per BB-76 so `:hover { text-decoration: underline }` can override it.
 - Avoid: never render navigation-intent content as a `<div>` with `cursor: default`; never reference navigation locations by informal names.
-- Locked by: `frontend/tests/interactive-css.test.ts`.
-  The "overflow link hover treatment (BB-86)" test verifies the `:hover` underline rule exists in `interactive.css`.
+- Locked by: `frontend/src/features/activity/ActivityPanel.test.tsx` (the panel's See all is a link to The leash) and `frontend/tests/activity-hover.test.tsx` (its hover underline).
+  The Today overflow button was removed with Today.
 
 ### BB-87: Audit timestamps fabricated at fetch time; history "when" frozen as "just now"
 
@@ -2367,7 +2368,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   "Connect integrations" had used `.hachi-ghost-icon-btn-bg`, whose transparent base would have changed its resting look, so it got its own `.hachi-first-run-setup-btn` with the same canvas background and cream hover.
   Resting screenshots are unchanged.
 - Avoid: never set inline a property that a `:hover`, `:focus`, or `:active` rule of the element's class changes; give the class the resting value instead.
-- Locked by: `frontend/tests/home-hover.test.tsx`, which renders Home with data and in its first-run state and fails on any element whose inline style shadows one of its classes' state rules (with a negative control and an anti-vacuity count).
+- Locked by: `frontend/tests/activity-hover.test.tsx`, which renders Home's activity panel with data and fails on any element whose inline style shadows one of its classes' state rules, with a negative control for the shared check.
+  The Today screen where this was found has been removed.
   The Work screen's run list uses `.hachi-runcard-home` with the same inline border, so its hover is still dead until that screen moves to CSS Modules.
 
 ### BB-202: Authoring showed answers for the target you had just left
@@ -2420,7 +2422,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   The selected row's tint moved from the inline style to a `.hachi-auth-target-row[aria-current="true"]` rule after the `:hover` rule, so it still wins there and nothing shadows the hover rule.
   Resting screenshots are unchanged.
 - Avoid: never set inline a property that a `:hover`, `:focus`, or `:active` rule of the element's class changes; give the class the resting value instead.
-- Locked by: `frontend/tests/authoring-hover.test.tsx`, which renders each state of the screen and runs the BB-201 check from `frontend/tests/state-rules.ts`, now shared with `frontend/tests/home-hover.test.tsx`.
+- Locked by: `frontend/tests/authoring-hover.test.tsx`, which renders each state of the screen and runs the BB-201 check from `frontend/tests/state-rules.ts`, now shared with `frontend/tests/activity-hover.test.tsx`.
 
 ### BB-206: The authoring error banners' dismiss buttons had no name
 
@@ -2885,7 +2887,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   The card now shows the command, the touched paths, and the countdown bar.
 - Avoid: Resolve an approval only through the approvals data functions, which update the store and post to the gateway.
   Never wire a decision button to a store action or an empty function.
-- Locked by: `frontend/tests/home-route.test.tsx`, `frontend/src/features/home/Home.test.tsx` (`allows and declines the card you act on`, `always allows the card you arm and confirm`), and `frontend/src/features/home/components/ApprovalCard.test.tsx` (`shows the exact command and the paths it touches`).
+- Locked by: `frontend/tests/home-activity.test.tsx` and `frontend/src/features/activity/ActivityPanel.test.tsx` (`allows and declines the approval you act on`, `always allows only after you confirm`, and the test that shows the action and the paths it touches).
 
 ### BB-260: The home screen ask input collapsed to a sliver on a phone
 
@@ -2893,7 +2895,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: The phone rule stacks the ask form into a column, where the input's `flex: 1` applies to the vertical axis with a zero basis and overrides its height.
 - Fix: The phone block in `StartCard.module.css` sets `flex: none` on the input.
 - Avoid: When a media query turns a flex row into a column, reset `flex` on the children that had a fixed height.
-- Locked by: `frontend/tests/layout-rules.test.ts`.
+- Locked by: nothing now.
+  The Today ask card was removed; Home's message bar replaced it.
 
 ### BB-261: Integration account cards were crushed on wide screens
 
@@ -2996,7 +2999,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: The input keeps the global focus outline, and the tint shadow is gone.
 - Avoid: A replacement focus indicator needs 3:1 against what is around it.
   Prefer the global outline.
-- Locked by: `frontend/tests/layout-rules.test.ts`.
+- Locked by: nothing now.
+  The Today ask input was removed.
 
 ### BB-272: Today said "Hachi is working" while approvals were waiting
 
@@ -3004,7 +3008,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: `Home` derived its status line from runs and streaming only.
 - Fix: A waiting approval or a blocked run now gives "Hachi is blocked and needs you", ahead of working.
 - Avoid: Derive every status readout from the same conditions, with the one that needs the user first.
-- Locked by: `frontend/src/features/home/Home.test.tsx`.
+- Locked by: `frontend/src/features/activity/ActivityPanel.test.tsx` (the panel's status, read from the same `useHachiStatus` as the sidebar).
 
 ### BB-273: The posture label in the footer was too faint in guarded and open
 
@@ -3045,7 +3049,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: The input in `StartCard` had a placeholder and no label.
 - Fix: The input has an `aria-label`.
 - Avoid: Give every input a label or an `aria-label`, because a placeholder is not a name.
-- Locked by: `frontend/src/features/home/components/StartCard.test.tsx`.
+- Locked by: nothing now.
+  The Today ask input was removed; Home's message bar names its input with `aria-label`, and `ConversationComposer.test.tsx` finds it by that name.
 
 ### BB-278: A backdrop click discarded a half-filled MCP server form
 
@@ -3158,7 +3163,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: The sidebar ignored streaming, and Today positioned the message outside the header layout.
 - Fix: Both read `useHachiStatus`, and the header gives the status its own space beside the title.
 - Avoid: Derive status once and check the longest message at phone width.
-- Locked by: `frontend/tests/sidebar.test.tsx`, `frontend/src/features/home/Home.test.tsx`, and `frontend/tests/layout-rules.test.ts`.
+- Locked by: `frontend/tests/sidebar.test.tsx`.
+  The Today header it also covered was removed.
 
 ### BB-292: Starting a task could send another draft's files
 
@@ -3166,7 +3172,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: Today and the routine command called `startTask` without checking the conversation draft or whether Hachi was already replying.
 - Fix: The form, starters, tour, and routine command check `useTaskStarter` and offer a way back to Conversation.
 - Avoid: Check for unsent text and files before starting a task outside the composer.
-- Locked by: `frontend/src/features/home/Home.test.tsx` and `CommandPalette.interaction.test.tsx` in `frontend/src/components/overlays`.
+- Locked by: `CommandPalette.interaction.test.tsx` in `frontend/src/components/overlays`, and the Home tests in `frontend/tests/navigation.test.tsx` that keep the empty chat's task starters back while Hachi replies or a draft waits.
 
 ### BB-293: Manage routines opened the previous tab
 
@@ -3174,7 +3180,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: The button opened Work without selecting Routines.
 - Fix: Set the Work filter before navigating.
 - Avoid: Select the destination tab explicitly when linking to a section of Work.
-- Locked by: `frontend/src/features/home/Home.test.tsx`.
+- Locked by: `frontend/src/features/activity/ActivityPanel.test.tsx` (`opens Work to manage routines`).
 
 ### BB-294: Closing command search lost the visible focus target
 
@@ -3716,6 +3722,13 @@ for (const logo of logos) {
 - Fix: added `build_action_approver`, `sync_permissions_og_tier`, `read_explicit_settings_tier`, `reconcile_permissions_gate`, `AskBeforePolicy`, `check_tool_ask_before`, and `confirm_spend_over_threshold` in `src/hachi/core/security/_policy_wiring.py`, wired `AskBeforeGuard` into `src/hachi/core/agent/_safety_guards.py` and `src/hachi/core/agent/_loop.py`, updated `boot_agent` in `src/hachi/gateway/orchestrator.py`, and called `sync_permissions_og_tier` from both `src/hachi/cli/gateway_runtime/_config.py` and `src/hachi/cli/commands/config.py`.
 - Avoid: select `RegistryApprover` whenever `session_id` is present without an in-process handler, enforce persisted permission toggles in the execution loop, and rewrite `device-permissions.og` atomically whenever an explicit `settings.toml` tier changes or drifts.
 - Locked by: `tests/test_permission_approver_and_tier_sync.py`.
+### BB-358: Returning users were welcomed as new while their conversations loaded
+
+- Symptom: with the gateway, the first-run welcome and its setup prompt showed to someone who already had conversations, for as long as the list took to load, and for the whole visit when the gateway was unreachable.
+- Root cause: the welcome checked for an empty list of conversations, and the store starts with an empty list before the first load, which also keeps it empty when that load fails.
+- Fix: the store's `loaded.sessions` flag turns true only when the list loads, and the welcome waits for it.
+- Avoid: don't read an empty list as "nothing yet" until a load has succeeded.
+- Locked by: `frontend/tests/navigation.test.tsx` (`does not welcome you as new before your conversations have loaded`).
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.

@@ -5,7 +5,7 @@ import { ActivityPanel } from '../src/features/activity/ActivityPanel';
 import { ActivityToggle } from '../src/features/activity/ActivityToggle';
 import { finished, initApprovals, routines, runs } from '../src/lib/data/fixtures';
 import { useStore } from '../src/lib/store/store';
-import { type CssModules, allRules, shadowed } from './state-rules';
+import { type CssModules, allRules, shadowed, stateRules } from './state-rules';
 
 // Regression guard for BB-201: an inline style beats a class's `:hover` or `:focus`
 // rule. The activity panel sets a few colors inline at runtime (the status dot, a
@@ -33,6 +33,21 @@ describe('Activity: inline styles must not shadow hover and focus rules (BB-201)
     useStore.setState(INITIAL, true);
   });
 
+  it('flags an inline property that a state rule also sets (negative control)', () => {
+    const rules = stateRules(
+      '.chip:hover { background: red; } .field:focus { border-color: red; }',
+    );
+    const el = document.createElement('div');
+    el.innerHTML =
+      '<button class="chip" style="background: blue; border-radius: 4px;"></button>' +
+      '<input class="field" style="border: 1px solid blue; border-radius: 4px;" />' +
+      '<button class="chip" style="color: blue;"></button>';
+    expect(shadowed(el, rules).findings).toEqual([
+      '.chip:hover background is shadowed by inline background',
+      '.field:focus border-color is shadowed by inline border',
+    ]);
+  });
+
   it('every hover rule in the panel and its toggle can apply', () => {
     useStore.setState({ approvals: initApprovals(), runs, routines, finished, streaming: false });
     const decide = () => undefined;
@@ -53,5 +68,10 @@ describe('Activity: inline styles must not shadow hover and focus rules (BB-201)
     expect(Object.keys(MODULES)).toHaveLength(3);
     expect(checked).toBeGreaterThanOrEqual(6);
     expect(findings).toEqual([]);
+  });
+
+  it('underlines the panel links on hover, like any link (BB-86)', () => {
+    const panel = MODULES['../src/features/activity/ActivityPanel.module.css'].default;
+    expect(allRules(MODULES).get(panel.link)?.get('hover')).toContain('text-decoration');
   });
 });

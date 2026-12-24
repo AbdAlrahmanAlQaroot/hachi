@@ -140,7 +140,7 @@ describe('Command palette', () => {
     fireEvent.click(clear);
     expect(search).toHaveValue('');
     expect(search).toHaveFocus();
-    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Go to Today');
+    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Go to Home');
   });
 
   it('offers a clicked command first when the palette reopens', () => {
