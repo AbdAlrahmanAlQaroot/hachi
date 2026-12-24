@@ -7,13 +7,12 @@
 // rows, ConversationComposer, and ContinuousVoice) live in ./components. This file
 // keeps only the screen's own state and layout.
 
-import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { type ReactNode, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useSearch, useNavigate } from '@tanstack/react-router';
 import { useStore } from '../../lib/store/store';
 import { useHachiStatus } from '../../lib/hooks/useHachiStatus';
 import { useTaskStartBlocker } from '../../lib/hooks/useTaskStarter';
 import { Icon } from '../../components/icons/Icon';
-import { Button } from '../../components/ui/Button';
 import { HachiMascot } from '../../components/brand/HachiMascot';
 import { LeashPrompt } from '../../components/brand/LeashPrompt';
 import type { Integration } from '../../lib/data/types';
@@ -42,7 +41,14 @@ import styles from './Conversation.module.css';
 
 // ---- Conversation component ----------------------------------------
 
-export function Conversation() {
+interface ConversationProps {
+  /** Controls placed in the header after New chat, such as the activity toggle. */
+  headerActions?: ReactNode;
+  /** A card that floats over the transcript's right side, such as the activity panel. */
+  aside?: ReactNode;
+}
+
+export function Conversation({ headerActions, aside }: ConversationProps) {
   // Memory links to a read-only transcript with ?session=<id>.
   const { session: sessionParam } = useSearch({ from: '/conversation' });
   const navigate = useNavigate();
@@ -295,7 +301,7 @@ export function Conversation() {
   }, []);
 
   return (
-    <div className={styles.root}>
+    <div className={aside ? [styles.root, styles.withAside].join(' ') : styles.root}>
       {/* ---- header ---- */}
       <div className={styles.header}>
         {/* Session title: click to open the session picker */}
@@ -336,15 +342,11 @@ export function Conversation() {
             />
           )}
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={['hachi-ghost-icon-btn-bg', styles.newChat].join(' ')}
-          onClick={startConversation}
-        >
+        <button type="button" className={styles.newChat} onClick={startConversation}>
           <Icon name="plus" size={16} />
           New chat
-        </Button>
+        </button>
+        {headerActions && <div className={styles.headerActions}>{headerActions}</div>}
       </div>
 
       {/* Announces the completed reply to screen readers. Streaming updates the
@@ -372,6 +374,7 @@ export function Conversation() {
 
       {/* ---- transcript scroll area ---- */}
       <div className={styles.transcript}>
+        {aside && <div className={styles.aside}>{aside}</div>}
         {!following && (streaming || messages.length > 0) && (
           <JumpToLatest onClick={jumpToLatest} label="↓ New reply" />
         )}
@@ -461,11 +464,13 @@ export function Conversation() {
 
       {/* ---- composer (hidden while viewing a past session) ---- */}
       {!isPastSession && (
-        <ConversationComposer
-          onOpenSessionsPicker={() => setPickerOpen(true)}
-          onStartContinuous={() => setContinuousOpen(true)}
-          gatewayReady={gatewayVoiceReady ?? false}
-        />
+        <div className={styles.composerSlot}>
+          <ConversationComposer
+            onOpenSessionsPicker={() => setPickerOpen(true)}
+            onStartContinuous={() => setContinuousOpen(true)}
+            gatewayReady={gatewayVoiceReady ?? false}
+          />
+        </div>
       )}
 
       {/* ---- continuous voice overlay ---- */}
