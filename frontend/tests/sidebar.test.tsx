@@ -116,6 +116,19 @@ describe('Sidebar drawer on a phone (BB-269)', () => {
     expect(document.activeElement).toBe(search);
   });
 
+  it('has its own close button, which gives focus back to the menu button (BB-269)', () => {
+    stubViewport(true);
+    render(<Sidebar />);
+    const menu = screen.getByRole('button', { name: 'Open navigation' });
+    fireEvent.click(menu);
+    const drawer = within(screen.getByRole('complementary', { name: 'Menu' }));
+
+    fireEvent.click(drawer.getByRole('button', { name: 'Close menu' }));
+
+    expect(menu.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(menu);
+  });
+
   it('returns focus to the menu button when Escape closes it', () => {
     stubViewport(true);
     render(<Sidebar />);
@@ -225,14 +238,14 @@ describe('Sidebar layout rules (BB-269)', () => {
     expect(ruleBody(phone, 'nav')).toMatch(/overflow-y\s*:\s*visible/);
   });
 
-  it('keeps the menu button visible above the open drawer', () => {
+  it('covers the screen from the top, so the top bar never cuts into it (BB-360)', () => {
+    // The drawer sat below a fixed offset while the bar sat in the page's flow, so any
+    // shift between them showed the chat in a strip under the bar.
     const phone = phoneBlock(stylesheet('../src/styles/responsive.css'));
-    expect(ruleBody(phone, 'hachi-sidebar-drawer')).toMatch(
-      /top\s*:\s*var\(--shell-topbar-height\)/,
-    );
-    expect(ruleBody(phone, 'hachi-drawer-backdrop')).toMatch(
-      /top\s*:\s*var\(--shell-topbar-height\)/,
-    );
+    expect(ruleBody(phone, 'hachi-sidebar-drawer')).toMatch(/top\s*:\s*0/);
+    const backdrop = ruleBody(phone, 'hachi-drawer-backdrop');
+    expect(backdrop).toMatch(/inset\s*:\s*0/);
+    expect(backdrop).not.toMatch(/top\s*:/);
   });
 
   it('sizes the links in the stylesheet, compact on desktop and touch-sized on a phone', () => {

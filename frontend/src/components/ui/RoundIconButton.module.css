@@ -11,8 +11,9 @@
   padding: calc(var(--space-1) * 1.5);
   border: none;
   border-radius: var(--radius-pill);
-  /* The page's surface color, a step off the page behind it, as the header's New chat. */
-  background-color: var(--hachi-surface);
+  /* A step off what it sits on: the surface color on the page, as the header's New chat.
+     On a surface, such as the phone menu, the container sets --round-button-fill. */
+  background-color: var(--round-button-fill, var(--hachi-surface));
   background-clip: content-box;
   color: var(--hachi-ink);
   cursor: pointer;
@@ -20,7 +21,7 @@
 }
 
 .button:hover {
-  background-color: var(--hachi-cream);
+  background-color: var(--round-button-hover, var(--hachi-cream));
 }
 
 /* The ring follows the circle, not the larger touch target. */

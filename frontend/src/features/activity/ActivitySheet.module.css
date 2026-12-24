@@ -1,5 +1,5 @@
 /* Covers the phone screen, top bar included, and stays under the app's own overlays,
-   such as search and toasts. */
+   such as search and toasts. It slides in from the right edge, where Activity is. */
 .sheet {
   position: fixed;
   inset: 0;
@@ -8,4 +8,10 @@
   flex-direction: column;
   background: var(--hachi-canvas);
   color: var(--hachi-ink);
+  transition: transform var(--dur-slow) var(--ease);
+}
+
+.sheet[data-shown="false"] {
+  transform: translateX(100%);
+  pointer-events: none;
 }

@@ -2623,7 +2623,7 @@ The panel's toggle sits in the conversation header after New chat and shows the 
 It remembers whether you left it open, and starts open unless you have no conversations yet.
 On screens 1200px and wider the conversation slides over to make room for the open card; narrower, the card floats over it.
 A phone has no room for the card or the chat header.
-There New chat and Activity sit in the top bar, Activity opens the panel as a sheet over the whole screen, and the menu lists recent conversations above the pages.
+There New chat and Activity sit in the top bar, Activity opens the panel as a sheet over the whole screen, and the menu covers the screen with its own header and close button and lists recent conversations above the pages.
 The phone's top bar takes the page's color with the wordmark centered, and shows its edge only once the page scrolls under it, like a native phone app.
 A first visit opens an empty chat with Today's welcome and starters; after that, Home opens your last chat.
 `/conversation` redirects to Home and keeps `?session=`, so old links still open past conversations.

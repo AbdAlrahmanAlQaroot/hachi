@@ -138,18 +138,6 @@
   cursor: pointer;
 }
 
-.stopButton {
-  flex-shrink: 0;
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--hachi-trust);
-  color: var(--hachi-trust);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
 .submitButton {
   flex-shrink: 0;
   width: var(--space-6);

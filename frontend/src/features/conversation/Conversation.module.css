@@ -116,6 +116,8 @@
   flex: 1;
   min-height: 0;
   position: relative;
+  /* The card slides past the right edge; clipped here, it never widens the page. */
+  overflow-x: clip;
 }
 
 /* Floats over the transcript's right side, below the header and above the message bar.
@@ -131,22 +133,35 @@
   display: flex;
   flex-direction: column;
   pointer-events: none;
+  /* Slides in from the right edge like a drawer, as the conversation makes room. */
+  transition:
+    transform var(--dur-slow) var(--ease),
+    opacity var(--dur-slow) var(--ease);
 }
 
 .aside > * {
   pointer-events: auto;
 }
 
+.aside[data-shown="false"] {
+  transform: translateX(calc(100% + var(--space-4)));
+  opacity: 0;
+}
+
+.aside[data-shown="false"] > * {
+  pointer-events: none;
+}
+
 .scrollArea {
   height: 100%;
   overflow: auto;
   padding: 28px 0;
-  transition: margin-right var(--transition);
+  transition: margin-right var(--dur-slow) var(--ease);
 }
 
 .composerSlot {
   flex-shrink: 0;
-  transition: margin-right var(--transition);
+  transition: margin-right var(--dur-slow) var(--ease);
 }
 
 /* With the card open on a wide screen, the transcript and the message bar end a gap

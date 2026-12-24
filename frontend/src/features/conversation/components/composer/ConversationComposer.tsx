@@ -204,27 +204,28 @@ export const ConversationComposer = memo(function ConversationComposer({
               </button>
             )}
 
-            {streaming && (
+            {/* One button: Send, or Stop while Hachi replies. Both are the same element, so
+                focus stays on it when it switches. */}
+            {streaming ? (
               <button
                 type="button"
-                className={['hachi-cancel-btn', styles.stopButton].filter(Boolean).join(' ')}
+                className={['hachi-mcp-submit-btn', styles.submitButton].filter(Boolean).join(' ')}
                 aria-label="Stop generating"
                 onClick={stopStreaming}
-                style={{ background: 'transparent' }}
               >
-                <Icon name="stop" size={16} />
+                <Icon name="stop" size={14} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={['hachi-mcp-submit-btn', styles.submitButton].filter(Boolean).join(' ')}
+                aria-label="Send message"
+                onClick={handleSend}
+                disabled={!canSend}
+              >
+                <Icon name="send" size={16} />
               </button>
             )}
-
-            <button
-              type="button"
-              className={['hachi-mcp-submit-btn', styles.submitButton].filter(Boolean).join(' ')}
-              aria-label="Send message"
-              onClick={handleSend}
-              disabled={!canSend}
-            >
-              <Icon name="send" size={16} />
-            </button>
           </div>
         )}
 

@@ -3,7 +3,7 @@ import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/rea
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { allowAlways, approve, decline } from '../src/features/approvals/data';
-import { ACTIVITY_OPEN_KEY } from '../src/features/activity/useActivityPanel';
+import { ACTIVITY_OPEN_KEY, ACTIVITY_PANEL_ID } from '../src/features/activity/useActivityPanel';
 import { initApprovals, sessions } from '../src/lib/data/fixtures';
 import { useStore } from '../src/lib/store/store';
 import { routeTree } from '../src/routeTree.gen';
@@ -76,6 +76,18 @@ describe('Home: the activity panel', () => {
     expect(screen.getByRole('button', { name: '1 needs you. Open activity' })).toBeVisible();
     expect(localStorage.getItem(ACTIVITY_OPEN_KEY)).toBe('0');
     expect(document.querySelector(`.${styles.root}`)).not.toHaveClass(styles.withAside);
+  });
+
+  it('slides the card away before removing it, as the chat takes the room back', async () => {
+    await visitHome();
+    const card = document.getElementById(ACTIVITY_PANEL_ID);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Activity panel' }));
+
+    expect(document.querySelector(`.${styles.root}`)).not.toHaveClass(styles.withAside);
+    expect(card).toBeInTheDocument();
+    expect(card?.closest('[aria-hidden="true"]')).not.toBeNull();
+    await waitFor(() => expect(card).not.toBeInTheDocument());
   });
 
   it('sends Allow once through approve (BB-259)', async () => {
@@ -198,6 +210,18 @@ describe('Home on a phone', () => {
 
     expect(screen.getByRole('option', { name: /^\/memory/ })).toBeVisible();
     expect(screen.queryByRole('option', { name: /^\/sessions/ })).toBeNull();
+  });
+
+  it('slides the sheet away before removing it', async () => {
+    const bar = await visitPhoneHome();
+    fireEvent.click(bar.getByRole('button', { name: 'Activity, 1 needs you' }));
+    const sheet = screen.getByRole('dialog', { name: 'Activity' });
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close activity' }));
+
+    expect(sheet).toBeInTheDocument();
+    expect(sheet).toHaveAttribute('aria-hidden', 'true');
+    await waitFor(() => expect(sheet).not.toBeInTheDocument());
   });
 
   it('closes activity from its close button', async () => {
