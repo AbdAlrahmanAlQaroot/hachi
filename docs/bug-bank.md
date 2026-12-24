@@ -3717,6 +3717,16 @@ for (const logo of logos) {
 - Avoid: select `RegistryApprover` whenever `session_id` is present without an in-process handler, enforce persisted permission toggles in the execution loop, and rewrite `device-permissions.og` atomically whenever an explicit `settings.toml` tier changes or drifts.
 - Locked by: `tests/test_permission_approver_and_tier_sync.py`.
 
+### BB-358: A provider or model change wiped the memory of open conversations
+
+- Symptom: after saving a provider or model in Settings, an open chat kept its transcript on screen, but Hachi remembered none of it, and the session list showed the conversation as two entries.
+- Root cause: `_reload_agents` in `src/hachi/cli/gateway_runtime/_base.py` booted each replacement agent with a new stored session and empty memory, then shut the old agent down, which ended its stored session.
+- Fix: `SessionHandoffMixin.take_over` in `src/hachi/gateway/session_handoff.py` moves the stored session id, history, rewind log, and cost totals to the replacement under the session's chat lock, after any turn in flight and before the next one.
+  A shutdown first deletes the unused session of each pending replacement.
+  When the provider changed, `make_history_portable` in `src/hachi/core/llm/_tool_call_metadata.py` drops the `extra_content` that Gemini tool calls leave in the history and renumbers the tool call ids, because providers reject unknown fields and each other's id formats.
+- Avoid: an agent that replaces a live one must take over its conversation before either shuts down or runs a turn.
+- Locked by: `tests/integration/test_session_reload.py`, `tests/test_streaming.py::test_anthropic_history_drops_gemini_extra_content`, `tests/test_streaming.py::test_portable_history_suits_any_provider`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
