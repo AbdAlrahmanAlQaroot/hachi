@@ -50,9 +50,16 @@ interface ConversationProps {
   headerActions?: ReactNode;
   /** A card that floats over the transcript's right side, such as the activity panel. */
   aside?: ReactNode;
+  /** Whether the card is in place; while false it slides in or out, hidden from
+   * assistive tech. Defaults to whether there is a card. */
+  isAsideShown?: boolean;
 }
 
-export function Conversation({ headerActions, aside }: ConversationProps) {
+export function Conversation({
+  headerActions,
+  aside,
+  isAsideShown = Boolean(aside),
+}: ConversationProps) {
   // Memory links to a read-only transcript with ?session=<id>.
   const { session: sessionParam } = useSearch({ from: '/' });
   const navigate = useNavigate();
@@ -316,7 +323,7 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
   }, []);
 
   return (
-    <div className={aside ? [styles.root, styles.withAside].join(' ') : styles.root}>
+    <div className={isAsideShown ? [styles.root, styles.withAside].join(' ') : styles.root}>
       {/* ---- header ---- */}
       {/* A phone has no room for the header: New chat and the header's actions go to the
           top bar, and conversations are listed in the menu. */}
@@ -398,7 +405,15 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
 
       {/* ---- transcript scroll area ---- */}
       <div className={styles.transcript}>
-        {aside && <div className={styles.aside}>{aside}</div>}
+        {aside && (
+          <div
+            className={styles.aside}
+            data-shown={isAsideShown ? 'true' : 'false'}
+            aria-hidden={isAsideShown ? undefined : true}
+          >
+            {aside}
+          </div>
+        )}
         {!following && (streaming || messages.length > 0) && (
           <JumpToLatest onClick={jumpToLatest} label="↓ New reply" />
         )}

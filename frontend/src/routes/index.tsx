@@ -13,6 +13,8 @@ import { allowAlways, approve, decline } from '../features/approvals/data';
 import { Conversation } from '../features/conversation/Conversation';
 import { validateConversationSearch } from '../features/conversation/search';
 import { useIsMobile } from '../lib/hooks/useMediaQuery';
+import { usePresence } from '../lib/hooks/usePresence';
+import { SLIDE_MS } from '../lib/ui/motion';
 
 const DECISIONS = {
   onAllowOnce: (id: number) => void approve(id),
@@ -26,6 +28,8 @@ function HomeRoute() {
   const [sheetOpen, setSheetOpen] = useState(false);
   // The sheet belongs to the phone layout; a wider window shows the card instead.
   const isSheetShown = isMobile && sheetOpen;
+  // The card stays on the page while it slides away.
+  const card = usePresence(!isMobile && activity.open, SLIDE_MS);
 
   return (
     <>
@@ -45,14 +49,16 @@ function HomeRoute() {
             />
           )
         }
-        aside={
-          !isMobile && activity.open ? (
-            <ActivityPanel id={ACTIVITY_PANEL_ID} {...DECISIONS} />
-          ) : null
-        }
+        aside={card.isPresent ? <ActivityPanel id={ACTIVITY_PANEL_ID} {...DECISIONS} /> : null}
+        isAsideShown={card.isShown}
       />
-      {isSheetShown && (
-        <ActivitySheet id={ACTIVITY_PANEL_ID} onClose={() => setSheetOpen(false)} {...DECISIONS} />
+      {isMobile && (
+        <ActivitySheet
+          id={ACTIVITY_PANEL_ID}
+          isOpen={isSheetShown}
+          onClose={() => setSheetOpen(false)}
+          {...DECISIONS}
+        />
       )}
     </>
   );

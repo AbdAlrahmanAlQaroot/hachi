@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { initApprovals } from '../../lib/data/fixtures';
 import { useStore } from '../../lib/store/store';
 import { ActivitySheet } from './ActivitySheet';
@@ -91,6 +91,25 @@ describe('ActivitySheet', () => {
     fireEvent.scroll(list);
 
     expect(head.getAttribute('data-scrolled')).toBe('true');
+  });
+
+  it('opens off-screen and slides into place a frame later', async () => {
+    useStore.setState({ approvals: [first], runs: [], routines: [], finished: [] });
+    const props = {
+      id: 'activity',
+      onClose: () => undefined,
+      onAllowOnce: () => undefined,
+      onAlwaysAllow: () => undefined,
+      onDecline: () => undefined,
+    };
+    const { rerender } = render(<ActivitySheet {...props} isOpen={false} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    rerender(<ActivitySheet {...props} isOpen />);
+    const sheet = screen.getByRole('dialog', { name: 'Activity' });
+    expect(sheet).toHaveAttribute('data-shown', 'false');
+
+    await waitFor(() => expect(sheet).toHaveAttribute('data-shown', 'true'));
   });
 
   it('renders outside the app, straight into the body', () => {

@@ -24,15 +24,16 @@
     box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
     transform: translateX(-100%);
     visibility: hidden;
+    /* Slides like the activity panel: the same time and ease on every screen. */
     transition:
-      transform 0.22s var(--ease, cubic-bezier(0.4, 0, 0.2, 1)),
-      visibility 0s linear 0.22s;
+      transform var(--dur-slow) var(--ease),
+      visibility 0s linear var(--dur-slow);
   }
   .hachi-sidebar-drawer[data-open="true"] {
     transform: translateX(0);
     visibility: visible;
     transition:
-      transform 0.22s var(--ease, cubic-bezier(0.4, 0, 0.2, 1)),
+      transform var(--dur-slow) var(--ease),
       visibility 0s linear 0s;
   }
 
@@ -49,7 +50,7 @@
     z-index: 199;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.22s var(--ease, cubic-bezier(0.4, 0, 0.2, 1));
+    transition: opacity var(--dur-slow) var(--ease);
   }
   .hachi-drawer-backdrop[data-open="true"] {
     opacity: 1;

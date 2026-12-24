@@ -79,6 +79,39 @@ describe('Phone: the top bar and the activity sheet line up', () => {
   });
 });
 
+describe('Panels slide like drawers, all at one pace', () => {
+  const pace = /transform var\(--dur-slow\) var\(--ease\)/;
+
+  it('slides the activity card in from the right as the conversation makes room', () => {
+    const css = stylesheet('../src/features/conversation/Conversation.module.css');
+    expect(ruleBody(css, 'aside')).toMatch(pace);
+    expect(selectorBody(css, '.aside[data-shown="false"]')).toMatch(
+      /transform\s*:\s*translateX\(calc\(100% \+ var\(--space-4\)\)\)/,
+    );
+    expect(ruleBody(css, 'scrollArea')).toMatch(/margin-right var\(--dur-slow\) var\(--ease\)/);
+    expect(ruleBody(css, 'composerSlot')).toMatch(/margin-right var\(--dur-slow\) var\(--ease\)/);
+  });
+
+  it('clips the card while it is off-screen, so the page never scrolls sideways', () => {
+    // Off-screen to the right still counts as page width, which drew a scrollbar mid-slide.
+    const css = stylesheet('../src/features/conversation/Conversation.module.css');
+    expect(ruleBody(css, 'transcript')).toMatch(/overflow-x\s*:\s*clip/);
+  });
+
+  it('slides the phone sheet in from the right and the menu in from the left', () => {
+    const sheet = stylesheet('../src/features/activity/ActivitySheet.module.css');
+    expect(ruleBody(sheet, 'sheet')).toMatch(pace);
+    expect(selectorBody(sheet, '.sheet[data-shown="false"]')).toMatch(
+      /transform\s*:\s*translateX\(100%\)/,
+    );
+    const phone = phoneBlock(stylesheet('../src/styles/responsive.css'));
+    expect(ruleBody(phone, 'hachi-sidebar-drawer')).toMatch(pace);
+    expect(ruleBody(phone, 'hachi-drawer-backdrop')).toMatch(
+      /opacity var\(--dur-slow\) var\(--ease\)/,
+    );
+  });
+});
+
 describe('Activity panel: an approval keeps its title on one line (BB-39)', () => {
   // A long request wrapped one word per line when its buttons shared its row.
   it('cuts the request short and gives the decisions their own row', () => {
