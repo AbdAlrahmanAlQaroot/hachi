@@ -1,9 +1,10 @@
 // ApprovalItem: one approval waiting on the leash, in the activity panel. One line and
-// two buttons; opening the line shows why Hachi asks, the exact action, the paths it
+// the two leash decisions; opening the line shows why Hachi asks, the exact action, the paths it
 // touches, the time left, and Always allow, which grants a standing permission and so
 // asks you to confirm.
 
 import { useId, useState } from 'react';
+import { LeashDecisions } from '../../../components/brand/LeashDecisions';
 import { Icon } from '../../../components/icons/Icon';
 import { ConfirmButton } from '../../../components/ui/ConfirmButton';
 import type { Approval } from '../../../lib/data/types';
@@ -52,22 +53,13 @@ export function ApprovalItem({
       </button>
       {open && <ApprovalDetails id={detailsId} approval={approval} onAlwaysAllow={onAlwaysAllow} />}
       <div className={styles.decide}>
-        <button
-          type="button"
-          className={styles.allow}
-          aria-label={`Allow once: ${approval.request}`}
-          onClick={onAllowOnce}
-        >
-          Allow
-        </button>
-        <button
-          type="button"
-          className={styles.decline}
-          aria-label={`Decline: ${approval.request}`}
-          onClick={onDecline}
-        >
-          Decline
-        </button>
+        <LeashDecisions
+          compact
+          highRisk={approval.risk === 'high'}
+          subject={approval.request}
+          onDecline={onDecline}
+          onAllowOnce={onAllowOnce}
+        />
       </div>
     </div>
   );

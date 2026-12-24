@@ -97,34 +97,3 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
-
-.allow,
-.decline {
-  height: calc(var(--space-6) + var(--space-1));
-  border-radius: var(--radius-md);
-  font: var(--weight-medium) var(--type-small-size) / var(--type-small-lh) var(--font-body);
-  cursor: pointer;
-  transition:
-    background var(--transition),
-    border-color var(--transition);
-}
-
-.allow {
-  border: none;
-  background: var(--hachi-brand-hover);
-  color: var(--hachi-canvas);
-}
-
-.allow:hover {
-  background: var(--hachi-brand-active);
-}
-
-.decline {
-  border: var(--border-width) solid var(--hachi-line-strong);
-  background: transparent;
-  color: var(--hachi-ink);
-}
-
-.decline:hover {
-  border-color: var(--hachi-muted);
-}

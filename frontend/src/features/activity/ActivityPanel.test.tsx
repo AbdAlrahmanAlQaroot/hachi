@@ -152,6 +152,19 @@ describe('ActivityPanel approvals', () => {
     expect(decisions.onDecline).toHaveBeenCalledWith(1);
   });
 
+  it.each([
+    ['medium', false],
+    ['high', true],
+  ] as const)('weights the decisions as the leash card does for %s risk (BB-85)', (risk, solid) => {
+    show({ approvals: [approval(1, risk)] });
+    const decline = screen.getByRole('button', { name: /^Decline: / });
+    const allow = screen.getByRole('button', { name: /^Allow once: / });
+
+    expect(decline.compareDocumentPosition(allow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(decline.classList.contains('hachi-leash-decline-high-btn')).toBe(solid);
+    expect(allow.className).not.toContain('high');
+  });
+
   it('names each approval with its risk for screen readers', () => {
     show({ approvals: [approval(1, 'high')] });
 
