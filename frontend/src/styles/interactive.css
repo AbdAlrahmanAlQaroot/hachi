@@ -432,13 +432,14 @@ g:focus-visible > .og-focus-ring {
   background: var(--hachi-cream);
 }
 
+/* The message bar's buttons sit on a soft fill, one step lighter than the bar. */
 .hachi-composer-attach-btn {
-  background: transparent;
+  background: var(--hachi-cream);
   color: var(--hachi-muted);
 }
 
 .hachi-composer-attach-btn:hover:not(:disabled) {
-  background: var(--hachi-cream);
+  background: var(--hachi-line-strong);
   color: var(--hachi-ink);
 }
 
@@ -446,11 +447,12 @@ g:focus-visible > .og-focus-ring {
  * through to the UA stylesheet, which paints ButtonFace (#F0F0F0 cold gray);
  * jarring on the warm bone canvas. See BB-76. */
 .hachi-composer-voice-btn {
-  background: transparent;
+  background: var(--hachi-cream);
 }
 
-.hachi-composer-voice-btn:hover {
-  background: var(--hachi-cream);
+.hachi-composer-voice-btn:hover,
+.hachi-composer-voice-btn[aria-expanded="true"] {
+  background: var(--hachi-line-strong);
   color: var(--hachi-ink);
 }
 

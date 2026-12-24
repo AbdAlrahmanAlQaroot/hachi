@@ -195,10 +195,6 @@ export const ConversationComposer = memo(function ConversationComposer({
                 aria-expanded={voice.voiceMenuOpen}
                 title="Talk to Hachi"
                 aria-label="Talk to Hachi"
-                style={{
-                  background: voice.voiceMenuOpen ? 'var(--hachi-cream)' : undefined,
-                  color: voice.voiceMenuOpen ? 'var(--hachi-ink)' : undefined,
-                }}
               >
                 <Icon name="mic" size={18} />
               </button>

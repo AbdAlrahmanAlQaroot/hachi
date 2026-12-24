@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { phoneBlock, ruleBody, selectorBody, stylesheet } from './module-css';
+import { mediaBlock, phoneBlock, ruleBody, selectorBody, stylesheet } from './module-css';
 
 // Layout guards that jsdom can't measure, read from the stylesheets (see module-css.ts).
 
@@ -10,6 +10,33 @@ it('keeps New chat in the layout beside long session titles', () => {
   expect(ruleBody(css, 'newChat')).toMatch(/flex-shrink\s*:\s*0/);
   expect(ruleBody(css, 'newChat')).not.toMatch(/position\s*:\s*absolute/);
   expect(ruleBody(css, 'titleWrap')).toMatch(/min-width\s*:\s*0/);
+});
+
+describe('Conversation: the activity card lines up with the header', () => {
+  const css = stylesheet('../src/features/conversation/Conversation.module.css');
+
+  it('insets the card from the right exactly as far as the header pads its last control', () => {
+    const headerPadding = ruleBody(css, 'header')
+      ?.match(/padding\s*:\s*([^;]+);/)?.[1]
+      .trim();
+    const cardRight = ruleBody(css, 'aside')
+      ?.match(/right\s*:\s*([^;]+);/)?.[1]
+      .trim();
+    expect(headerPadding?.split(/\s+/)[1]).toBe(cardRight);
+  });
+
+  it('makes room beside the open card on a wide screen: its width plus a gap each side', () => {
+    expect(ruleBody(css, 'aside')).toMatch(/width\s*:\s*var\(--aside-width\)/);
+    const wide = mediaBlock(css, '(min-width: 1200px)');
+    expect(selectorBody(wide, '.withAside .scrollArea, .withAside .composerSlot')).toMatch(
+      /margin-right\s*:\s*calc\(var\(--aside-width\) \+ 2 \* var\(--space-4\)\)/,
+    );
+  });
+
+  it('keeps the card and its toggle off a phone until the phone layout has them', () => {
+    const phone = phoneBlock(css);
+    expect(selectorBody(phone, '.headerActions, .aside') ?? '').toMatch(/display\s*:\s*none/);
+  });
 });
 
 it('keeps New chat on the session title row on a phone', () => {
