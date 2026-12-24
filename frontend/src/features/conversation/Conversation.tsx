@@ -493,6 +493,7 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
           <ConversationComposer
             // A phone has no picker; its conversations are in the menu.
             onOpenSessionsPicker={isMobile ? undefined : () => setPickerOpen(true)}
+            isCompact={isMobile}
             onStartContinuous={() => setContinuousOpen(true)}
             gatewayReady={gatewayVoiceReady ?? false}
           />

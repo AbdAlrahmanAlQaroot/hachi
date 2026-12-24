@@ -3731,6 +3731,14 @@ for (const logo of logos) {
 - Avoid: don't read an empty list as "nothing yet" until a load has succeeded.
 - Locked by: `frontend/tests/navigation.test.tsx` (`does not welcome you as new before your conversations have loaded`).
 
+### BB-359: The message bar showed a sideways scrollbar on a phone
+
+- Symptom: on a narrow screen, a horizontal scrollbar sat under the placeholder in the empty message bar, and a long draft showed a vertical one inside the bar.
+- Root cause: the placeholder is held to one line, which is wider than a phone's bar, and the text box scrolled down (`overflow-y: auto`), which makes a box scroll sideways too.
+- Fix: the text box hides sideways overflow and its scrollbar, the placeholder ends in an ellipsis, and a phone shows the short placeholder "Message Hachi".
+- Avoid: when one axis of a box scrolls, set the other axis's overflow too, or content held to one line scrolls it.
+- Locked by: `frontend/tests/layout-rules.test.ts` (`never shows a scrollbar inside the message bar`) and `frontend/tests/home-activity.test.tsx` (`keeps the message bar placeholder short enough for a phone`).
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

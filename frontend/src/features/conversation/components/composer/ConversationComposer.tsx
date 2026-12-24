@@ -23,12 +23,15 @@ interface ConversationComposerProps {
   onOpenSessionsPicker?: () => void;
   onStartContinuous: () => void;
   gatewayReady: boolean;
+  /** On a phone: the placeholder leaves out the / hint, which is for a keyboard. */
+  isCompact?: boolean;
 }
 
 export const ConversationComposer = memo(function ConversationComposer({
   onOpenSessionsPicker,
   onStartContinuous,
   gatewayReady,
+  isCompact,
 }: ConversationComposerProps) {
   const composer = useStore((s) => s.composer);
   const slashOpen = useStore((s) => s.slashOpen);
@@ -155,7 +158,7 @@ export const ConversationComposer = memo(function ConversationComposer({
               onChange={handleInput}
               onKeyDown={handleKeyDown}
               rows={1}
-              placeholder="Message Hachi, or type / for commands"
+              placeholder={isCompact ? 'Message Hachi' : 'Message Hachi, or type / for commands'}
               aria-label="Message Hachi"
               aria-autocomplete="list"
               aria-controls={slash.menuVisible ? 'hachi-slash-listbox' : undefined}

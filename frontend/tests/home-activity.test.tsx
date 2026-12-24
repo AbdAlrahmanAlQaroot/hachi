@@ -137,6 +137,15 @@ describe('Home on a phone', () => {
     expect(screen.queryByRole('complementary', { name: 'Activity' })).toBeNull();
   });
 
+  it('keeps the message bar placeholder short enough for a phone (BB-359)', async () => {
+    await visitPhoneHome();
+
+    expect(screen.getByRole('textbox', { name: 'Message Hachi' })).toHaveAttribute(
+      'placeholder',
+      'Message Hachi',
+    );
+  });
+
   it('starts a new chat from the top bar', async () => {
     useStore.setState({
       messages: [{ id: 1, role: 'you', text: 'An earlier question', cards: [] }],

@@ -84,6 +84,17 @@ it('keeps the empty message bar one line tall on a phone', () => {
   expect(selectorBody(composer, '.textarea::placeholder')).toMatch(/white-space\s*:\s*nowrap/);
 });
 
+it('never shows a scrollbar inside the message bar (BB-359)', () => {
+  // The one-line placeholder is wider than a phone's bar, and a box that scrolls one
+  // way scrolls the other too, so a sideways scrollbar showed under it.
+  const textarea = ruleBody(
+    stylesheet('../src/features/conversation/components/composer/ConversationComposer.module.css'),
+    'textarea',
+  );
+  expect(textarea).toMatch(/overflow-x\s*:\s*hidden/);
+  expect(textarea).toMatch(/scrollbar-width\s*:\s*none/);
+});
+
 it('keeps the Review count together and lets the subtitle wrap on phones', () => {
   const css = stylesheet('../src/features/review/Review.module.css');
   expect(ruleBody(css, 'turnCount')).toMatch(/white-space\s*:\s*nowrap/);
