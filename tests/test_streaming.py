@@ -861,6 +861,29 @@ def test_openai_history_adapter_restores_gemini_extra_content() -> None:
     assert tool_call["extra_content"] == {"google": {"thought_signature": signature}}
 
 
+def test_anthropic_history_drops_gemini_extra_content() -> None:
+    from hachi.core.llm._client import AnthropicClient
+
+    client = AnthropicClient(api_key="test-key")
+    client.client = MagicMock()
+    client.client.messages.create.return_value = MagicMock(content=[], usage=None)
+    block = {
+        "type": "tool_use",
+        "id": "call_123",
+        "name": "test_tool",
+        "input": {"value": 42},
+        "extra_content": {"google": {"thought_signature": "test-signature"}},
+    }
+    history = [Message(role="assistant", content=[block])]
+
+    client.generate(messages=history)
+
+    sent = client.client.messages.create.call_args.kwargs["messages"][0]["content"][0]
+    assert "extra_content" not in sent
+    assert sent["input"] == {"value": 42}
+    assert "extra_content" in block
+
+
 def test_openai_stream_preserves_gemini_extra_content() -> None:
     client = _make_openai_client()
     signature = "test-gemini-stream-signature"

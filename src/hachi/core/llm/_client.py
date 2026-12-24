@@ -365,7 +365,9 @@ class AnthropicClient(BaseLLMClient):
     ) -> dict[str, Any]:
         """Build the kwargs dict shared by messages.create() and messages.stream()."""
         anthropic_messages = [
-            {"role": m.role, "content": m.content} for m in messages if m.role != "system"
+            {"role": m.role, "content": _tc_meta.strip_extra_content(m.content)}
+            for m in messages
+            if m.role != "system"
         ]
         # Cache the conversation prefix too. Without a breakpoint on
         # the messages, the whole history (loaded .og skills + prior tool

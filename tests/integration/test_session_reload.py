@@ -164,3 +164,19 @@ def test_a_provider_change_keeps_adding_to_the_session_cost(
     runtime.chat("chat", "three")
 
     assert [session["total_tokens"] for session in store.get_recent_sessions(10)] == [330]
+
+
+def test_a_shutdown_during_a_turn_after_a_provider_change_leaves_no_empty_session(
+    live: tuple[_InProcessGatewayRuntime, _Model, SessionStore],
+) -> None:
+    runtime, model, store = live
+
+    def change_provider_then_shut_down() -> None:
+        runtime.remove_provider("old")
+        runtime.shutdown()
+
+    model.on_call = change_provider_then_shut_down
+    runtime.chat("chat", "My project is called Lantern.")
+
+    assert store.count_sessions_before("9999") == 1
+    assert _transcript(store) == [["My project is called Lantern.", "reply"]]

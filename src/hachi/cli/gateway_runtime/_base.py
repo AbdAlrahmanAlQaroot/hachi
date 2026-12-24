@@ -13,7 +13,7 @@ from hachi.core.config import get_hachi_paths
 from hachi.core.sessions import SessionStore
 from hachi.gateway.control_plane import ConnectRequest, GatewayEvent, GatewayProtocolError
 from hachi.gateway.orchestrator import AgentSession, boot_agent
-from hachi.gateway.session_handoff import hand_over
+from hachi.gateway.session_handoff import abandon_handoffs, hand_over
 from hachi.gateway.turns import TurnRequest
 from hachi.jobs import ScheduleStore
 
@@ -593,5 +593,7 @@ class _RuntimeBase:
         with self._agents_lock:
             agents = list(self._agents.values())
             self._agents.clear()
+            abandon_handoffs([pair for pairs in self._handoffs.values() for pair in pairs])
+            self._handoffs.clear()
         for agent in agents:
             _shutdown_agent(agent, None, "runtime shutdown")

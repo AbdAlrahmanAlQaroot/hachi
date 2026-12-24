@@ -33,6 +33,15 @@ def build_openai_tool_call(block: Mapping[str, Any]) -> dict[str, Any]:
     return tool_call
 
 
+def strip_extra_content(
+    content: str | list[dict[str, Any]],
+) -> str | list[dict[str, Any]]:
+    """Copy message content without the ``extra_content`` that Anthropic rejects."""
+    if isinstance(content, str):
+        return content
+    return [{k: v for k, v in block.items() if k != "extra_content"} for block in content]
+
+
 def merge_stream_tool_call_delta(
     tc_acc: dict[int, dict[str, Any]], tc_delta: Mapping[str, Any]
 ) -> None:

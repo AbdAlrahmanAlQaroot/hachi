@@ -70,3 +70,18 @@ def hand_over(pairs: Sequence[tuple[SessionHandoffMixin, SessionHandoffMixin]]) 
             new.take_over(old)
         except (sqlite3.Error, OSError):
             logger.warning("Failed to hand a conversation to its new agent", exc_info=True)
+
+
+def abandon_handoffs(pairs: Sequence[tuple[SessionHandoffMixin, SessionHandoffMixin]]) -> None:
+    """Delete the empty session each replacement started, when its handoff will never run.
+
+    Args:
+        pairs: ``(old, new)`` agents still waiting to hand over.
+    """
+    for _old, new in pairs:
+        if new._session_store is None or new._session_id is None:
+            continue
+        try:
+            new._session_store.delete_session(new._session_id)
+        except (sqlite3.Error, OSError):
+            logger.warning("Failed to delete an unused session", exc_info=True)
