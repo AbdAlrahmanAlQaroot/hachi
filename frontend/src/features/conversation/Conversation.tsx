@@ -1,4 +1,4 @@
-// Conversation screen: /conversation
+// Conversation screen, shown on Home: /
 // Faithfully ports prototype markup lines 212–336 and logic handlers.
 // Screen-local view state only in useState; all domain mutations go through useStore.
 //
@@ -36,7 +36,7 @@ import { JumpToLatest } from '../../components/ui/JumpToLatest';
 import { PendingCard } from '../../components/ui/PendingCard';
 import { editMessage, openPastConversation } from './data';
 import { canEditMessage } from './editing';
-import { CHAT_STARTERS } from './starters';
+import { CHAT_STARTERS, FIRST_VISIT_STARTERS } from './starters';
 import styles from './Conversation.module.css';
 
 // ---- Conversation component ----------------------------------------
@@ -50,7 +50,7 @@ interface ConversationProps {
 
 export function Conversation({ headerActions, aside }: ConversationProps) {
   // Memory links to a read-only transcript with ?session=<id>.
-  const { session: sessionParam } = useSearch({ from: '/conversation' });
+  const { session: sessionParam } = useSearch({ from: '/' });
   const navigate = useNavigate();
   const sessions = useStore((s) => s.sessions);
   const activeSession = sessions.find((s) => s.active);
@@ -78,6 +78,8 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
   const operator = useStore((s) => s.operator);
   const integrations = useStore((s) => s.integrations);
   const startTask = useStore((s) => s.startTask);
+  const openSetup = useStore((s) => s.openSetup);
+  const sessionsLoaded = useStore((s) => s.loaded.sessions);
   const icAllow = useStore((s) => s.icAllow);
   const icAlwaysAllow = useStore((s) => s.icAlwaysAllow);
   const icDeny = useStore((s) => s.icDeny);
@@ -183,7 +185,7 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
   useEffect(() => {
     if (!pastId) return;
     return openPastConversation(pastId, () => {
-      void navigate({ to: '/conversation', replace: true });
+      void navigate({ to: '/', replace: true });
     });
   }, [pastId, navigate]);
 
@@ -249,13 +251,13 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
 
   function selectConversation(id: string) {
     switchSession(id);
-    if (sessionParam) void navigate({ to: '/conversation' });
+    if (sessionParam) void navigate({ to: '/' });
     pickerButton.current?.focus();
   }
 
   function startConversation() {
     newSession();
-    if (sessionParam) void navigate({ to: '/conversation' });
+    if (sessionParam) void navigate({ to: '/' });
   }
 
   // Filter chat starters to those whose integration is connected (or have no requirement)
@@ -265,6 +267,14 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
   const visibleStarters = CHAT_STARTERS.filter(
     (s) => !s.requiresIntegration || connectedIntegrationNames.has(s.requiresIntegration),
   );
+
+  // Before your first conversation, the empty chat welcomes you; later it just asks.
+  // Until the list of conversations loads, nobody can tell, so it asks.
+  const firstVisit = sessionsLoaded && sessions.length === 0 && !isPastSession;
+  const starters = firstVisit ? FIRST_VISIT_STARTERS : visibleStarters;
+  let welcomeTitle = 'What would you like to do?';
+  if (isPastSession) welcomeTitle = 'No messages in this conversation';
+  else if (firstVisit) welcomeTitle = 'Welcome. Hachi is ready';
 
   const handleDeleteSession = (sessionId: string) => {
     if (dataMode !== 'live') {
@@ -365,7 +375,7 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
             className={['hachi-ghost-icon-btn-bg', styles.pastBannerButton]
               .filter(Boolean)
               .join(' ')}
-            onClick={() => navigate({ to: '/conversation' })}
+            onClick={() => navigate({ to: '/' })}
           >
             Back to current conversation
           </button>
@@ -390,28 +400,29 @@ export function Conversation({ headerActions, aside }: ConversationProps) {
               <div className={styles.welcome}>
                 <HachiMascot state={state} pose="sitting" reduceMotion />
                 <div>
-                  <h1 className={styles.welcomeTitle}>
-                    {isPastSession
-                      ? 'No messages in this conversation'
-                      : 'What would you like to do?'}
-                  </h1>
+                  <h1 className={styles.welcomeTitle}>{welcomeTitle}</h1>
                   {!isPastSession && (
                     <div className={styles.welcomeSubtitle}>
-                      Hachi works on your machine and asks before anything risky.
+                      {firstVisit && 'Ask for anything below. '}Hachi works on your machine and asks
+                      before anything risky.
                     </div>
                   )}
                 </div>
-                {/* Only show starters whose integration is connected */}
-                {!isPastSession && !startBlocked && visibleStarters.length > 0 && (
+                {/* Task starters wait for Hachi's reply or your draft; later ones need their integration */}
+                {!isPastSession && (firstVisit || (!startBlocked && starters.length > 0)) && (
                   <div className={styles.starterRow}>
-                    {visibleStarters.map((s) => (
-                      <StarterButton
-                        key={s.label}
-                        label={s.label}
-                        icon={s.icon}
-                        onClick={() => startTask(s.text)}
-                      />
-                    ))}
+                    {!startBlocked &&
+                      starters.map((s) => (
+                        <StarterButton
+                          key={s.label}
+                          label={s.label}
+                          icon={s.icon}
+                          onClick={() => startTask(s.text)}
+                        />
+                      ))}
+                    {firstVisit && (
+                      <StarterButton label="Connect your apps" icon="plug" onClick={openSetup} />
+                    )}
                   </div>
                 )}
               </div>

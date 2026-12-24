@@ -1631,7 +1631,7 @@ export function Work() {
 
   // navigate to conversation to start a new task
   const goChat = () => {
-    navigate({ to: '/conversation' });
+    navigate({ to: '/' });
   };
 
   // build tab definitions

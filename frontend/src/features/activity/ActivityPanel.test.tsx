@@ -125,7 +125,7 @@ describe('ActivityPanel status', () => {
 });
 
 describe('ActivityPanel approvals', () => {
-  it('lists the first three, counts them all, and links to the rest', () => {
+  it('lists the first three, counts them all, and links to the rest (BB-86)', () => {
     show({ approvals: [1, 2, 3, 4].map((id) => approval(id)) });
 
     const section = screen.getByRole('region', { name: 'Needs you 4' });

@@ -27,8 +27,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: null,
     items: [
-      { key: 'home', route: '/', label: 'Today', icon: 'home' },
-      { key: 'conversation', route: '/conversation', label: 'Conversation', icon: 'chat' },
+      { key: 'home', route: '/', label: 'Home', icon: 'home' },
       { key: 'work', route: '/work', label: 'Work', icon: 'work' },
       { key: 'approvals', route: '/approvals', label: 'The leash', icon: 'leash' },
       { key: 'memory', route: '/memory', label: 'Memory', icon: 'memory' },

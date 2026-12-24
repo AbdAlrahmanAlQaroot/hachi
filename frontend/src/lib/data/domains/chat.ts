@@ -1557,6 +1557,7 @@ export async function loadSessions(): Promise<void> {
     // We deliberately do NOT also sum session costs here; that produced a
     // second, diverging value for the same number (the inconsistency users saw).
     useStore.getState().hydrate({ sessions: adapted });
+    useStore.getState().setLoaded('sessions');
     useStore.getState().setReconnecting(false);
   } catch {
     // Do NOT wipe the list on a transient error: a stale list beats an empty

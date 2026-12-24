@@ -9,7 +9,7 @@ import { useStore } from '../src/lib/store/store';
 import { routeTree } from '../src/routeTree.gen';
 import styles from '../src/features/conversation/Conversation.module.css';
 
-// The conversation route places the activity panel beside the chat. Its approval
+// Home places the activity panel beside the conversation. Its approval
 // decisions must be the approvals data functions, which update the store and post to
 // the gateway (BB-259): a store action or an empty function removes the approval
 // while Hachi never hears the decision.
@@ -55,17 +55,17 @@ afterEach(() => {
   HTMLElement.prototype.scrollIntoView = scroll;
 });
 
-async function visitConversation() {
-  const history = createMemoryHistory({ initialEntries: ['/conversation'] });
+async function visitHome() {
+  const history = createMemoryHistory({ initialEntries: ['/'] });
   render(<RouterProvider router={createRouter({ routeTree, history })} />);
   // The route's component loads as its own chunk; under a full parallel test run that
   // alone can pass Testing Library's default one-second wait.
   return screen.findByRole('complementary', { name: 'Activity' }, { timeout: 5000 });
 }
 
-describe('Conversation: the activity panel', () => {
+describe('Home: the activity panel', () => {
   it('opens beside the chat and remembers when you close it', async () => {
-    await visitConversation();
+    await visitHome();
     const toggle = screen.getByRole('button', { name: 'Activity panel' });
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(document.querySelector(`.${styles.root}`)).toHaveClass(styles.withAside);
@@ -79,19 +79,19 @@ describe('Conversation: the activity panel', () => {
   });
 
   it('sends Allow once through approve (BB-259)', async () => {
-    const panel = within(await visitConversation());
+    const panel = within(await visitHome());
     fireEvent.click(panel.getByRole('button', { name: `Allow once: ${first.request}` }));
     expect(approve).toHaveBeenCalledWith(first.id);
   });
 
   it('sends Decline through decline (BB-259)', async () => {
-    const panel = within(await visitConversation());
+    const panel = within(await visitHome());
     fireEvent.click(panel.getByRole('button', { name: `Decline: ${first.request}` }));
     expect(decline).toHaveBeenCalledWith(first.id);
   });
 
   it('sends a confirmed Always allow through allowAlways (BB-259)', async () => {
-    const panel = within(await visitConversation());
+    const panel = within(await visitHome());
     fireEvent.click(panel.getByRole('button', { name: new RegExp(`^${first.request}`) }));
     vi.useFakeTimers();
     const always = panel.getByRole('button', { name: /^Always allow: / });
