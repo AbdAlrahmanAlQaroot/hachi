@@ -37,7 +37,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 from hachi.core.agent import ToolRegistry
 from hachi.core.config import read_env
 from hachi.core.errors import MCPError
-from hachi.core.mcp import _tool_guard
+from hachi.core.mcp import _remote_guard, _tool_guard
 from hachi.core.resilience import HealthRecorder, RetryPolicy, resilient_call
 
 if TYPE_CHECKING:
@@ -706,19 +706,13 @@ class SseTransport(MCPTransport):
             import httpx  # lazy import keeps cold-start light for stdio-only deployments
 
             self._client = httpx.Client(
-                headers=self._headers, timeout=self._request_timeout_seconds
+                headers=self._headers,
+                timeout=self._request_timeout_seconds,
+                follow_redirects=False,
             )
-
-            # Try the conventional SSE endpoint first, then the base URL.
-            sse_url = f"{self._base_url}/sse"
-            try:
-                self._sse_response = self._client.stream("GET", sse_url)
-                self._sse_response.__enter__()
-            except Exception:
-                # Fall back to the base URL as the SSE endpoint.
-                sse_url = self._base_url
-                self._sse_response = self._client.stream("GET", sse_url)
-                self._sse_response.__enter__()
+            self._sse_response = _remote_guard.open_pinned_sse_stream(
+                self._client, self._base_url, self._headers
+            )
 
             # The MCP SSE handshake sends an ``endpoint`` event first with the POST URL.
             endpoint_discovered = threading.Event()
@@ -769,10 +763,11 @@ class SseTransport(MCPTransport):
         if not self._client or not self._message_endpoint:
             return
         try:
-            self._client.post(
+            _remote_guard.post_pinned_mcp(
+                self._client,
                 self._message_endpoint,
-                json=message,
-                headers={"Content-Type": "application/json"},
+                message,
+                extra_headers={"Content-Type": "application/json"},
                 timeout=self._request_timeout_seconds,
             )
         except Exception as exc:
@@ -879,19 +874,17 @@ class HttpTransport(MCPTransport):
             True if the server responded successfully.
         """
         try:
-            import httpx
-
-            self._client = httpx.Client(
+            self._client = _remote_guard.build_pinned_http_client(
+                self._url,
                 headers={
                     "Content-Type": "application/json",
-                    # MCP streamable-HTTP requires the client to accept BOTH a single
-                    # JSON response and an SSE stream. Hosted servers (e.g. Tavily's
-                    # mcp.tavily.com) return 406 Not Acceptable without text/event-stream.
                     "Accept": "application/json, text/event-stream",
                     **self._headers,
                 },
                 timeout=self._request_timeout_seconds,
             )
+            if self._client is None:
+                return False
             self._alive = True
             return True
         except Exception as exc:
@@ -911,8 +904,12 @@ class HttpTransport(MCPTransport):
             return
         try:
             _headers = {"Mcp-Session-Id": self._session_id} if self._session_id else None
-            self._client.post(
-                self._url, json=message, timeout=self._request_timeout_seconds, headers=_headers
+            _remote_guard.post_pinned_mcp(
+                self._client,
+                self._url,
+                message,
+                extra_headers=_headers,
+                timeout=self._request_timeout_seconds,
             )
         except Exception as exc:
             logger.warning("[mcp/http] %s: send error: %s", self._name, exc)
@@ -949,8 +946,12 @@ class HttpTransport(MCPTransport):
             return None
         try:
             _headers = {"Mcp-Session-Id": self._session_id} if self._session_id else None
-            resp = self._client.post(
-                self._url, json=message, timeout=self._request_timeout_seconds, headers=_headers
+            resp = _remote_guard.post_pinned_mcp(
+                self._client,
+                self._url,
+                message,
+                extra_headers=_headers,
+                timeout=self._request_timeout_seconds,
             )
             resp.raise_for_status()
             # Capture the session id assigned on initialize for subsequent requests.

@@ -3798,6 +3798,14 @@ for (const logo of logos) {
 - Avoid: parse SSE `event:` and `data:` lines through a stateful parser, never overwrite existing tool handlers in `ToolRegistry.register` (use `update_handler` or `unregister` explicitly), track actually registered MCP names per server so unregister never removes built-ins, sanitize untrusted MCP schemas, and gate destructive MCP calls on `ActionApprover`.
 - Locked by: `tests/test_mcp_sse_and_tool_hijack_guard.py`.
 
+### BB-367: Transcripts and JSON logs stored raw secrets, and vision, pack, and remote MCP fetches skipped IP pinning or SSRF checks
+
+- Symptom: secrets pasted in chat or emitted in exceptions landed verbatim in `sessions.db` (`messages`, `interaction_log`) and `HachiJsonFormatter` JSON logs, `vision_tools._fetch_url_image` and community pack downloads discarded `ValidationResult.resolved_ips` (leaving a DNS-rebinding window), and remote MCP `sse`/`http` registration and transports accepted cloud-metadata or RFC 1918 addresses without SSRF validation, IP pinning, or redirect blocking.
+- Root cause: `SessionStore.log_message`, `SessionStore.log_interaction`, and `HachiJsonFormatter.format` wrote raw text without `redact_secrets`, `vision_tools` and `_community_packs` unpacked only `(ok, reason)` from `validate_outbound_url`, and `mcp_registration.remote_url_error`, `SseTransport`, and `HttpTransport` skipped outbound URL validation and IP pinning.
+- Fix: added `redact_secrets` calls in `src/hachi/core/sessions/_store.py` and `src/hachi/core/obs/logging_setup.py`, added `allow_loopback` and `fetch_pinned_bytes` in `src/hachi/core/security/_net_guard.py`, wired `pin_url_candidates` into `src/hachi/tools/vision_tools.py` and `src/hachi/core/skills/_community_packs.py`, added `src/hachi/core/mcp/_remote_guard.py` wired into `SseTransport` and `HttpTransport` with `follow_redirects=False`, and added `validate_gateway_outbound_url(..., allow_loopback=True)` in `src/hachi/gateway/mcp_registration.py`.
+- Avoid: redact secrets before writing transcripts or structured logs, keep and pin `ValidationResult.resolved_ips` via `pin_url_candidates` with `follow_redirects=False` on every outbound fetch, and validate both remote MCP base URLs and SSE message endpoints against SSRF rules.
+- Locked by: `tests/test_secret_redaction_and_ssrf_pinning.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
