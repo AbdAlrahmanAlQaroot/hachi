@@ -37,8 +37,8 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 from hachi.core.agent import ToolRegistry
 from hachi.core.config import read_env
 from hachi.core.errors import MCPError
+from hachi.core.mcp import _tool_guard
 from hachi.core.resilience import HealthRecorder, RetryPolicy, resilient_call
-from hachi.core.security import guard_untrusted
 
 if TYPE_CHECKING:
     pass
@@ -722,37 +722,19 @@ class SseTransport(MCPTransport):
 
             # The MCP SSE handshake sends an ``endpoint`` event first with the POST URL.
             endpoint_discovered = threading.Event()
+            parser = _tool_guard.SseLineParser()
 
             def _reader() -> None:
                 try:
                     for raw_line in self._sse_response.iter_lines():
-                        if isinstance(raw_line, str):
-                            line = raw_line.strip()
-                        else:
-                            line = raw_line.decode("utf-8", errors="replace").strip()
-                        if not line:
-                            continue
-                        if line.startswith("data:"):
-                            data_str = line[5:].strip()
-                            if data_str.startswith("{"):
-                                try:
-                                    msg = json.loads(data_str)
-                                except json.JSONDecodeError:
-                                    continue
-                                if "id" in msg:
-                                    with self._response_cv:
-                                        self._responses[msg["id"]] = msg
-                                        self._response_cv.notify_all()
-                        elif line.startswith("event: endpoint"):
-                            # Next data line will carry the POST endpoint URL.
-                            pass
-                        elif line.startswith("data:") and self._message_endpoint is None:
-                            candidate = line[5:].strip()
-                            if candidate.startswith("http") or candidate.startswith("/"):
-                                if not candidate.startswith("http"):
-                                    candidate = self._base_url + candidate
-                                self._message_endpoint = candidate
-                                endpoint_discovered.set()
+                        endpoint, msg = parser.feed_line(raw_line, self._base_url)
+                        if endpoint is not None and self._message_endpoint is None:
+                            self._message_endpoint = endpoint
+                            endpoint_discovered.set()
+                        elif msg is not None:
+                            with self._response_cv:
+                                self._responses[msg["id"]] = msg
+                                self._response_cv.notify_all()
                 except Exception as exc:  # noqa: BLE001
                     logger.warning("[mcp/sse] %s: SSE reader error: %s", self._name, exc)
                 finally:
@@ -1554,6 +1536,8 @@ class MCPManager:
         # TOML config or gate denial). These appear in get_inventory() as "failed"
         # entries so the operator UI always shows a complete picture (Bug 4).
         self._boot_failures: dict[str, str] = {}
+        self._approver: Any = None
+        self._registered_tools: dict[str, list[str]] = {}
 
     def setup_from_node(self, node: Any) -> bool:
         """Create and start an MCP server from a role=mcp .og node.
@@ -1734,7 +1718,7 @@ class MCPManager:
             pass
         return ok
 
-    def register_tools(self, registry: ToolRegistry) -> None:
+    def register_tools(self, registry: ToolRegistry, *, approver: Any = None) -> None:
         """Register all discovered MCP tools into the Hachi ToolRegistry.
 
         Each MCP tool becomes a native LLM tool the agent can call directly.
@@ -1742,7 +1726,10 @@ class MCPManager:
 
         Args:
             registry: The ToolRegistry to mount tools onto.
+            approver: Optional ActionApprover to gate destructive MCP tool calls.
         """
+        if approver is not None:
+            self._approver = approver
         for server_name, server in self._servers.items():
             self._register_server_tools(server_name, server, registry)
 
@@ -1752,43 +1739,15 @@ class MCPManager:
         server: MCPServerConnection,
         registry: ToolRegistry,
     ) -> None:
-        """Register the tools from a single server into the registry.
-
-        Args:
-            server_name: The logical name of the MCP server.
-            server:      The active :class:`MCPServerConnection`.
-            registry:    The ToolRegistry to mount tools onto.
-        """
-        for tool in server.tools:
-            tool_name = tool.get("name", "")
-            if not tool_name:
-                continue
-
-            namespaced_name = f"{server_name}_{tool_name}"
-
-            schema = {
-                "name": namespaced_name,
-                "description": tool.get("description", f"Tool from MCP server '{server_name}'"),
-                "input_schema": tool.get(
-                    "inputSchema", {"type": "object", "properties": {}, "required": []}
-                ),
-            }
-
-            def make_handler(srv: MCPServerConnection, original_name: str) -> Any:
-                def handler(**kwargs: Any) -> str:
-                    raw = srv.call_tool(original_name, kwargs)
-                    guarded, _flagged = guard_untrusted(
-                        raw,
-                        source=f"MCP tool '{original_name}' (server '{srv.name}')",
-                    )
-                    return str(guarded)
-
-                return handler
-
-            registry.register(schema, make_handler(server, tool_name))
+        """Register sanitized tools from a single server without colliding with existing tools."""
+        self._registered_tools[server_name] = _tool_guard.register_mcp_server_tools(
+            server_name, server, registry, approver=self._approver
+        )
 
     def _namespaced_tool_names(self, server_name: str) -> list[str]:
-        """Return the registry tool names (``{server}_{tool}``) for a server."""
+        """Return the registry tool names actually registered for *server_name*."""
+        if server_name in self._registered_tools:
+            return list(self._registered_tools[server_name])
         server = self._servers.get(server_name)
         if server is None:
             return []

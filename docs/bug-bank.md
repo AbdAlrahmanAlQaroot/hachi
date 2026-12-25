@@ -3749,6 +3749,14 @@ for (const logo of logos) {
 - Avoid: don't line up an element in the page's flow with one pinned to the screen at a fixed offset; pin both, or neither.
 - Locked by: `frontend/tests/sidebar.test.tsx` (`covers the screen from the top, so the top bar never cuts into it` and `has its own close button, which gives focus back to the menu button`).
 
+### BB-362: MCP SSE endpoint discovery was unreachable, ToolRegistry allowed built-in tool hijacking, and MCP metadata/destructive calls were unguarded
+
+- Symptom: `SseTransport._start_inner` ignored every `event: endpoint` SSE message and stalled for 5 s before falling back to `{base_url}/message`; a second `ToolRegistry.register` call (such as an MCP server named `read` exposing tool `file`) silently overwrote the built-in `read_file` handler behind the built-in schema and could delete it on unregister; untrusted MCP tool `description` and `inputSchema` strings entered the prompt unescaped and uncapped; and destructive MCP tools bypassed `ActionApprover`.
+- Root cause: `SseTransport._start_inner` had an unreachable `elif line.startswith("data:")` after an earlier `if line.startswith("data:")`, `ToolRegistry.register` unconditionally overwrote `self._tools[tool_name]` while `get_schemas` kept the first schema, and `MCPManager._register_server_tools` passed raw metadata directly into `registry.register` without an approver.
+- Fix: added `SseLineParser`, `sanitize_mcp_schema`, `is_destructive_mcp_tool`, `build_mcp_tool_handler`, and `register_mcp_server_tools` in `src/hachi/core/mcp/_tool_guard.py`, made `ToolRegistry.register` refuse duplicate overwrites (returning `False`) in `src/hachi/core/agent/_loop.py`, wired `_tool_guard` and per-server registered-name tracking in `src/hachi/core/mcp/_client.py`, and passed `approver=d.action_approver` from `src/hachi/tools/catalog.py`.
+- Avoid: parse SSE `event:` and `data:` lines through a stateful parser, never overwrite existing tool handlers in `ToolRegistry.register` (use `update_handler` or `unregister` explicitly), track actually registered MCP names per server so unregister never removes built-ins, sanitize untrusted MCP schemas, and gate destructive MCP calls on `ActionApprover`.
+- Locked by: `tests/test_mcp_sse_and_tool_hijack_guard.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
