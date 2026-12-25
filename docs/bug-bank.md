@@ -3806,6 +3806,13 @@ for (const logo of logos) {
 - Fix: read the child's post-`execve` `VmHWM` from `/proc/self/status` in `test_runaway_output_does_not_exhaust_parent_memory`, and run full-suite pytest in `.github/workflows/ci.yml` and `scripts/preflight.py` with `-n auto --maxprocesses=6`.
 - Avoid: don't use `RUSAGE_SELF.ru_maxrss` in a forked Linux subprocess to measure that child's own peak RSS (use `/proc/self/status` `VmHWM`), and bound `pytest-xdist` workers with `--maxprocesses=6` instead of unbounded `-n auto`.
 - Locked by: `tests/integration/test_command_containment.py` (`test_runaway_output_does_not_exhaust_parent_memory`).
+### BB-367: Transcripts and JSON logs stored raw secrets, and vision, pack, and remote MCP fetches skipped IP pinning or SSRF checks
+
+- Symptom: secrets pasted in chat or emitted in exceptions landed verbatim in `sessions.db` (`messages`, `interaction_log`) and `HachiJsonFormatter` JSON logs, `vision_tools._fetch_url_image` and community pack downloads discarded `ValidationResult.resolved_ips` (leaving a DNS-rebinding window), and remote MCP `sse`/`http` registration and transports accepted cloud-metadata or RFC 1918 addresses without SSRF validation, IP pinning, or redirect blocking.
+- Root cause: `SessionStore.log_message`, `SessionStore.log_interaction`, and `HachiJsonFormatter.format` wrote raw text without `redact_secrets`, `vision_tools` and `_community_packs` unpacked only `(ok, reason)` from `validate_outbound_url`, and `mcp_registration.remote_url_error`, `SseTransport`, and `HttpTransport` skipped outbound URL validation and IP pinning.
+- Fix: added `redact_secrets` calls in `src/hachi/core/sessions/_store.py` and `src/hachi/core/obs/logging_setup.py`, added `allow_loopback` and `fetch_pinned_bytes` in `src/hachi/core/security/_net_guard.py`, wired `pin_url_candidates` into `src/hachi/tools/vision_tools.py` and `src/hachi/core/skills/_community_packs.py`, added `src/hachi/core/mcp/_remote_guard.py` wired into `SseTransport` and `HttpTransport` with `follow_redirects=False`, and added `validate_gateway_outbound_url(..., allow_loopback=True)` in `src/hachi/gateway/mcp_registration.py`.
+- Avoid: redact secrets before writing transcripts or structured logs, keep and pin `ValidationResult.resolved_ips` via `pin_url_candidates` with `follow_redirects=False` on every outbound fetch, and validate both remote MCP base URLs and SSE message endpoints against SSRF rules.
+- Locked by: `tests/test_secret_redaction_and_ssrf_pinning.py`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
