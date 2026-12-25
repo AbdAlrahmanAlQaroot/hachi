@@ -5,8 +5,6 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-import httpx
-
 from hachi.core.config import read_env
 from hachi.core.errors import MCPError
 from hachi.core.security import ValidationResult, pin_url_candidates, validate_outbound_url
@@ -14,6 +12,8 @@ from hachi.core.security import ValidationResult, pin_url_candidates, validate_o
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from contextlib import AbstractContextManager
+
+    import httpx
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +43,8 @@ def build_pinned_http_client(
     timeout: float,
 ) -> httpx.Client | None:
     """Validate *url* and return a no-redirect ``httpx.Client``, or ``None`` if blocked."""
+    import httpx
+
     net_result = validate_mcp_url(url)
     if not net_result.ok:
         logger.warning("[mcp/http] URL blocked by SSRF guard: %s", net_result.reason)
@@ -85,6 +87,8 @@ def post_pinned_mcp(
     timeout: float = 30.0,
 ) -> httpx.Response:
     """Validate *url* and POST *message* to a pinned IP without following redirects."""
+    import httpx
+
     net_result = validate_mcp_url(url)
     if not net_result.ok:
         raise MCPError(f"MCP endpoint URL blocked by SSRF guard: {net_result.reason}")

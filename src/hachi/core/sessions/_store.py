@@ -690,8 +690,8 @@ class SessionStore(TranscriptRewindMixin):
             reports none.
         """
         now = datetime.datetime.now(datetime.UTC).isoformat()
-        # Truncate very large tool outputs and redact secrets before persisting (BB-361).
-        content = redact_secrets(content[:50_000])[0] if content else ""
+        # Redact secrets before truncating so a secret cannot cross the 50K boundary (BB-361).
+        content = redact_secrets(content)[0][:50_000] if content else ""
 
         with self._lock:
             # Synchronous INSERT: an unknown session_id raises immediately (foreign-key

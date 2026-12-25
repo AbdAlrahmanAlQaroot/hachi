@@ -7,6 +7,7 @@ import json
 import logging
 import socket
 import sqlite3
+import threading
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -57,6 +58,27 @@ class TestSessionStoreSecretRedaction:
             assert _FAKE_ANTHROPIC_KEY not in stored
             assert _FAKE_GITHUB_PAT not in stored
             assert "[REDACTED" in stored
+        finally:
+            conn.close()
+
+    def test_log_message_redacts_secret_crossing_truncation_boundary(self, tmp_path: Path) -> None:
+        db_path = tmp_path / "sessions.db"
+        store = SessionStore(db_path=db_path)
+        try:
+            sid = store.start_session(model="test-model")
+            store.log_message(sid, "user", "a" * 49_990 + _FAKE_ANTHROPIC_KEY)
+            store.flush_sync()
+        finally:
+            store.shutdown()
+
+        conn = sqlite3.connect(db_path)
+        try:
+            row = conn.execute("SELECT content FROM messages").fetchone()
+            assert row is not None
+            stored = str(row[0])
+            assert _FAKE_ANTHROPIC_KEY[:10] not in stored
+            assert "[REDACTED" in stored
+            assert len(stored) <= 50_000
         finally:
             conn.close()
 
@@ -343,3 +365,50 @@ class TestMcpRemoteSsrfAndPinning:
         transport._message_endpoint = "http://169.254.169.254/latest/meta-data/"
         transport.send({"jsonrpc": "2.0", "id": 1, "method": "ping"})
         assert post_called is False
+
+
+class TestMcpRegisterOffload:
+    """POST /runtime/mcp/register must run URL validation off the event loop (BB-361)."""
+
+    def test_remote_url_validation_runs_off_event_loop(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from fastapi.testclient import TestClient
+
+        from hachi.gateway.control_plane import GatewayControlPlane
+        from hachi.gateway.fastapi_app import create_gateway_app
+        from hachi.gateway.routes import runtime as runtime_routes
+
+        validation_threads: list[int] = []
+
+        def _validate(_url: str, _transport: str) -> str | None:
+            validation_threads.append(threading.get_ident())
+            return None
+
+        monkeypatch.setattr(runtime_routes, "remote_url_error", _validate)
+        cp = GatewayControlPlane(
+            register_mcp_server=lambda **kwargs: {
+                "name": kwargs["name"],
+                "transport": kwargs["transport"],
+                "live_status": "pending_restart",
+                "tool_count": 0,
+                "message": "ok",
+            }
+        )
+        app = create_gateway_app(cp, auth_token="offload-tok")
+        loop_threads: list[int] = []
+
+        @app.middleware("http")
+        async def _record_loop_thread(request: Any, call_next: Any) -> Any:
+            loop_threads.append(threading.get_ident())
+            return await call_next(request)
+
+        with TestClient(app, headers={"Authorization": "Bearer offload-tok"}) as client:
+            resp = client.post(
+                "/runtime/mcp/register",
+                json={"name": "remote", "transport": "sse", "url": "https://mcp.example.com"},
+            )
+        assert resp.status_code == 200
+        assert validation_threads
+        assert loop_threads
+        assert validation_threads[-1] != loop_threads[-1]
