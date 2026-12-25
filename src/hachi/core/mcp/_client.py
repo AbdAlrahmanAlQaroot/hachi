@@ -41,7 +41,7 @@ from hachi.core.mcp import _tool_guard
 from hachi.core.resilience import HealthRecorder, RetryPolicy, resilient_call
 
 if TYPE_CHECKING:
-    pass
+    from hachi.core.security import ActionApprover
 
 logger = logging.getLogger(__name__)
 
@@ -1536,7 +1536,7 @@ class MCPManager:
         # TOML config or gate denial). These appear in get_inventory() as "failed"
         # entries so the operator UI always shows a complete picture (Bug 4).
         self._boot_failures: dict[str, str] = {}
-        self._approver: Any = None
+        self._approver: ActionApprover | None = None
         self._registered_tools: dict[str, list[str]] = {}
 
     def setup_from_node(self, node: Any) -> bool:
@@ -1718,7 +1718,9 @@ class MCPManager:
             pass
         return ok
 
-    def register_tools(self, registry: ToolRegistry, *, approver: Any = None) -> None:
+    def register_tools(
+        self, registry: ToolRegistry, *, approver: ActionApprover | None = None
+    ) -> None:
         """Register all discovered MCP tools into the Hachi ToolRegistry.
 
         Each MCP tool becomes a native LLM tool the agent can call directly.
@@ -1731,17 +1733,23 @@ class MCPManager:
         if approver is not None:
             self._approver = approver
         for server_name, server in self._servers.items():
-            self._register_server_tools(server_name, server, registry)
+            self._register_server_tools(server_name, server, registry, approver=approver)
 
     def _register_server_tools(
         self,
         server_name: str,
         server: MCPServerConnection,
         registry: ToolRegistry,
+        *,
+        approver: ActionApprover | None = None,
     ) -> None:
-        """Register sanitized tools from a single server without colliding with existing tools."""
+        """Register a server's tools, replacing any names it registered before."""
+        stale_names = self._registered_tools.get(server_name, [])
+        if stale_names:
+            registry.unregister(stale_names)
+        effective_approver = approver if approver is not None else self._approver
         self._registered_tools[server_name] = _tool_guard.register_mcp_server_tools(
-            server_name, server, registry, approver=self._approver
+            server_name, server, registry, approver=effective_approver
         )
 
     def _namespaced_tool_names(self, server_name: str) -> list[str]:
@@ -1753,7 +1761,13 @@ class MCPManager:
             return []
         return [f"{server_name}_{t.get('name', '')}" for t in server.tools if t.get("name")]
 
-    def register_server_tools(self, server_name: str, registry: ToolRegistry) -> bool:
+    def register_server_tools(
+        self,
+        server_name: str,
+        registry: ToolRegistry,
+        *,
+        approver: ActionApprover | None = None,
+    ) -> bool:
         """(Re-)register a single live server's tools into ``registry``.
 
         Idempotent: any existing registration for the server's tools is removed
@@ -1764,6 +1778,7 @@ class MCPManager:
         Args:
             server_name: The logical name of an active MCP server.
             registry:    The live ToolRegistry to mount the tools onto.
+            approver:    Optional ActionApprover for destructive MCP tool calls.
 
         Returns:
             ``True`` if the server is present and its tools were registered.
@@ -1772,7 +1787,7 @@ class MCPManager:
         if server is None:
             return False
         registry.unregister(self._namespaced_tool_names(server_name))
-        self._register_server_tools(server_name, server, registry)
+        self._register_server_tools(server_name, server, registry, approver=approver)
         return True
 
     def unregister_server_tools(self, server_name: str, registry: ToolRegistry) -> int:
@@ -1814,6 +1829,7 @@ class MCPManager:
         except Exception:
             logger.warning("[mcp] failed to stop server %r", server_name, exc_info=True)
         self._servers.pop(server_name, None)
+        self._registered_tools.pop(server_name, None)
         return True
 
     def get_server_tool_count(self, server_name: str) -> int:

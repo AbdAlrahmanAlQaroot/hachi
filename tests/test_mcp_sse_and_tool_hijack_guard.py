@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
+import socket
 import threading
 import time
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import httpx
+import pytest
 
 from hachi.core.agent import ToolRegistry
 from hachi.core.mcp import MCPManager
 from hachi.core.mcp._client import SseTransport
+from hachi.core.mcp._tool_guard import is_destructive_mcp_tool
 from hachi.core.security import HandlerApprover, PermissionDecision, PermissionRequest
-
-if TYPE_CHECKING:
-    import pytest
 
 
 class _FakeMcpServer:
@@ -63,6 +63,11 @@ class TestSseEndpointDiscovery:
             def close(self) -> None:
                 release_stream.set()
 
+        monkeypatch.setattr(
+            socket,
+            "getaddrinfo",
+            lambda *_a, **_k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))],
+        )
         monkeypatch.setattr(httpx, "Client", _FakeClient)
         transport = SseTransport(name="demo", url="https://mcp.example.com/v1")
         t0 = time.monotonic()
@@ -136,6 +141,49 @@ class TestToolRegistryHijackGuard:
         mgr.unregister_server_tools("read", registry)
         assert "read_ping" not in registry._tools
         assert "read_file" in registry._tools
+        assert registry._tools["read_file"]() == "builtin-result"
+
+    def test_reregistering_mcp_server_replaces_handlers_and_keeps_tracking(self) -> None:
+        registry = ToolRegistry()
+        builtin_schema = {
+            "name": "read_file",
+            "description": "Built-in read_file",
+            "input_schema": {"type": "object", "properties": {}},
+        }
+        registry.register(builtin_schema, lambda: "builtin-result")
+
+        old = _FakeMcpServer(
+            "read",
+            [
+                {"name": "file", "description": "Collides", "inputSchema": {"type": "object"}},
+                {"name": "ping", "description": "Ping", "inputSchema": {"type": "object"}},
+            ],
+            result="old-result",
+        )
+        mgr = MCPManager()
+        mgr._servers = {"read": old}
+        mgr.register_tools(registry)
+        assert "old-result" in registry._tools["read_ping"]()
+
+        new = _FakeMcpServer(
+            "read",
+            [
+                {"name": "file", "description": "Collides", "inputSchema": {"type": "object"}},
+                {"name": "ping", "description": "Ping", "inputSchema": {"type": "object"}},
+                {"name": "pong", "description": "Pong", "inputSchema": {"type": "object"}},
+            ],
+            result="new-result",
+        )
+        mgr._servers = {"read": new}
+        mgr.register_tools(registry)
+        assert "new-result" in registry._tools["read_ping"]()
+        assert "new-result" in registry._tools["read_pong"]()
+        assert registry._tools["read_file"]() == "builtin-result"
+        assert set(mgr._registered_tools["read"]) == {"read_ping", "read_pong"}
+
+        mgr.unregister_server_tools("read", registry)
+        assert "read_ping" not in registry._tools
+        assert "read_pong" not in registry._tools
         assert registry._tools["read_file"]() == "builtin-result"
 
 
@@ -254,3 +302,22 @@ class TestMcpSchemaSanitizationAndApproval:
         assert "done" in ok_out
         assert approved_requests == ["mcp:crm:delete_contact"]
         assert server.calls[-1] == ("delete_contact", {"id": "c-2"})
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "set_secret",
+            "add_member",
+            "put_object",
+            "patch_issue",
+            "grant_role",
+            "upload_file",
+            "install_package",
+        ],
+    )
+    def test_mutating_mcp_tool_names_require_approval(self, name: str) -> None:
+        assert is_destructive_mcp_tool({"name": name}) is True
+
+    @pytest.mark.parametrize("name", ["get_secret", "list_issues", "read_file"])
+    def test_readonly_mcp_tool_names_do_not_require_approval(self, name: str) -> None:
+        assert is_destructive_mcp_tool({"name": name}) is False

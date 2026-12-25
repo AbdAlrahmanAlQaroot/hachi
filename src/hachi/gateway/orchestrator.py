@@ -875,7 +875,12 @@ class AgentSession(TurnRewindMixin):
         # Register the new server's tools into the live tool registry
         server = self.mcp_manager._servers.get(cfg.name)
         if server is not None:
-            self.mcp_manager._register_server_tools(cfg.name, server, registry)
+            self.mcp_manager._register_server_tools(
+                cfg.name,
+                server,
+                registry,
+                approver=getattr(self, "action_approver", None),
+            )
         # BB-32: reclassify the new server's tools into "mcp" group and ensure
         # the group is always-on for the running loop so the LLM sees them
         # immediately without requiring a use_tools call.
@@ -918,7 +923,11 @@ class AgentSession(TurnRewindMixin):
             server was present and the change was applied in-session).
         """
         if active:
-            live = self.mcp_manager.register_server_tools(name, self.loop.registry)
+            live = self.mcp_manager.register_server_tools(
+                name,
+                self.loop.registry,
+                approver=getattr(self, "action_approver", None),
+            )
         else:
             live = name in self.mcp_manager._servers
             self.mcp_manager.unregister_server_tools(name, self.loop.registry)

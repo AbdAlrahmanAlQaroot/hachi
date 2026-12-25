@@ -58,6 +58,55 @@ _DESTRUCTIVE_VERBS: frozenset[str] = frozenset(
         "transfer",
         "pay",
         "charge",
+        "set",
+        "put",
+        "patch",
+        "add",
+        "append",
+        "insert",
+        "move",
+        "rename",
+        "copy",
+        "grant",
+        "assign",
+        "enable",
+        "disable",
+        "start",
+        "stop",
+        "restart",
+        "reset",
+        "clear",
+        "deploy",
+        "install",
+        "uninstall",
+        "upload",
+        "archive",
+        "restore",
+        "cancel",
+        "close",
+        "approve",
+        "reject",
+        "merge",
+        "push",
+        "commit",
+        "tag",
+        "apply",
+        "submit",
+        "trigger",
+        "schedule",
+        "configure",
+        "register",
+        "unregister",
+        "attach",
+        "detach",
+        "bind",
+        "unbind",
+        "change",
+        "replace",
+        "upsert",
+        "save",
+        "import",
+        "clone",
     }
 )
 
@@ -216,7 +265,7 @@ def build_mcp_tool_handler(
     original_name = str(tool.get("name") or "")
     destructive = is_destructive_mcp_tool(tool)
 
-    def handler(**kwargs: Any) -> str:
+    def handler(**kwargs: object) -> str:
         if destructive and approver is not None:
             action = f"mcp:{server.name}:{original_name}"
             summary = f"Run destructive MCP tool '{original_name}' on server '{server.name}'"
@@ -226,7 +275,7 @@ def build_mcp_tool_handler(
             if not approved:
                 return f"Permission Denied: {reason}"
 
-        raw = server.call_tool(original_name, kwargs)
+        raw = server.call_tool(original_name, dict(kwargs))
         guarded, _flagged = guard_untrusted(
             raw,
             source=f"MCP tool '{original_name}' (server '{server.name}')",
