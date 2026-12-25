@@ -3749,6 +3749,14 @@ for (const logo of logos) {
 - Avoid: don't line up an element in the page's flow with one pinned to the screen at a fixed offset; pin both, or neither.
 - Locked by: `frontend/tests/sidebar.test.tsx` (`covers the screen from the top, so the top bar never cuts into it` and `has its own close button, which gives focus back to the menu button`).
 
+### BB-365: LLM streaming bypassed the circuit breaker, image blocks dropped, and skill reloads collided
+
+- Symptom: `ResilientClient.generate_stream` called an open-breaker primary without failing over, `ResilientClient.model` kept billing the primary model after failover, Anthropic `529` overloaded errors and `RetryPolicy.timeout_s` were ignored, `OpenAICompatibleClient._adapt_messages` dropped image blocks, `extract_facts` skipped non-Anthropic clients when `ANTHROPIC_API_KEY` was unset, `upsert_skill` and `import_skill_md` hit self-collision errors on hot-reload, and `_GraphMixin` leaked restricted skill metadata across agent roles.
+- Root cause: streaming skipped `is_usable()`, retry delays lacked jitter and status `529`, `timeout_s` stopped at `RetryPolicy`, vision and image-block helpers were not wired into the concrete clients, `extract_facts` checked `ANTHROPIC_API_KEY` instead of client readiness, `load_file` rejected re-indexing the same file path, and `_GraphMixin` omitted `_is_visible` checks.
+- Fix: checked the breaker and updated `self.model` across `ResilientClient`, added `529` and jitter in `resilient_call`, propagated `timeout_s` to `AnthropicClient` and `OpenAICompatibleClient`, added `src/hachi/core/llm/_message_adapt.py` for vision support and OpenAI image blocks, gated `extract_facts` on a configured client, added `replace_existing=True` hot-reload unloading in `_EngineBase.load_file`, and enforced `_is_visible` across `_GraphMixin`.
+- Avoid: enforce circuit breakers, timeout policies, configured-client checks, and `_is_visible` consistently across every streaming, fallback, provider, and graph-query path.
+- Locked by: `tests/test_llm_stream_resilience_and_core_bugs.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
