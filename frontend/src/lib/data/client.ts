@@ -49,8 +49,19 @@ function storedToken(): string | undefined {
   }
 }
 
+/** Store a gateway bearer token for this tab. */
+export function setGatewayToken(token: string): void {
+  const trimmed = token.trim();
+  if (!trimmed) return;
+  try {
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, trimmed);
+  } catch {
+    // Private browsing or storage disabled: the tab runs without a token.
+  }
+}
+
 /**
- * Take the gateway bearer token out of the URL fragment, once, at startup.
+ * Take the gateway bearer token out of the URL fragment.
  *
  * `hachi serve` opens the UI at `#token=<token>`. A fragment is never sent to the
  * server or in the `Referer` header, and removing it here keeps the token out of
@@ -61,12 +72,45 @@ export function captureTokenFromUrlHash(): void {
   if (!fragment) return;
   const token = new URLSearchParams(fragment).get('token');
   if (!token) return;
-  try {
-    sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
-  } catch {
-    // Private browsing or storage disabled: the tab runs without a token.
-  }
+  setGatewayToken(token);
   window.history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
+/**
+ * Capture the gateway token from the URL fragment now and on later hash changes.
+ *
+ * `hachi serve --open` can navigate an already-open tab to `#token=<token>`,
+ * which is a same-document navigation that does not reload the page.
+ *
+ * Returns a function that removes the listener.
+ */
+export function watchTokenFromUrlHash(): () => void {
+  captureTokenFromUrlHash();
+  window.addEventListener('hashchange', captureTokenFromUrlHash);
+  return () => window.removeEventListener('hashchange', captureTokenFromUrlHash);
+}
+
+/** True once the gateway has rejected this tab's bearer token. */
+let _authRequired = false;
+const _authListeners = new Set<() => void>();
+
+/** Subscribe to gateway sign-in changes; returns an unsubscribe function. */
+export function subscribeAuthRequired(listener: () => void): () => void {
+  _authListeners.add(listener);
+  return () => {
+    _authListeners.delete(listener);
+  };
+}
+
+/** Whether the gateway has rejected this tab's bearer token. */
+export function isAuthRequired(): boolean {
+  return _authRequired;
+}
+
+function markAuthRequired(): void {
+  if (_authRequired) return;
+  _authRequired = true;
+  for (const listener of _authListeners) listener();
 }
 
 /**
@@ -205,6 +249,7 @@ async function request<T>(
 
   if (!res.ok) {
     const err = await parseError(res, method, path);
+    if (err.status === 401 && err.code === 'unauthorized') markAuthRequired();
     // The gateway answered unless a proxy in front of it reported it unreachable (BB-263).
     _setReconnecting?.(isNetworkError(err));
     throw err;
