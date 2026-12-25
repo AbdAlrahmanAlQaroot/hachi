@@ -53,6 +53,7 @@ class TestOpenAIStreamSessionCleanup:
 
         assert len(closed) == 3
         assert len(cp._connections) == 0
+        assert cp._lifecycle._key_locks == {}
 
 
 class TestControlPlaneSessionLifecycle:
@@ -95,6 +96,7 @@ class TestControlPlaneSessionLifecycle:
 
         assert sid1 == sid2
         assert len(connect_calls) == 1
+        assert cp._lifecycle._key_locks == {}
 
     def test_send_message_releases_connections_lock_before_store_check(self) -> None:
         lock_was_free: list[bool] = []

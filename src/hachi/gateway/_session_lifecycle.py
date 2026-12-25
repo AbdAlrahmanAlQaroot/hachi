@@ -22,6 +22,16 @@ class _IdempotencyStore(Protocol):
     ) -> None: ...
 
 
+class _KeyLock:
+    """Reference-counted lock entry for one session key."""
+
+    __slots__ = ("lock", "refs")
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.refs = 0
+
+
 class SessionLifecycleState:
     """Track per-session activity timestamps, active turns, and per-key creation locks."""
 
@@ -30,7 +40,7 @@ class SessionLifecycleState:
         self.idle_ttl_seconds: float = max(0.0, float(idle_ttl_seconds))
         self._last_active: dict[str, float] = {}
         self._active_turns: dict[str, int] = {}
-        self._key_locks: dict[str, threading.Lock] = {}
+        self._key_locks: dict[str, _KeyLock] = {}
 
     def touch(self, session_id: str) -> None:
         """Record current monotonic timestamp for *session_id*."""
@@ -60,14 +70,24 @@ class SessionLifecycleState:
                     self._active_turns[session_id] = remaining
                 self._last_active[session_id] = time.monotonic()
 
-    def key_lock(self, session_key: str) -> threading.Lock:
-        """Return a per-key lock serializing ``get_or_create_session`` for *session_key*."""
+    @contextlib.contextmanager
+    def key_lock(self, session_key: str) -> Iterator[None]:
+        """Serialize ``get_or_create_session`` for *session_key* without retaining locks."""
         with self._lock:
-            lock = self._key_locks.get(session_key)
-            if lock is None:
-                lock = threading.Lock()
-                self._key_locks[session_key] = lock
-            return lock
+            entry = self._key_locks.get(session_key)
+            if entry is None:
+                entry = _KeyLock()
+                self._key_locks[session_key] = entry
+            entry.refs += 1
+        entry.lock.acquire()
+        try:
+            yield
+        finally:
+            entry.lock.release()
+            with self._lock:
+                entry.refs -= 1
+                if entry.refs == 0 and self._key_locks.get(session_key) is entry:
+                    del self._key_locks[session_key]
 
     def pop_expired_idle_sessions(
         self,
