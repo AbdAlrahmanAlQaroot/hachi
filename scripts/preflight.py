@@ -22,7 +22,7 @@ Design notes for this repo:
   `--dist=loadfile` in `pyproject.toml`). Unbounded `-n auto` oversubscribes
   hyperthreaded or many-core hosts and starves subprocess/timing tests; capping at 6
   workers cuts full-suite runtime ~3.7x while preserving headroom and staying 1:1 on
-  4-vCPU CI runners (BB-366).
+  4-vCPU CI runners (BB-368).
 """
 
 from __future__ import annotations
@@ -198,7 +198,7 @@ STEPS: list[Step] = [
     ),
     # Slow steps, skipped by --quick.
     # Blocking, with the coverage floor and bounded xdist workers, to match the CI
-    # `test` job (BB-99: this gate and CI move together; BB-366).
+    # `test` job (BB-99: this gate and CI move together; BB-368).
     Step(
         "pytest (full suite)",
         [["uv", "run", "pytest", "-q", "-n", "auto", "--maxprocesses=6", "--cov"]],
