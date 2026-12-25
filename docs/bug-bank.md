@@ -3766,6 +3766,14 @@ for (const logo of logos) {
 - Avoid: distinguish the gateway's own `unauthorized` code from a forwarded provider 401 before showing the sign-in guidance.
 - Locked by: `frontend/src/lib/data/domains/chat.test.ts`.
 
+### BB-363: Sessions spawned duplicate MCP pools and leaked SessionStore, JobQueue, and RunStateStore SQLite connections
+
+- Symptom: `boot_agent` ignored `ProcessSharedServices.mcp_manager` and created fresh `MCPManager`, `SessionStore`, and `SQLiteJobQueue` instances per session; `resolve_session_store` looked up a nonexistent `session_store` attribute and opened an unclosed `SessionStore()` on every request; `AgentSession.shutdown` never closed owned `self._job_queue`; and `resume_run`, `_persist_suspended_run_if_any`, `_boot_recover_runs`, and `_sweep_once` opened `RunStateStore()` without closing it.
+- Root cause: `ProcessSharedServices` lacked `ensure_mcp_configured`, `ensure_session_store`, and shared-ownership flags for `AgentSession`, while `RunStateStore` callers constructed stores outside `contextlib.closing`.
+- Fix: added `ensure_mcp_configured`, `ensure_session_store`, `attach_session`, and full shared teardown in `src/hachi/gateway/shared_services.py`, wired `boot_agent` and `AgentSession.shutdown` in `src/hachi/gateway/orchestrator.py` to reuse shared singletons (closing owned resources on standalone shutdown), and wrapped every `RunStateStore()` call in `contextlib.closing` across `src/hachi/core/runtime/resume.py` and `src/hachi/gateway/orchestrator.py`.
+- Avoid: reuse process-shared `MCPManager`, `SessionStore`, and `JobQueue` singletons across sessions, gate per-session teardown on ownership flags so closing one session never kills another, and wrap transient SQLite stores in `contextlib.closing`.
+- Locked by: `tests/test_shared_services_and_fd_leaks.py`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
