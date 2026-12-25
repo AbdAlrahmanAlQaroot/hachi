@@ -3757,6 +3757,22 @@ for (const logo of logos) {
 - Fix: read the child's post-`execve` `VmHWM` from `/proc/self/status` in `test_runaway_output_does_not_exhaust_parent_memory`, and run full-suite pytest in `.github/workflows/ci.yml` and `scripts/preflight.py` with `-n auto --maxprocesses=6`.
 - Avoid: don't use `RUSAGE_SELF.ru_maxrss` in a forked Linux subprocess to measure that child's own peak RSS (use `/proc/self/status` `VmHWM`), and bound `pytest-xdist` workers with `--maxprocesses=6` instead of unbounded `-n auto`.
 - Locked by: `tests/integration/test_command_containment.py` (`test_runaway_output_does_not_exhaust_parent_memory`).
+### BB-361: A web UI tab without the gateway token had no way to sign in
+
+- Symptom: opening the plain `hachi serve` URL showed "Missing or invalid bearer token" and an "Authentication failed" message that pointed at the gateway token file, with no field to paste the token.
+  `hachi serve --open` could also fail to sign in an already-open tab because the `#token=` fragment arrives as a same-document hash change.
+- Root cause: the web UI read the token fragment only once at startup and had no sign-in screen for a 401 `unauthorized` response.
+- Fix: `frontend/src/lib/data/client.ts` records a gateway 401 `unauthorized` as a sign-in requirement, `watchTokenFromUrlHash()` also captures the token on `hashchange`, `GatewayAuthGate` asks for the token and stores it in `sessionStorage` before reloading, and `frontend/src/routes/__root.tsx` renders the gate instead of the app.
+- Avoid: keep the token hand-off working for a fresh load and a same-document hash change, and give the user a way to paste the token when the tab has none.
+- Locked by: `frontend/src/lib/data/client.test.ts` and `frontend/src/components/overlays/GatewayAuthGate.test.tsx`.
+
+### BB-362: A provider 401 was shown as a gateway sign-in failure
+
+- Symptom: a provider that rejected its API key with HTTP 401 showed the gateway sign-in message instead of the provider's message.
+- Root cause: `promptFailureMessage` in `frontend/src/lib/data/domains/chat_recovery.ts` treated every 401 as a gateway auth failure, while `src/hachi/gateway/errors.py` forwards a provider 401 with `code: "provider_error"`.
+- Fix: the gateway sign-in message now applies only to `code === "unauthorized"`; provider errors fall through to the gateway's message.
+- Avoid: distinguish the gateway's own `unauthorized` code from a forwarded provider 401 before showing the sign-in guidance.
+- Locked by: `frontend/src/lib/data/domains/chat.test.ts`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
