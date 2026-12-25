@@ -182,7 +182,7 @@ class ToolRegistry:
     def register(
         self, schema: dict[str, Any], func: Callable[..., Any], group: str = "core"
     ) -> bool:
-        """Register a new tool; refuses to overwrite an existing tool name (BB-362).
+        """Register a new tool; refuses to overwrite an existing tool name (BB-366).
 
         Args:
             schema: The JSON Schema definition of the tool (Anthropic/OpenAI format).

@@ -1,4 +1,4 @@
-"""Regression tests for MCP SSE discovery, tool-hijack guard, and MCP approvals (BB-362)."""
+"""Regression tests for MCP SSE discovery, tool-hijack guard, and MCP approvals (BB-366)."""
 
 from __future__ import annotations
 

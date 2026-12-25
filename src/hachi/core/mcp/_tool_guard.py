@@ -1,4 +1,4 @@
-"""SSE handshake parser, metadata sanitizer, and approval guard for MCP tools (BB-362)."""
+"""SSE handshake parser, metadata sanitizer, and approval guard for MCP tools (BB-366)."""
 
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ class _McpServerLike(Protocol):
 
 
 class SseLineParser:
-    """Parse SSE lines for MCP endpoint discovery and JSON-RPC messages (BB-362)."""
+    """Parse SSE lines for MCP endpoint discovery and JSON-RPC messages (BB-366)."""
 
     def __init__(self) -> None:
         self._expect_endpoint = False
@@ -292,7 +292,7 @@ def register_mcp_server_tools(
     *,
     approver: ActionApprover | None = None,
 ) -> list[str]:
-    """Register *server*'s tools safely, skipping collisions with existing tools (BB-362)."""
+    """Register *server*'s tools safely, skipping collisions with existing tools (BB-366)."""
     registered: list[str] = []
     for tool in server.tools:
         tool_name = str(tool.get("name") or "")
