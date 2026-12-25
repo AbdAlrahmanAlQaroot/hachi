@@ -3774,6 +3774,29 @@ for (const logo of logos) {
 - Fix: read the child's post-`execve` `VmHWM` from `/proc/self/status` in `test_runaway_output_does_not_exhaust_parent_memory`, and run full-suite pytest in `.github/workflows/ci.yml` and `scripts/preflight.py` with `-n auto --maxprocesses=6`.
 - Avoid: don't use `RUSAGE_SELF.ru_maxrss` in a forked Linux subprocess to measure that child's own peak RSS (use `/proc/self/status` `VmHWM`), and bound `pytest-xdist` workers with `--maxprocesses=6` instead of unbounded `-n auto`.
 - Locked by: `tests/integration/test_command_containment.py` (`test_runaway_output_does_not_exhaust_parent_memory`).
+### BB-363: Sessions spawned duplicate MCP pools and leaked SessionStore, JobQueue, and RunStateStore SQLite connections
+
+- Symptom: `boot_agent` ignored `ProcessSharedServices.mcp_manager` and created fresh `MCPManager`, `SessionStore`, and `SQLiteJobQueue` instances per session; `resolve_session_store` looked up a nonexistent `session_store` attribute and opened an unclosed `SessionStore()` on every request; `AgentSession.shutdown` never closed owned `self._job_queue`; and `resume_run`, `_persist_suspended_run_if_any`, `_boot_recover_runs`, and `_sweep_once` opened `RunStateStore()` without closing it.
+- Root cause: `ProcessSharedServices` lacked `ensure_mcp_configured`, `ensure_session_store`, and shared-ownership flags for `AgentSession`, while `RunStateStore` callers constructed stores outside `contextlib.closing`.
+- Fix: added `ensure_mcp_configured`, `ensure_session_store`, `attach_session`, and full shared teardown in `src/hachi/gateway/shared_services.py`, wired `boot_agent` and `AgentSession.shutdown` in `src/hachi/gateway/orchestrator.py` to reuse shared singletons (closing owned resources on standalone shutdown), and wrapped every `RunStateStore()` call in `contextlib.closing` across `src/hachi/core/runtime/resume.py` and `src/hachi/gateway/orchestrator.py`.
+- Avoid: reuse process-shared `MCPManager`, `SessionStore`, and `JobQueue` singletons across sessions, gate per-session teardown on ownership flags so closing one session never kills another, and wrap transient SQLite stores in `contextlib.closing`.
+- Locked by: `tests/test_shared_services_and_fd_leaks.py`.
+
+### BB-364: OpenAI streaming leaked sessions to the 100-session cap, concurrent idempotent POSTs double-ran turns, and async routes blocked the event loop
+
+- Symptom: streaming `POST /v1/chat/completions` minted an ephemeral `openai-<chat_id>` session that was never closed, locking the gateway at `max_active_sessions`; idle sessions never expired; concurrent `get_or_create_session` calls raced to boot duplicate sessions; `send_message` held `_connections_lock` across SQLite lookups; concurrent retries carrying the same `Idempotency-Key` ran duplicate LLM turns; and `async def` routes in `memory.py`, `spend.py`, `system.py`, and `openai.py` invoked synchronous control-plane handlers on the event loop.
+- Root cause: `stream_chat_turn` omitted `close_session` in `finally`, `GatewayControlPlane` lacked idle TTL eviction and per-key creation locking, `post_message` checked durable idempotency without an in-flight reservation gate, and four gateway routers lacked `anyio.to_thread.run_sync`.
+- Fix: added `SessionLifecycleState` and `InFlightIdempotencyGate` in `src/hachi/gateway/_session_lifecycle.py`, wired them into `src/hachi/gateway/control_plane.py` (releasing `_connections_lock` before `_is_session_in_store`) and `src/hachi/gateway/routes/sessions.py`, closed ephemeral sessions and offloaded event reads in `src/hachi/gateway/openai_chat.py`, and offloaded sync control-plane calls in `src/hachi/gateway/routes/memory.py`, `spend.py`, `system.py`, and `openai.py`.
+- Avoid: always close ephemeral facade sessions in `finally`, coalesce concurrent in-flight idempotent requests, never hold `_connections_lock` across SQLite I/O, and offload every synchronous control-plane call from `async def` routes via `anyio.to_thread.run_sync`.
+- Locked by: `tests/test_gateway_session_lifecycle_and_offload.py`.
+
+### BB-365: LLM streaming bypassed the circuit breaker, image blocks dropped, and skill reloads collided
+
+- Symptom: `ResilientClient.generate_stream` called an open-breaker primary without failing over, `ResilientClient.model` kept billing the primary model after failover, Anthropic `529` overloaded errors and `RetryPolicy.timeout_s` were ignored, `OpenAICompatibleClient._adapt_messages` dropped image blocks, `extract_facts` skipped non-Anthropic clients when `ANTHROPIC_API_KEY` was unset, `upsert_skill` and `import_skill_md` hit self-collision errors on hot-reload, and `_GraphMixin` leaked restricted skill metadata across agent roles.
+- Root cause: streaming skipped `is_usable()`, retry delays lacked jitter and status `529`, `timeout_s` stopped at `RetryPolicy`, vision and image-block helpers were not wired into the concrete clients, `extract_facts` checked `ANTHROPIC_API_KEY` instead of client readiness, `load_file` rejected re-indexing the same file path, and `_GraphMixin` omitted `_is_visible` checks.
+- Fix: checked the breaker and updated `self.model` across `ResilientClient`, added `529` and jitter in `resilient_call`, propagated `timeout_s` to `AnthropicClient` and `OpenAICompatibleClient`, added `src/hachi/core/llm/_message_adapt.py` for vision support and OpenAI image blocks, gated `extract_facts` on a configured client, added `replace_existing=True` hot-reload unloading in `_EngineBase.load_file`, and enforced `_is_visible` across `_GraphMixin`.
+- Avoid: enforce circuit breakers, timeout policies, configured-client checks, and `_is_visible` consistently across every streaming, fallback, provider, and graph-query path.
+- Locked by: `tests/test_llm_stream_resilience_and_core_bugs.py`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
