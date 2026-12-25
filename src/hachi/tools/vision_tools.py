@@ -215,7 +215,7 @@ def _read_local_image(path: str, gate: Any | None) -> tuple[bytes, str, str] | s
 
 
 def _get_pinned_image_response(url: str, net_result: ValidationResult) -> httpx.Response:
-    """Fetch *url* across validated IP candidates with redirects disabled (BB-361)."""
+    """Fetch *url* across validated IP candidates with redirects disabled (BB-367)."""
     candidates = pin_url_candidates(url, net_result)
     last_exc: httpx.ConnectError | httpx.ConnectTimeout | None = None
     with httpx.Client(timeout=15.0, follow_redirects=False) as client:

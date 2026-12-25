@@ -263,7 +263,7 @@ def fetch_pinned_bytes(
     *,
     timeout: float = 30.0,
 ) -> bytes:
-    """Download *url* over a pinned-IP HTTP GET with redirects disabled (BB-361)."""
+    """Download *url* over a pinned-IP HTTP GET with redirects disabled (BB-367)."""
     import httpx
 
     candidates = pin_url_candidates(url, net_result)

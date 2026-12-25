@@ -1,4 +1,4 @@
-"""SSRF validation and IP pinning helpers for remote MCP SSE/HTTP transports (BB-361)."""
+"""SSRF validation and IP pinning helpers for remote MCP SSE/HTTP transports (BB-367)."""
 
 from __future__ import annotations
 

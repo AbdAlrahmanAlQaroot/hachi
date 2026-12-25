@@ -151,7 +151,7 @@ def _validate_url(url: str) -> ValidationResult:
 
 
 def _default_fetcher(url: str, net_result: ValidationResult | None = None) -> bytes:
-    """Download *url* over a pinned-IP GET with follow_redirects=False (BB-361)."""
+    """Download *url* over a pinned-IP GET with follow_redirects=False (BB-367)."""
     return fetch_pinned_bytes(url, net_result, timeout=30.0)
 
 

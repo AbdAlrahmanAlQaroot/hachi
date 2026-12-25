@@ -690,7 +690,7 @@ class SessionStore(TranscriptRewindMixin):
             reports none.
         """
         now = datetime.datetime.now(datetime.UTC).isoformat()
-        # Redact secrets before truncating so a secret cannot cross the 50K boundary (BB-361).
+        # Redact secrets before truncating so a secret cannot cross the 50K boundary (BB-367).
         content = redact_secrets(content)[0][:50_000] if content else ""
 
         with self._lock:

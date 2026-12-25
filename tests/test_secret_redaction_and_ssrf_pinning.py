@@ -1,4 +1,4 @@
-"""Regression tests for SQLite/log secret redaction and outbound SSRF pinning (BB-361)."""
+"""Regression tests for SQLite/log secret redaction and outbound SSRF pinning (BB-367)."""
 
 from __future__ import annotations
 
@@ -368,7 +368,7 @@ class TestMcpRemoteSsrfAndPinning:
 
 
 class TestMcpRegisterOffload:
-    """POST /runtime/mcp/register must run URL validation off the event loop (BB-361)."""
+    """POST /runtime/mcp/register must run URL validation off the event loop (BB-367)."""
 
     def test_remote_url_validation_runs_off_event_loop(
         self, monkeypatch: pytest.MonkeyPatch
