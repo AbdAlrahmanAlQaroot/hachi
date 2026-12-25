@@ -3749,6 +3749,23 @@ for (const logo of logos) {
 - Avoid: don't line up an element in the page's flow with one pinned to the screen at a fixed offset; pin both, or neither.
 - Locked by: `frontend/tests/sidebar.test.tsx` (`covers the screen from the top, so the top bar never cuts into it` and `has its own close button, which gives focus back to the menu button`).
 
+### BB-361: A web UI tab without the gateway token had no way to sign in
+
+- Symptom: opening the plain `hachi serve` URL showed "Missing or invalid bearer token" and an "Authentication failed" message that pointed at the gateway token file, with no field to paste the token.
+  `hachi serve --open` could also fail to sign in an already-open tab because the `#token=` fragment arrives as a same-document hash change.
+- Root cause: the web UI read the token fragment only once at startup and had no sign-in screen for a 401 `unauthorized` response.
+- Fix: `frontend/src/lib/data/client.ts` records a gateway 401 `unauthorized` as a sign-in requirement, `watchTokenFromUrlHash()` also captures the token on `hashchange`, `GatewayAuthGate` asks for the token and stores it in `sessionStorage` before reloading, and `frontend/src/routes/__root.tsx` renders the gate instead of the app.
+- Avoid: keep the token hand-off working for a fresh load and a same-document hash change, and give the user a way to paste the token when the tab has none.
+- Locked by: `frontend/src/lib/data/client.test.ts` and `frontend/src/components/overlays/GatewayAuthGate.test.tsx`.
+
+### BB-362: A provider 401 was shown as a gateway sign-in failure
+
+- Symptom: a provider that rejected its API key with HTTP 401 showed the gateway sign-in message instead of the provider's message.
+- Root cause: `promptFailureMessage` in `frontend/src/lib/data/domains/chat_recovery.ts` treated every 401 as a gateway auth failure, while `src/hachi/gateway/errors.py` forwards a provider 401 with `code: "provider_error"`.
+- Fix: the gateway sign-in message now applies only to `code === "unauthorized"`; provider errors fall through to the gateway's message.
+- Avoid: distinguish the gateway's own `unauthorized` code from a forwarded provider 401 before showing the sign-in guidance.
+- Locked by: `frontend/src/lib/data/domains/chat.test.ts`.
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.

@@ -8,10 +8,10 @@ import type { ChatMessage, Session } from '../types';
 
 /** Return a user-facing message for a failed prompt submission. */
 export function promptFailureMessage(err: unknown): string {
-  if (err instanceof ApiError && err.status === 401) {
+  if (err instanceof ApiError && err.status === 401 && err.code === 'unauthorized') {
     return (
-      'Authentication failed. Open the URL that hachi serve --open printed, ' +
-      'or copy the token from the gateway token file.'
+      'Authentication failed. Sign in with the token from the gateway token file, ' +
+      'or run hachi serve --open.'
     );
   }
   if (err instanceof ApiError && err.code === 'provider_unavailable' && err.message) {
