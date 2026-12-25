@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-
+import { ApiError } from '../client';
+import type { ChatMessage } from '../types';
 import { buildTurnKey, extractInjectedAttachments, reconstructMessagesFromEvents } from './chat';
 import {
   promptFailureMessage,
@@ -7,8 +8,6 @@ import {
   retriedPromptMessages,
   sessionResetState,
 } from './chat_recovery';
-import { ApiError } from '../client';
-import type { ChatMessage } from '../types';
 
 describe('reconstructMessagesFromEvents', () => {
   it('reconstructs text and tool state in event order', () => {
@@ -99,6 +98,14 @@ describe('promptFailureMessage', () => {
     const message = promptFailureMessage(new ApiError('unauthorized', 401, 'unauthorized'));
     expect(message).toContain('hachi serve --open');
     expect(message).toContain('Authentication failed');
+  });
+
+  it('keeps the provider message when the provider rejects the key', () => {
+    const message = promptFailureMessage(
+      new ApiError('Invalid API key for this endpoint', 401, 'provider_error'),
+    );
+    expect(message).toBe('Invalid API key for this endpoint');
+    expect(message).not.toContain('hachi serve --open');
   });
 
   it('names the gateway when the connection is down', () => {
