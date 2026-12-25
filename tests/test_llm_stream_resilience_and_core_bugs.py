@@ -41,11 +41,23 @@ from hachi.og_engine.engine import SkillEngine
 class _RecordingClient(BaseLLMClient):
     """Minimal test double tracking generate and generate_stream calls."""
 
-    def __init__(self, responses: list[LLMResponse | Exception], model: str) -> None:
+    def __init__(
+        self,
+        responses: list[LLMResponse | Exception],
+        model: str,
+        *,
+        supports_vision: bool = False,
+    ) -> None:
         self._responses = list(responses)
         self.model = model
         self.generate_calls = 0
         self.stream_calls = 0
+        self._supports_vision = supports_vision
+
+    @property
+    def supports_vision(self) -> bool:
+        """Return the configured vision capability for this test double."""
+        return self._supports_vision
 
     def generate(
         self,
@@ -90,7 +102,11 @@ def test_resilient_generate_stream_checks_circuit_breaker_and_fails_over() -> No
     fallback_rec = HealthRecorder("fallback", policy)
 
     primary = _RecordingClient([LLMResponse(content="should-not-run")], model="primary-model")
-    fallback = _RecordingClient([LLMResponse(content="from-fallback")], model="fallback-model")
+    fallback = _RecordingClient(
+        [LLMResponse(content="from-fallback")],
+        model="fallback-model",
+        supports_vision=True,
+    )
     client = ResilientClient(
         inner=primary,
         policy=policy,
@@ -105,6 +121,7 @@ def test_resilient_generate_stream_checks_circuit_breaker_and_fails_over() -> No
     assert chunks == ["from-fallback"]
     assert resp.content == "from-fallback"
     assert client.model == "fallback-model"
+    assert client.supports_vision is True
 
     no_fb = ResilientClient(inner=primary, policy=policy, recorder=primary_rec)
     with pytest.raises(RuntimeError, match="circuit breaker is open"):
@@ -138,8 +155,13 @@ def test_resilient_client_handles_529_jitter_and_fallback_model_tracking(
     primary = _RecordingClient(
         [_StatusError(529, "down"), LLMResponse(content="primary-back")],
         model="primary-model",
+        supports_vision=False,
     )
-    fallback = _RecordingClient([LLMResponse(content="fb-reply")], model="fallback-model")
+    fallback = _RecordingClient(
+        [LLMResponse(content="fb-reply")],
+        model="fallback-model",
+        supports_vision=True,
+    )
     client = ResilientClient(
         inner=primary,
         policy=chain_policy,
@@ -150,10 +172,12 @@ def test_resilient_client_handles_529_jitter_and_fallback_model_tracking(
     resp1 = client.generate([Message(role="user", content="first")])
     assert resp1.content == "fb-reply"
     assert client.model == "fallback-model"
+    assert client.supports_vision is True
 
     resp2 = client.generate([Message(role="user", content="second")])
     assert resp2.content == "primary-back"
     assert client.model == "primary-model"
+    assert client.supports_vision is False
 
 
 def test_timeout_policy_propagates_to_clients_and_anthropic_defaults_to_60s(
@@ -406,7 +430,13 @@ def test_graph_mixin_enforces_agent_role_visibility(tmp_path: Path) -> None:
 
     pub_chain = analyst.get_dependency_chain("public_task")
     assert pub_chain is not None
+    assert pub_chain["direct"] == []
+    assert pub_chain["missing"] == []
     assert "secret_rule" not in pub_chain["chain"]
+
+    graph = analyst.get_skill_graph()
+    assert all("secret_rule" not in edge for edge in graph["edges"])
+    assert "secret_rule" not in graph["missing"]
 
     orch = SkillEngine(agent_role="orchestrator")
     orch.load_directory(tmp_path)
@@ -417,3 +447,59 @@ def test_graph_mixin_enforces_agent_role_visibility(tmp_path: Path) -> None:
     }
     assert orch.get_file_meta(str(secret_file)) is not None
     assert orch.get_file_changelog(str(secret_file)) != []
+
+
+def test_mixed_scope_file_hides_restricted_metadata_and_changelog(tmp_path: Path) -> None:
+    """A mixed-scope file must not expose hidden node metadata or changelog entries."""
+    mixed_file = tmp_path / "mixed.og"
+    mixed_file.write_text(
+        "::meta\n"
+        "  title: Mixed\n"
+        "  version: 1.0.0\n"
+        "  updated: 2026-01-05\n"
+        "\n"
+        "::index\n"
+        "  public_task | skill | all | 1.0 | public\n"
+        "  secret_rule | rule | orchestrator | 1.0 | secret\n"
+        "\n"
+        "::changelog\n"
+        "  2026-01-01 | added | node[secret_rule] | secret change\n"
+        "  2026-01-02 | added | node[public_task] | public change\n"
+        "\n"
+        "::node[public_task]\n"
+        "->[:role=skill]\n"
+        "->[:scope=all]\n"
+        "->[:keywords=public]\n"
+        "::dense\n"
+        "public|task\n"
+        "\n"
+        "::node[secret_rule]\n"
+        "->[:role=rule]\n"
+        "->[:scope=orchestrator]\n"
+        "->[:keywords=secret]\n"
+        "::dense\n"
+        "secret|policy\n",
+        encoding="utf-8",
+    )
+
+    analyst = SkillEngine(agent_role="analyst")
+    analyst.load_directory(tmp_path)
+    assert analyst.get_file_meta(str(mixed_file)) is None
+    assert [e["target"] for e in analyst.get_file_changelog(str(mixed_file))] == [
+        "node[public_task]"
+    ]
+    node_changelog = analyst.get_node_changelog("public_task")
+    assert node_changelog is not None
+    assert [e["target"] for e in node_changelog["changelog"]] == ["node[public_task]"]
+    index = analyst.get_file_index(str(mixed_file))
+    assert "public_task" in index
+    assert "secret_rule" not in index
+    assert analyst.get_node("secret_rule") is None
+
+    orch = SkillEngine(agent_role="orchestrator")
+    orch.load_directory(tmp_path)
+    assert orch.get_file_meta(str(mixed_file)) is not None
+    assert {e["target"] for e in orch.get_file_changelog(str(mixed_file))} == {
+        "node[secret_rule]",
+        "node[public_task]",
+    }

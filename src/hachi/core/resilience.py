@@ -352,6 +352,7 @@ class ResilientClient(BaseLLMClient):
         self._fallbacks: list[tuple[BaseLLMClient, HealthRecorder]] = fallbacks or []
         # Expose `model` attribute from inner for cost tracking / introspection.
         self.model: str = getattr(inner, "model", "unknown")
+        self._active_client: BaseLLMClient = inner
 
     def _call_with_chain(
         self,
@@ -385,6 +386,7 @@ class ResilientClient(BaseLLMClient):
             fn = fn_builder(client)
             try:
                 response = resilient_call(fn, self._policy, recorder)
+                self._active_client = client
                 self.model = getattr(client, "model", self.model)
                 return response
             except Exception as exc:
@@ -502,6 +504,7 @@ class ResilientClient(BaseLLMClient):
                     raise
             latency_ms = (time.monotonic() - t0) * 1000
             self._recorder.record_success(latency_ms)
+            self._active_client = self._inner
             self.model = getattr(self._inner, "model", self.model)
             return response
         except Exception as exc:
@@ -530,12 +533,12 @@ class ResilientClient(BaseLLMClient):
 
     @property
     def supports_vision(self) -> bool:
-        """Return ``True`` when the primary inner client's model has the VISION capability.
+        """Return ``True`` when the active client's model has the VISION capability.
 
-        Delegates to the inner client's ``supports_vision`` property so callers
-        need not unwrap the resilience layer.
+        Delegates to the active client's ``supports_vision`` property so callers
+        need not unwrap the resilience layer and failover updates the answer.
         """
-        return bool(getattr(self._inner, "supports_vision", False))
+        return bool(getattr(self._active_client, "supports_vision", False))
 
     @property
     def _health(self) -> ProviderHealth:
