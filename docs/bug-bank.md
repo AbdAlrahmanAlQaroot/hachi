@@ -3798,15 +3798,6 @@ for (const logo of logos) {
 - Avoid: parse SSE `event:` and `data:` lines through a stateful parser, never overwrite existing tool handlers in `ToolRegistry.register` (use `update_handler` or `unregister` explicitly), track actually registered MCP names per server so unregister never removes built-ins, sanitize untrusted MCP schemas, and gate destructive MCP calls on `ActionApprover`.
 - Locked by: `tests/test_mcp_sse_and_tool_hijack_guard.py`.
 
-### BB-368: A provider or model change wiped the memory of open conversations
-
-- Symptom: after saving a provider or model in Settings, an open chat kept its transcript on screen, but Hachi remembered none of it, and the session list showed the conversation as two entries.
-- Root cause: `_reload_agents` in `src/hachi/cli/gateway_runtime/_base.py` booted each replacement agent with a new stored session and empty memory, then shut the old agent down, which ended its stored session.
-- Fix: `SessionHandoffMixin.take_over` in `src/hachi/gateway/session_handoff.py` moves the stored session id, history, rewind log, and cost totals to the replacement under the session's chat lock, after any turn in flight and before the next one.
-  A shutdown first deletes the unused session of each pending replacement.
-  When the provider changed, `make_history_portable` in `src/hachi/core/llm/_tool_call_metadata.py` drops the `extra_content` that Gemini tool calls leave in the history and renumbers the tool call ids, because providers reject unknown fields and each other's id formats.
-- Avoid: an agent that replaces a live one must take over its conversation before either shuts down or runs a turn.
-- Locked by: `tests/integration/test_session_reload.py`, `tests/test_streaming.py::test_anthropic_history_drops_gemini_extra_content`, `tests/test_streaming.py::test_portable_history_suits_any_provider`.
 ### BB-367: Transcripts and JSON logs stored raw secrets, and vision, pack, and remote MCP fetches skipped IP pinning or SSRF checks
 
 - Symptom: secrets pasted in chat or emitted in exceptions landed verbatim in `sessions.db` (`messages`, `interaction_log`) and `HachiJsonFormatter` JSON logs, `vision_tools._fetch_url_image` and community pack downloads discarded `ValidationResult.resolved_ips` (leaving a DNS-rebinding window), and remote MCP `sse`/`http` registration and transports accepted cloud-metadata or RFC 1918 addresses without SSRF validation, IP pinning, or redirect blocking.
@@ -3819,3 +3810,13 @@ for (const logo of logos) {
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
 -->
+
+### BB-368: A provider or model change wiped the memory of open conversations
+
+- Symptom: after saving a provider or model in Settings, an open chat kept its transcript on screen, but Hachi remembered none of it, and the session list showed the conversation as two entries.
+- Root cause: `_reload_agents` in `src/hachi/cli/gateway_runtime/_base.py` booted each replacement agent with a new stored session and empty memory, then shut the old agent down, which ended its stored session.
+- Fix: `SessionHandoffMixin.take_over` in `src/hachi/gateway/session_handoff.py` moves the stored session id, history, rewind log, and cost totals to the replacement under the session's chat lock, after any turn in flight and before the next one.
+  A shutdown first deletes the unused session of each pending replacement.
+  When the provider changed, `make_history_portable` in `src/hachi/core/llm/_tool_call_metadata.py` drops the `extra_content` that Gemini tool calls leave in the history and renumbers the tool call ids, because providers reject unknown fields and each other's id formats.
+- Avoid: an agent that replaces a live one must take over its conversation before either shuts down or runs a turn.
+- Locked by: `tests/integration/test_session_reload.py`, `tests/test_streaming.py::test_anthropic_history_drops_gemini_extra_content`, `tests/test_streaming.py::test_portable_history_suits_any_provider`.
