@@ -1,18 +1,20 @@
-import React, { useEffect, useRef } from 'react';
 import { createRootRoute, Outlet } from '@tanstack/react-router';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { GatewayAuthGate, GlobalOverlays, ReconnectingBanner } from '../components/overlays';
+import { GovernanceBar } from '../components/shell/GovernanceBar';
 import { Sidebar } from '../components/shell/Sidebar';
 import { SkipLink } from '../components/shell/SkipLink';
 import { TopBarSlotProvider } from '../components/shell/TopBarSlotProvider';
-import { GovernanceBar } from '../components/shell/GovernanceBar';
-import { GlobalOverlays, ReconnectingBanner } from '../components/overlays';
-import { useStore } from '../lib/store/store';
 import { bootstrapLiveData } from '../lib/data/bootstrap';
-import { useIsMobile } from '../lib/hooks/useMediaQuery';
+import { isAuthRequired, subscribeAuthRequired } from '../lib/data/client';
 import { useBodyScrollLock } from '../lib/hooks/useBodyScrollLock';
+import { useIsMobile } from '../lib/hooks/useMediaQuery';
+import { useStore } from '../lib/store/store';
 
 function RootLayout() {
   const theme = useStore((s) => s.theme);
   const dataMode = useStore((s) => s.dataMode);
+  const authRequired = useSyncExternalStore(subscribeAuthRequired, isAuthRequired);
   const isMobile = useIsMobile();
 
   // C5: any page-level overlay (CommandPalette / SetupWizard / KennelConsent / the
@@ -47,8 +49,10 @@ function RootLayout() {
   // Hydrate eager domains (config, sessions, spend, status) from the gateway on mount.
   // Each loader degrades to seeded fixtures on failure, so this never blanks the UI.
   useEffect(() => {
-    if (dataMode === 'live') void bootstrapLiveData();
-  }, [dataMode]);
+    if (dataMode === 'live' && !authRequired) void bootstrapLiveData();
+  }, [dataMode, authRequired]);
+
+  if (authRequired) return <GatewayAuthGate />;
 
   return (
     <div

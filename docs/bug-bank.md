@@ -3756,6 +3756,54 @@ for (const logo of logos) {
 - Fix: added `redact_secrets` calls in `src/hachi/core/sessions/_store.py` and `src/hachi/core/obs/logging_setup.py`, added `allow_loopback` and `fetch_pinned_bytes` in `src/hachi/core/security/_net_guard.py`, wired `pin_url_candidates` into `src/hachi/tools/vision_tools.py` and `src/hachi/core/skills/_community_packs.py`, added `src/hachi/core/mcp/_remote_guard.py` wired into `SseTransport` and `HttpTransport` with `follow_redirects=False`, and added `validate_gateway_outbound_url(..., allow_loopback=True)` in `src/hachi/gateway/mcp_registration.py`.
 - Avoid: redact secrets before writing transcripts or structured logs, keep and pin `ValidationResult.resolved_ips` via `pin_url_candidates` with `follow_redirects=False` on every outbound fetch, and validate both remote MCP base URLs and SSE message endpoints against SSRF rules.
 - Locked by: `tests/test_secret_redaction_and_ssrf_pinning.py`.
+### BB-361: A web UI tab without the gateway token had no way to sign in
+
+- Symptom: opening the plain `hachi serve` URL showed "Missing or invalid bearer token" and an "Authentication failed" message that pointed at the gateway token file, with no field to paste the token.
+  `hachi serve --open` could also fail to sign in an already-open tab because the `#token=` fragment arrives as a same-document hash change.
+- Root cause: the web UI read the token fragment only once at startup and had no sign-in screen for a 401 `unauthorized` response.
+- Fix: `frontend/src/lib/data/client.ts` records a gateway 401 `unauthorized` as a sign-in requirement, `watchTokenFromUrlHash()` also captures the token on `hashchange`, `GatewayAuthGate` asks for the token and stores it in `sessionStorage` before reloading, and `frontend/src/routes/__root.tsx` renders the gate instead of the app.
+- Avoid: keep the token hand-off working for a fresh load and a same-document hash change, and give the user a way to paste the token when the tab has none.
+- Locked by: `frontend/src/lib/data/client.test.ts` and `frontend/src/components/overlays/GatewayAuthGate.test.tsx`.
+
+### BB-362: A provider 401 was shown as a gateway sign-in failure
+
+- Symptom: a provider that rejected its API key with HTTP 401 showed the gateway sign-in message instead of the provider's message.
+- Root cause: `promptFailureMessage` in `frontend/src/lib/data/domains/chat_recovery.ts` treated every 401 as a gateway auth failure, while `src/hachi/gateway/errors.py` forwards a provider 401 with `code: "provider_error"`.
+- Fix: the gateway sign-in message now applies only to `code === "unauthorized"`; provider errors fall through to the gateway's message.
+- Avoid: distinguish the gateway's own `unauthorized` code from a forwarded provider 401 before showing the sign-in guidance.
+- Locked by: `frontend/src/lib/data/domains/chat.test.ts`.
+
+### BB-363: Sessions spawned duplicate MCP pools and leaked SessionStore, JobQueue, and RunStateStore SQLite connections
+
+- Symptom: `boot_agent` ignored `ProcessSharedServices.mcp_manager` and created fresh `MCPManager`, `SessionStore`, and `SQLiteJobQueue` instances per session; `resolve_session_store` looked up a nonexistent `session_store` attribute and opened an unclosed `SessionStore()` on every request; `AgentSession.shutdown` never closed owned `self._job_queue`; and `resume_run`, `_persist_suspended_run_if_any`, `_boot_recover_runs`, and `_sweep_once` opened `RunStateStore()` without closing it.
+- Root cause: `ProcessSharedServices` lacked `ensure_mcp_configured`, `ensure_session_store`, and shared-ownership flags for `AgentSession`, while `RunStateStore` callers constructed stores outside `contextlib.closing`.
+- Fix: added `ensure_mcp_configured`, `ensure_session_store`, `attach_session`, and full shared teardown in `src/hachi/gateway/shared_services.py`, wired `boot_agent` and `AgentSession.shutdown` in `src/hachi/gateway/orchestrator.py` to reuse shared singletons (closing owned resources on standalone shutdown), and wrapped every `RunStateStore()` call in `contextlib.closing` across `src/hachi/core/runtime/resume.py` and `src/hachi/gateway/orchestrator.py`.
+- Avoid: reuse process-shared `MCPManager`, `SessionStore`, and `JobQueue` singletons across sessions, gate per-session teardown on ownership flags so closing one session never kills another, and wrap transient SQLite stores in `contextlib.closing`.
+- Locked by: `tests/test_shared_services_and_fd_leaks.py`.
+
+### BB-364: OpenAI streaming leaked sessions to the 100-session cap, concurrent idempotent POSTs double-ran turns, and async routes blocked the event loop
+
+- Symptom: streaming `POST /v1/chat/completions` minted an ephemeral `openai-<chat_id>` session that was never closed, locking the gateway at `max_active_sessions`; idle sessions never expired; concurrent `get_or_create_session` calls raced to boot duplicate sessions; `send_message` held `_connections_lock` across SQLite lookups; concurrent retries carrying the same `Idempotency-Key` ran duplicate LLM turns; and `async def` routes in `memory.py`, `spend.py`, `system.py`, and `openai.py` invoked synchronous control-plane handlers on the event loop.
+- Root cause: `stream_chat_turn` omitted `close_session` in `finally`, `GatewayControlPlane` lacked idle TTL eviction and per-key creation locking, `post_message` checked durable idempotency without an in-flight reservation gate, and four gateway routers lacked `anyio.to_thread.run_sync`.
+- Fix: added `SessionLifecycleState` and `InFlightIdempotencyGate` in `src/hachi/gateway/_session_lifecycle.py`, wired them into `src/hachi/gateway/control_plane.py` (releasing `_connections_lock` before `_is_session_in_store`) and `src/hachi/gateway/routes/sessions.py`, closed ephemeral sessions and offloaded event reads in `src/hachi/gateway/openai_chat.py`, and offloaded sync control-plane calls in `src/hachi/gateway/routes/memory.py`, `spend.py`, `system.py`, and `openai.py`.
+- Avoid: always close ephemeral facade sessions in `finally`, coalesce concurrent in-flight idempotent requests, never hold `_connections_lock` across SQLite I/O, and offload every synchronous control-plane call from `async def` routes via `anyio.to_thread.run_sync`.
+- Locked by: `tests/test_gateway_session_lifecycle_and_offload.py`.
+
+### BB-365: LLM streaming bypassed the circuit breaker, image blocks dropped, and skill reloads collided
+
+- Symptom: `ResilientClient.generate_stream` called an open-breaker primary without failing over, `ResilientClient.model` kept billing the primary model after failover, Anthropic `529` overloaded errors and `RetryPolicy.timeout_s` were ignored, `OpenAICompatibleClient._adapt_messages` dropped image blocks, `extract_facts` skipped non-Anthropic clients when `ANTHROPIC_API_KEY` was unset, `upsert_skill` and `import_skill_md` hit self-collision errors on hot-reload, and `_GraphMixin` leaked restricted skill metadata across agent roles.
+- Root cause: streaming skipped `is_usable()`, retry delays lacked jitter and status `529`, `timeout_s` stopped at `RetryPolicy`, vision and image-block helpers were not wired into the concrete clients, `extract_facts` checked `ANTHROPIC_API_KEY` instead of client readiness, `load_file` rejected re-indexing the same file path, and `_GraphMixin` omitted `_is_visible` checks.
+- Fix: checked the breaker and updated `self.model` across `ResilientClient`, added `529` and jitter in `resilient_call`, propagated `timeout_s` to `AnthropicClient` and `OpenAICompatibleClient`, added `src/hachi/core/llm/_message_adapt.py` for vision support and OpenAI image blocks, gated `extract_facts` on a configured client, added `replace_existing=True` hot-reload unloading in `_EngineBase.load_file`, and enforced `_is_visible` across `_GraphMixin`.
+- Avoid: enforce circuit breakers, timeout policies, configured-client checks, and `_is_visible` consistently across every streaming, fallback, provider, and graph-query path.
+- Locked by: `tests/test_llm_stream_resilience_and_core_bugs.py`.
+
+### BB-366: MCP SSE endpoint discovery was unreachable, ToolRegistry allowed built-in tool hijacking, and MCP metadata/destructive calls were unguarded
+
+- Symptom: `SseTransport._start_inner` ignored every `event: endpoint` SSE message and stalled for 5 s before falling back to `{base_url}/message`; a second `ToolRegistry.register` call (such as an MCP server named `read` exposing tool `file`) silently overwrote the built-in `read_file` handler behind the built-in schema and could delete it on unregister; untrusted MCP tool `description` and `inputSchema` strings entered the prompt unescaped and uncapped; and destructive MCP tools bypassed `ActionApprover`.
+- Root cause: `SseTransport._start_inner` had an unreachable `elif line.startswith("data:")` after an earlier `if line.startswith("data:")`, `ToolRegistry.register` unconditionally overwrote `self._tools[tool_name]` while `get_schemas` kept the first schema, and `MCPManager._register_server_tools` passed raw metadata directly into `registry.register` without an approver.
+- Fix: added `SseLineParser`, `sanitize_mcp_schema`, `is_destructive_mcp_tool`, `build_mcp_tool_handler`, and `register_mcp_server_tools` in `src/hachi/core/mcp/_tool_guard.py`, made `ToolRegistry.register` refuse duplicate overwrites (returning `False`) in `src/hachi/core/agent/_loop.py`, wired `_tool_guard` and per-server registered-name tracking in `src/hachi/core/mcp/_client.py`, and passed `approver=d.action_approver` from `src/hachi/tools/catalog.py`.
+- Avoid: parse SSE `event:` and `data:` lines through a stateful parser, never overwrite existing tool handlers in `ToolRegistry.register` (use `update_handler` or `unregister` explicitly), track actually registered MCP names per server so unregister never removes built-ins, sanitize untrusted MCP schemas, and gate destructive MCP calls on `ActionApprover`.
+- Locked by: `tests/test_mcp_sse_and_tool_hijack_guard.py`.
 
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
