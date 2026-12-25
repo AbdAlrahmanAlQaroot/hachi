@@ -3806,11 +3806,6 @@ for (const logo of logos) {
 - Avoid: redact secrets before writing transcripts or structured logs, keep and pin `ValidationResult.resolved_ips` via `pin_url_candidates` with `follow_redirects=False` on every outbound fetch, and validate both remote MCP base URLs and SSE message endpoints against SSRF rules.
 - Locked by: `tests/test_secret_redaction_and_ssrf_pinning.py`.
 
-<!--
-When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
-The agent pays far more attention to a comment beside the function than to a doc three directories away.
--->
-
 ### BB-368: A provider or model change wiped the memory of open conversations
 
 - Symptom: after saving a provider or model in Settings, an open chat kept its transcript on screen, but Hachi remembered none of it, and the session list showed the conversation as two entries.
@@ -3820,3 +3815,8 @@ The agent pays far more attention to a comment beside the function than to a doc
   When the provider changed, `make_history_portable` in `src/hachi/core/llm/_tool_call_metadata.py` drops the `extra_content` that Gemini tool calls leave in the history and renumbers the tool call ids, because providers reject unknown fields and each other's id formats.
 - Avoid: an agent that replaces a live one must take over its conversation before either shuts down or runs a turn.
 - Locked by: `tests/integration/test_session_reload.py`, `tests/test_streaming.py::test_anthropic_history_drops_gemini_extra_content`, `tests/test_streaming.py::test_portable_history_suits_any_provider`.
+
+<!--
+When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
+The agent pays far more attention to a comment beside the function than to a doc three directories away.
+-->
