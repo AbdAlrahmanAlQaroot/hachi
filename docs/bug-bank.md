@@ -3806,6 +3806,15 @@ for (const logo of logos) {
 - Avoid: redact secrets before writing transcripts or structured logs, keep and pin `ValidationResult.resolved_ips` via `pin_url_candidates` with `follow_redirects=False` on every outbound fetch, and validate both remote MCP base URLs and SSE message endpoints against SSRF rules.
 - Locked by: `tests/test_secret_redaction_and_ssrf_pinning.py`.
 
+### BB-368: Linux `ru_maxrss` broke parallel pytest runs and unbounded workers starved subprocess tests
+
+- Symptom: `tests/integration/test_command_containment.py::test_runaway_output_does_not_exhaust_parent_memory` failed under `pytest-xdist` (`-n 2`, `-n 4`, `-n 6`) reporting over 300 MB peak memory, and running 8 or more parallel workers with `--cov` on a 4-physical-core / 8-thread host starved subprocess tests and more than doubled wall time.
+- Root cause: on Linux, `fork()` followed by `execve()` copies the parent pytest worker's pre-fork `ru_maxrss` (over 360 MB once heavy modules load earlier in the worker) into the child's `RUSAGE_SELF.ru_maxrss`.
+  Separately, oversubscribing physical cores with unbounded `-n auto` starves child Python processes under coverage tracing.
+- Fix: read the child's post-`execve` `VmHWM` from `/proc/self/status` in `test_runaway_output_does_not_exhaust_parent_memory`, and run full-suite pytest in `.github/workflows/ci.yml` and `scripts/preflight.py` with `-n auto --maxprocesses=6`.
+- Avoid: don't use `RUSAGE_SELF.ru_maxrss` in a forked Linux subprocess to measure that child's own peak RSS (use `/proc/self/status` `VmHWM`), and bound `pytest-xdist` workers with `--maxprocesses=6` instead of unbounded `-n auto`.
+- Locked by: `tests/integration/test_command_containment.py` (`test_runaway_output_does_not_exhaust_parent_memory`).
+
 <!--
 When you fix a bug: add BB-N here with a one-line Avoid rule, link the locking test, and (if the constraint is subtle) drop a comment next to the code itself.
 The agent pays far more attention to a comment beside the function than to a doc three directories away.
