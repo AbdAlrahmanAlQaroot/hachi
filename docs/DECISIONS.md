@@ -2609,3 +2609,27 @@ The [test plan](architecture/receipts-test-plan.md) and [migration plan](archite
 Why.
 Every side-effecting action needs a durable record of what changed and why before later phases can claim verified outcomes, safe retry, or undo.
 Keeping receipts in `sessions.db` reuses backups and transactions, while read-only pack verification and an additive manifest version keep skills as data and avoid breaking existing installs.
+## Home: the conversation, with Hachi's activity beside it (2026-12-25)
+
+Found.
+The web UI had two starting points: Today, a dashboard of what Hachi was doing with an ask box, and Conversation, the chat.
+Hachi isn't only a chat app, so Today's activity matters, but splitting it from the chat meant switching pages to start work and to watch it.
+
+Decided.
+One page, Home, at `/`, replaces both in the sidebar.
+It is the conversation, with an activity panel that floats beside it as a flat card: Needs you, Doing now, On watch and Finished recently, each a plain heading over one list, and a section with nothing in it doesn't show.
+Approvals show one line with Decline and Allow once, weighted as the leash card weights them (BB-85); the details and Always allow open from the line.
+The panel's toggle sits in the conversation header after New chat and shows the live counts while the panel is closed.
+It remembers whether you left it open, and starts open unless you have no conversations yet.
+On screens 1200px and wider the conversation slides over to make room for the open card; narrower, the card floats over it.
+A phone has no room for the card or the chat header.
+There New chat and Activity sit in the top bar, Activity opens the panel as a sheet over the whole screen, and the menu covers the screen with its own header and close button and lists recent conversations above the pages.
+The phone's top bar takes the page's color with the wordmark centered, and shows its edge only once the page scrolls under it, like a native phone app.
+A first visit opens an empty chat with Today's welcome and starters; after that, Home opens your last chat.
+`/conversation` redirects to Home and keeps `?session=`, so old links still open past conversations.
+Today's ask box and its starter chips went: the message bar starts tasks, and the empty chat has starters.
+The maintainer chose this layout from mockups, along with the panel's minimal sections and the first-visit behavior.
+
+Why.
+Starting work and watching it happen belong on one screen.
+A card that floats and folds away keeps the chat clean, and the panel's sections share one shape, so a new kind of activity is one more section, not another page.

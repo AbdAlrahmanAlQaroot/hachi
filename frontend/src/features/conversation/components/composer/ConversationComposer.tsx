@@ -19,15 +19,19 @@ import { VoiceWave } from './VoiceWave';
 import styles from './ConversationComposer.module.css';
 
 interface ConversationComposerProps {
-  onOpenSessionsPicker: () => void;
+  /** Opens the conversation picker for /sessions; without it, /sessions isn't offered. */
+  onOpenSessionsPicker?: () => void;
   onStartContinuous: () => void;
   gatewayReady: boolean;
+  /** On a phone: the placeholder leaves out the / hint, which is for a keyboard. */
+  isCompact?: boolean;
 }
 
 export const ConversationComposer = memo(function ConversationComposer({
   onOpenSessionsPicker,
   onStartContinuous,
   gatewayReady,
+  isCompact,
 }: ConversationComposerProps) {
   const composer = useStore((s) => s.composer);
   const slashOpen = useStore((s) => s.slashOpen);
@@ -154,7 +158,7 @@ export const ConversationComposer = memo(function ConversationComposer({
               onChange={handleInput}
               onKeyDown={handleKeyDown}
               rows={1}
-              placeholder="Message Hachi, or type / for commands"
+              placeholder={isCompact ? 'Message Hachi' : 'Message Hachi, or type / for commands'}
               aria-label="Message Hachi"
               aria-autocomplete="list"
               aria-controls={slash.menuVisible ? 'hachi-slash-listbox' : undefined}
@@ -195,36 +199,33 @@ export const ConversationComposer = memo(function ConversationComposer({
                 aria-expanded={voice.voiceMenuOpen}
                 title="Talk to Hachi"
                 aria-label="Talk to Hachi"
-                style={{
-                  background: voice.voiceMenuOpen ? 'var(--hachi-cream)' : undefined,
-                  color: voice.voiceMenuOpen ? 'var(--hachi-ink)' : undefined,
-                }}
               >
                 <Icon name="mic" size={18} />
               </button>
             )}
 
-            {streaming && (
+            {/* One button: Send, or Stop while Hachi replies. Both are the same element, so
+                focus stays on it when it switches. */}
+            {streaming ? (
               <button
                 type="button"
-                className={['hachi-cancel-btn', styles.stopButton].filter(Boolean).join(' ')}
+                className={['hachi-mcp-submit-btn', styles.submitButton].filter(Boolean).join(' ')}
                 aria-label="Stop generating"
                 onClick={stopStreaming}
-                style={{ background: 'transparent' }}
               >
-                <Icon name="stop" size={16} />
+                <Icon name="stop" size={14} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={['hachi-mcp-submit-btn', styles.submitButton].filter(Boolean).join(' ')}
+                aria-label="Send message"
+                onClick={handleSend}
+                disabled={!canSend}
+              >
+                <Icon name="send" size={16} />
               </button>
             )}
-
-            <button
-              type="button"
-              className={['hachi-mcp-submit-btn', styles.submitButton].filter(Boolean).join(' ')}
-              aria-label="Send message"
-              onClick={handleSend}
-              disabled={!canSend}
-            >
-              <Icon name="send" size={16} />
-            </button>
           </div>
         )}
 

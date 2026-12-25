@@ -421,7 +421,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   `/approvals`' `ApprovalCard` never had this bug because its actions already live in a separate full-width row below the header (`.hachi-approval-actions`, with a `flex-wrap`/`min-height:44px` mobile rule in `responsive.css`).
 - Avoid: any card with fixed-size trailing controls (buttons, badges) next to a variable-width title must not put those controls in the same flex row as a `flex:1; minWidth:0` title column.
   Give the controls their own full-width row instead, regardless of how much width looks available at desktop breakpoints.
-- Locked by: `frontend/src/features/home/components/ApprovalCard.test.tsx` (asserts the actions block is a DOM sibling of the header row, not nested inside it).
+- Locked by: `frontend/tests/layout-rules.test.ts` (the activity panel's approval stacks its request over its decisions, and keeps the request on one line).
+  The Today card where this was found has been removed.
 
 ### BB-38: `KennelConsent` rules-of-hooks violation: the browse↔consent transition could crash the overlay tree
 
@@ -679,6 +680,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   Before advertising a slash command anywhere (README, help text, frontend composer list), check `handle_slash_command` in `src/hachi/gateway/slash_commands.py` for a branch that matches the word.
   Three independent vocabularies (README, `_SLASH_HELP_TEXT`, frontend `SLASH_ITEMS`) drifting out of sync with the real implementation and with each other is how this shipped unnoticed for 11 of 13 commands.
 - Locked by: `tests/test_gateway_new_endpoints.py` (`test_slash_memory_returns_recall_results`, `test_slash_memory_without_query_returns_usage_hint`, `test_slash_remember_adds_a_fact`, `test_slash_remember_without_fact_returns_usage_hint`).
+  The web composer offers `/sessions` only where it opens the conversation picker: `ConversationComposer.test.tsx` in `frontend/src/features/conversation/components/composer` (`leaves /sessions out where there is no picker to open`) and `frontend/tests/home-activity.test.tsx` (`leaves /sessions out of the message bar`), for a phone.
   Each was confirmed to fail against the pre-fix code (returned `"Unknown command"` instead of calling `memory_recall`/`add_memory_fact`).
   The README/composer deletions are docs/UI-copy corrections with no dedicated regression test (nothing to regress once the fake references are removed); the frontend's existing 119-test vitest suite + `tsc --noEmit` confirm no other code depended on the removed `SLASH_ITEMS` entries.
 
@@ -1188,8 +1190,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   Deleted `fmtCountdown` from `LeashPrompt` (uses `useCountdown().label` from caller).
   Both `ApprovalCard` functions replaced with `<LeashPrompt />` composition.
   `hachi-leash-decline-high-btn` class added to `interactive.css` (resting background in class per BB-76).
-- Avoid: never duplicate approval-card markup; the design contract for equal-weight decisions lives once, in `LeashPrompt`.
-- Locked by: `frontend/src/components/brand/LeashPrompt.test.tsx` (the `LeashPrompt` button-weighting tests, BB-85); `frontend/src/features/home/components/ApprovalCard.test.tsx` (the Home `ApprovalCard` action-row layout tests; the structural invariant still holds via `LeashPrompt`'s layout).
+- Avoid: never duplicate approval-card markup; the design contract for equal-weight decisions lives once, in `LeashDecisions`, which `LeashPrompt` and the activity panel both render.
+- Locked by: `frontend/src/components/brand/LeashPrompt.test.tsx` (the button-weighting tests) and `frontend/src/features/activity/ActivityPanel.test.tsx` (`weights the decisions as the leash card does`).
 
 ### BB-86: Overflow approval count was non-interactive text with wrong terminology
 
@@ -1201,8 +1203,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   Label updated to `+ N more waiting on the leash →`.
   Resting `background: transparent` placed in the CSS class (not inline) per BB-76 so `:hover { text-decoration: underline }` can override it.
 - Avoid: never render navigation-intent content as a `<div>` with `cursor: default`; never reference navigation locations by informal names.
-- Locked by: `frontend/tests/interactive-css.test.ts`.
-  The "overflow link hover treatment (BB-86)" test verifies the `:hover` underline rule exists in `interactive.css`.
+- Locked by: `frontend/src/features/activity/ActivityPanel.test.tsx` (the panel's See all is a link to The leash) and `frontend/tests/activity-hover.test.tsx` (its hover underline).
+  The Today overflow button was removed with Today.
 
 ### BB-87: Audit timestamps fabricated at fetch time; history "when" frozen as "just now"
 
@@ -2367,7 +2369,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   "Connect integrations" had used `.hachi-ghost-icon-btn-bg`, whose transparent base would have changed its resting look, so it got its own `.hachi-first-run-setup-btn` with the same canvas background and cream hover.
   Resting screenshots are unchanged.
 - Avoid: never set inline a property that a `:hover`, `:focus`, or `:active` rule of the element's class changes; give the class the resting value instead.
-- Locked by: `frontend/tests/home-hover.test.tsx`, which renders Home with data and in its first-run state and fails on any element whose inline style shadows one of its classes' state rules (with a negative control and an anti-vacuity count).
+- Locked by: `frontend/tests/activity-hover.test.tsx`, which renders Home's activity panel with data and fails on any element whose inline style shadows one of its classes' state rules, with a negative control for the shared check.
+  The Today screen where this was found has been removed.
   The Work screen's run list uses `.hachi-runcard-home` with the same inline border, so its hover is still dead until that screen moves to CSS Modules.
 
 ### BB-202: Authoring showed answers for the target you had just left
@@ -2420,7 +2423,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   The selected row's tint moved from the inline style to a `.hachi-auth-target-row[aria-current="true"]` rule after the `:hover` rule, so it still wins there and nothing shadows the hover rule.
   Resting screenshots are unchanged.
 - Avoid: never set inline a property that a `:hover`, `:focus`, or `:active` rule of the element's class changes; give the class the resting value instead.
-- Locked by: `frontend/tests/authoring-hover.test.tsx`, which renders each state of the screen and runs the BB-201 check from `frontend/tests/state-rules.ts`, now shared with `frontend/tests/home-hover.test.tsx`.
+- Locked by: `frontend/tests/authoring-hover.test.tsx`, which renders each state of the screen and runs the BB-201 check from `frontend/tests/state-rules.ts`, now shared with `frontend/tests/activity-hover.test.tsx`.
 
 ### BB-206: The authoring error banners' dismiss buttons had no name
 
@@ -2885,7 +2888,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
   The card now shows the command, the touched paths, and the countdown bar.
 - Avoid: Resolve an approval only through the approvals data functions, which update the store and post to the gateway.
   Never wire a decision button to a store action or an empty function.
-- Locked by: `frontend/tests/home-route.test.tsx`, `frontend/src/features/home/Home.test.tsx` (`allows and declines the card you act on`, `always allows the card you arm and confirm`), and `frontend/src/features/home/components/ApprovalCard.test.tsx` (`shows the exact command and the paths it touches`).
+- Locked by: `frontend/tests/home-activity.test.tsx` and `frontend/src/features/activity/ActivityPanel.test.tsx` (`allows and declines the approval you act on`, `always allows only after you confirm`, and the test that shows the action and the paths it touches).
 
 ### BB-260: The home screen ask input collapsed to a sliver on a phone
 
@@ -2893,7 +2896,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: The phone rule stacks the ask form into a column, where the input's `flex: 1` applies to the vertical axis with a zero basis and overrides its height.
 - Fix: The phone block in `StartCard.module.css` sets `flex: none` on the input.
 - Avoid: When a media query turns a flex row into a column, reset `flex` on the children that had a fixed height.
-- Locked by: `frontend/tests/layout-rules.test.ts`.
+- Locked by: nothing now.
+  The Today ask card was removed; Home's message bar replaced it.
 
 ### BB-261: Integration account cards were crushed on wide screens
 
@@ -2975,6 +2979,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: The link list was the only flexible row between fixed rows that used most of the height, and the drawer started at the top of the screen with the list still scrolling inside it.
 - Fix: The links are compact on desktop and the budget widget is shorter, so the list fits an 800px-tall window.
   The drawer starts under the top bar, scrolls as one piece, closes when focus leaves it, and returns focus to the menu button on Escape.
+  BB-360 later moved the drawer over the top bar, with its own close button in its header.
   The sidebar's right edge uses the `--border` hairline like the other shell edges.
 - Avoid: Don't put a scroller inside a scroller.
   Check a fixed sidebar at 800px tall before adding a row to it.
@@ -2996,7 +3001,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Fix: The input keeps the global focus outline, and the tint shadow is gone.
 - Avoid: A replacement focus indicator needs 3:1 against what is around it.
   Prefer the global outline.
-- Locked by: `frontend/tests/layout-rules.test.ts`.
+- Locked by: nothing now.
+  The Today ask input was removed.
 
 ### BB-272: Today said "Hachi is working" while approvals were waiting
 
@@ -3004,7 +3010,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: `Home` derived its status line from runs and streaming only.
 - Fix: A waiting approval or a blocked run now gives "Hachi is blocked and needs you", ahead of working.
 - Avoid: Derive every status readout from the same conditions, with the one that needs the user first.
-- Locked by: `frontend/src/features/home/Home.test.tsx`.
+- Locked by: `frontend/src/features/activity/ActivityPanel.test.tsx` (the panel's status, read from the same `useHachiStatus` as the sidebar).
 
 ### BB-273: The posture label in the footer was too faint in guarded and open
 
@@ -3045,7 +3051,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: The input in `StartCard` had a placeholder and no label.
 - Fix: The input has an `aria-label`.
 - Avoid: Give every input a label or an `aria-label`, because a placeholder is not a name.
-- Locked by: `frontend/src/features/home/components/StartCard.test.tsx`.
+- Locked by: nothing now.
+  The Today ask input was removed; Home's message bar names its input with `aria-label`, and `ConversationComposer.test.tsx` finds it by that name.
 
 ### BB-278: A backdrop click discarded a half-filled MCP server form
 
@@ -3158,7 +3165,8 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: The sidebar ignored streaming, and Today positioned the message outside the header layout.
 - Fix: Both read `useHachiStatus`, and the header gives the status its own space beside the title.
 - Avoid: Derive status once and check the longest message at phone width.
-- Locked by: `frontend/tests/sidebar.test.tsx`, `frontend/src/features/home/Home.test.tsx`, and `frontend/tests/layout-rules.test.ts`.
+- Locked by: `frontend/tests/sidebar.test.tsx`.
+  The Today header it also covered was removed.
 
 ### BB-292: Starting a task could send another draft's files
 
@@ -3166,7 +3174,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: Today and the routine command called `startTask` without checking the conversation draft or whether Hachi was already replying.
 - Fix: The form, starters, tour, and routine command check `useTaskStarter` and offer a way back to Conversation.
 - Avoid: Check for unsent text and files before starting a task outside the composer.
-- Locked by: `frontend/src/features/home/Home.test.tsx` and `CommandPalette.interaction.test.tsx` in `frontend/src/components/overlays`.
+- Locked by: `CommandPalette.interaction.test.tsx` in `frontend/src/components/overlays`, and the Home tests in `frontend/tests/navigation.test.tsx` that keep the empty chat's task starters back while Hachi replies or a draft waits.
 
 ### BB-293: Manage routines opened the previous tab
 
@@ -3174,7 +3182,7 @@ If nothing locks the bug yet, write "none yet" and note that a regression test s
 - Root cause: The button opened Work without selecting Routines.
 - Fix: Set the Work filter before navigating.
 - Avoid: Select the destination tab explicitly when linking to a section of Work.
-- Locked by: `frontend/src/features/home/Home.test.tsx`.
+- Locked by: `frontend/src/features/activity/ActivityPanel.test.tsx` (`opens Work to manage routines`).
 
 ### BB-294: Closing command search lost the visible focus target
 
@@ -3716,8 +3724,81 @@ for (const logo of logos) {
 - Fix: added `build_action_approver`, `sync_permissions_og_tier`, `read_explicit_settings_tier`, `reconcile_permissions_gate`, `AskBeforePolicy`, `check_tool_ask_before`, and `confirm_spend_over_threshold` in `src/hachi/core/security/_policy_wiring.py`, wired `AskBeforeGuard` into `src/hachi/core/agent/_safety_guards.py` and `src/hachi/core/agent/_loop.py`, updated `boot_agent` in `src/hachi/gateway/orchestrator.py`, and called `sync_permissions_og_tier` from both `src/hachi/cli/gateway_runtime/_config.py` and `src/hachi/cli/commands/config.py`.
 - Avoid: select `RegistryApprover` whenever `session_id` is present without an in-process handler, enforce persisted permission toggles in the execution loop, and rewrite `device-permissions.og` atomically whenever an explicit `settings.toml` tier changes or drifts.
 - Locked by: `tests/test_permission_approver_and_tier_sync.py`.
+### BB-358: Returning users were welcomed as new while their conversations loaded
 
-### BB-358: A provider or model change wiped the memory of open conversations
+- Symptom: with the gateway, the first-run welcome and its setup prompt showed to someone who already had conversations, for as long as the list took to load, and for the whole visit when the gateway was unreachable.
+- Root cause: the welcome checked for an empty list of conversations, and the store starts with an empty list before the first load, which also keeps it empty when that load fails.
+- Fix: the store's `loaded.sessions` flag turns true only when the list loads, and the welcome waits for it.
+- Avoid: don't read an empty list as "nothing yet" until a load has succeeded.
+- Locked by: `frontend/tests/navigation.test.tsx` (`does not welcome you as new before your conversations have loaded`).
+
+### BB-359: The message bar showed a sideways scrollbar on a phone
+
+- Symptom: on a narrow screen, a horizontal scrollbar sat under the placeholder in the empty message bar, and a long draft showed a vertical one inside the bar.
+- Root cause: the placeholder is held to one line, which is wider than a phone's bar, and the text box scrolled down (`overflow-y: auto`), which makes a box scroll sideways too.
+- Fix: the text box hides sideways overflow and its scrollbar, the placeholder ends in an ellipsis, and a phone shows the short placeholder "Message Hachi".
+- Avoid: when one axis of a box scrolls, set the other axis's overflow too, or content held to one line scrolls it.
+- Locked by: `frontend/tests/layout-rules.test.ts` (`never shows a scrollbar inside the message bar`) and `frontend/tests/home-activity.test.tsx` (`keeps the message bar placeholder short enough for a phone`).
+
+### BB-360: The phone menu sat under the top bar, which cut into it
+
+- Symptom: with the menu open on a phone, the top bar sat over the menu's top edge, and a strip of the chat showed between them.
+- Root cause: the bar sits in the page's flow, while the menu and its dimming layer were pinned to the screen 56px down, so the two lined up only while nothing shifted the page.
+  The approved mockup had the menu cover the bar, with its own header.
+- Fix: the menu and its dimming layer cover the screen from the top, and the menu has a header as tall as the bar, with the Hachi mark, the wordmark, and a close button that gives focus back to the menu button.
+- Avoid: don't line up an element in the page's flow with one pinned to the screen at a fixed offset; pin both, or neither.
+- Locked by: `frontend/tests/sidebar.test.tsx` (`covers the screen from the top, so the top bar never cuts into it` and `has its own close button, which gives focus back to the menu button`).
+
+### BB-361: A web UI tab without the gateway token had no way to sign in
+
+- Symptom: opening the plain `hachi serve` URL showed "Missing or invalid bearer token" and an "Authentication failed" message that pointed at the gateway token file, with no field to paste the token.
+  `hachi serve --open` could also fail to sign in an already-open tab because the `#token=` fragment arrives as a same-document hash change.
+- Root cause: the web UI read the token fragment only once at startup and had no sign-in screen for a 401 `unauthorized` response.
+- Fix: `frontend/src/lib/data/client.ts` records a gateway 401 `unauthorized` as a sign-in requirement, `watchTokenFromUrlHash()` also captures the token on `hashchange`, `GatewayAuthGate` asks for the token and stores it in `sessionStorage` before reloading, and `frontend/src/routes/__root.tsx` renders the gate instead of the app.
+- Avoid: keep the token hand-off working for a fresh load and a same-document hash change, and give the user a way to paste the token when the tab has none.
+- Locked by: `frontend/src/lib/data/client.test.ts` and `frontend/src/components/overlays/GatewayAuthGate.test.tsx`.
+
+### BB-362: A provider 401 was shown as a gateway sign-in failure
+
+- Symptom: a provider that rejected its API key with HTTP 401 showed the gateway sign-in message instead of the provider's message.
+- Root cause: `promptFailureMessage` in `frontend/src/lib/data/domains/chat_recovery.ts` treated every 401 as a gateway auth failure, while `src/hachi/gateway/errors.py` forwards a provider 401 with `code: "provider_error"`.
+- Fix: the gateway sign-in message now applies only to `code === "unauthorized"`; provider errors fall through to the gateway's message.
+- Avoid: distinguish the gateway's own `unauthorized` code from a forwarded provider 401 before showing the sign-in guidance.
+- Locked by: `frontend/src/lib/data/domains/chat.test.ts`.
+
+### BB-363: Sessions spawned duplicate MCP pools and leaked SessionStore, JobQueue, and RunStateStore SQLite connections
+
+- Symptom: `boot_agent` ignored `ProcessSharedServices.mcp_manager` and created fresh `MCPManager`, `SessionStore`, and `SQLiteJobQueue` instances per session; `resolve_session_store` looked up a nonexistent `session_store` attribute and opened an unclosed `SessionStore()` on every request; `AgentSession.shutdown` never closed owned `self._job_queue`; and `resume_run`, `_persist_suspended_run_if_any`, `_boot_recover_runs`, and `_sweep_once` opened `RunStateStore()` without closing it.
+- Root cause: `ProcessSharedServices` lacked `ensure_mcp_configured`, `ensure_session_store`, and shared-ownership flags for `AgentSession`, while `RunStateStore` callers constructed stores outside `contextlib.closing`.
+- Fix: added `ensure_mcp_configured`, `ensure_session_store`, `attach_session`, and full shared teardown in `src/hachi/gateway/shared_services.py`, wired `boot_agent` and `AgentSession.shutdown` in `src/hachi/gateway/orchestrator.py` to reuse shared singletons (closing owned resources on standalone shutdown), and wrapped every `RunStateStore()` call in `contextlib.closing` across `src/hachi/core/runtime/resume.py` and `src/hachi/gateway/orchestrator.py`.
+- Avoid: reuse process-shared `MCPManager`, `SessionStore`, and `JobQueue` singletons across sessions, gate per-session teardown on ownership flags so closing one session never kills another, and wrap transient SQLite stores in `contextlib.closing`.
+- Locked by: `tests/test_shared_services_and_fd_leaks.py`.
+
+### BB-364: OpenAI streaming leaked sessions to the 100-session cap, concurrent idempotent POSTs double-ran turns, and async routes blocked the event loop
+
+- Symptom: streaming `POST /v1/chat/completions` minted an ephemeral `openai-<chat_id>` session that was never closed, locking the gateway at `max_active_sessions`; idle sessions never expired; concurrent `get_or_create_session` calls raced to boot duplicate sessions; `send_message` held `_connections_lock` across SQLite lookups; concurrent retries carrying the same `Idempotency-Key` ran duplicate LLM turns; and `async def` routes in `memory.py`, `spend.py`, `system.py`, and `openai.py` invoked synchronous control-plane handlers on the event loop.
+- Root cause: `stream_chat_turn` omitted `close_session` in `finally`, `GatewayControlPlane` lacked idle TTL eviction and per-key creation locking, `post_message` checked durable idempotency without an in-flight reservation gate, and four gateway routers lacked `anyio.to_thread.run_sync`.
+- Fix: added `SessionLifecycleState` and `InFlightIdempotencyGate` in `src/hachi/gateway/_session_lifecycle.py`, wired them into `src/hachi/gateway/control_plane.py` (releasing `_connections_lock` before `_is_session_in_store`) and `src/hachi/gateway/routes/sessions.py`, closed ephemeral sessions and offloaded event reads in `src/hachi/gateway/openai_chat.py`, and offloaded sync control-plane calls in `src/hachi/gateway/routes/memory.py`, `spend.py`, `system.py`, and `openai.py`.
+- Avoid: always close ephemeral facade sessions in `finally`, coalesce concurrent in-flight idempotent requests, never hold `_connections_lock` across SQLite I/O, and offload every synchronous control-plane call from `async def` routes via `anyio.to_thread.run_sync`.
+- Locked by: `tests/test_gateway_session_lifecycle_and_offload.py`.
+
+### BB-365: LLM streaming bypassed the circuit breaker, image blocks dropped, and skill reloads collided
+
+- Symptom: `ResilientClient.generate_stream` called an open-breaker primary without failing over, `ResilientClient.model` kept billing the primary model after failover, Anthropic `529` overloaded errors and `RetryPolicy.timeout_s` were ignored, `OpenAICompatibleClient._adapt_messages` dropped image blocks, `extract_facts` skipped non-Anthropic clients when `ANTHROPIC_API_KEY` was unset, `upsert_skill` and `import_skill_md` hit self-collision errors on hot-reload, and `_GraphMixin` leaked restricted skill metadata across agent roles.
+- Root cause: streaming skipped `is_usable()`, retry delays lacked jitter and status `529`, `timeout_s` stopped at `RetryPolicy`, vision and image-block helpers were not wired into the concrete clients, `extract_facts` checked `ANTHROPIC_API_KEY` instead of client readiness, `load_file` rejected re-indexing the same file path, and `_GraphMixin` omitted `_is_visible` checks.
+- Fix: checked the breaker and updated `self.model` across `ResilientClient`, added `529` and jitter in `resilient_call`, propagated `timeout_s` to `AnthropicClient` and `OpenAICompatibleClient`, added `src/hachi/core/llm/_message_adapt.py` for vision support and OpenAI image blocks, gated `extract_facts` on a configured client, added `replace_existing=True` hot-reload unloading in `_EngineBase.load_file`, and enforced `_is_visible` across `_GraphMixin`.
+- Avoid: enforce circuit breakers, timeout policies, configured-client checks, and `_is_visible` consistently across every streaming, fallback, provider, and graph-query path.
+- Locked by: `tests/test_llm_stream_resilience_and_core_bugs.py`.
+
+### BB-366: MCP SSE endpoint discovery was unreachable, ToolRegistry allowed built-in tool hijacking, and MCP metadata/destructive calls were unguarded
+
+- Symptom: `SseTransport._start_inner` ignored every `event: endpoint` SSE message and stalled for 5 s before falling back to `{base_url}/message`; a second `ToolRegistry.register` call (such as an MCP server named `read` exposing tool `file`) silently overwrote the built-in `read_file` handler behind the built-in schema and could delete it on unregister; untrusted MCP tool `description` and `inputSchema` strings entered the prompt unescaped and uncapped; and destructive MCP tools bypassed `ActionApprover`.
+- Root cause: `SseTransport._start_inner` had an unreachable `elif line.startswith("data:")` after an earlier `if line.startswith("data:")`, `ToolRegistry.register` unconditionally overwrote `self._tools[tool_name]` while `get_schemas` kept the first schema, and `MCPManager._register_server_tools` passed raw metadata directly into `registry.register` without an approver.
+- Fix: added `SseLineParser`, `sanitize_mcp_schema`, `is_destructive_mcp_tool`, `build_mcp_tool_handler`, and `register_mcp_server_tools` in `src/hachi/core/mcp/_tool_guard.py`, made `ToolRegistry.register` refuse duplicate overwrites (returning `False`) in `src/hachi/core/agent/_loop.py`, wired `_tool_guard` and per-server registered-name tracking in `src/hachi/core/mcp/_client.py`, and passed `approver=d.action_approver` from `src/hachi/tools/catalog.py`.
+- Avoid: parse SSE `event:` and `data:` lines through a stateful parser, never overwrite existing tool handlers in `ToolRegistry.register` (use `update_handler` or `unregister` explicitly), track actually registered MCP names per server so unregister never removes built-ins, sanitize untrusted MCP schemas, and gate destructive MCP calls on `ActionApprover`.
+- Locked by: `tests/test_mcp_sse_and_tool_hijack_guard.py`.
+
+### BB-367: A provider or model change wiped the memory of open conversations
 
 - Symptom: after saving a provider or model in Settings, an open chat kept its transcript on screen, but Hachi remembered none of it, and the session list showed the conversation as two entries.
 - Root cause: `_reload_agents` in `src/hachi/cli/gateway_runtime/_base.py` booted each replacement agent with a new stored session and empty memory, then shut the old agent down, which ended its stored session.

@@ -170,6 +170,8 @@ interface State extends ConversationHistory, ShellStatus {
     memory: boolean;
     integrations: boolean;
     og: boolean;
+    /** Unlike the others, set only by a load that succeeds (BB-358). */
+    sessions: boolean;
   };
   reconnecting: boolean;
   // toast
@@ -198,6 +200,8 @@ interface State extends ConversationHistory, ShellStatus {
   kennelConsent: KennelConsentItem | null;
   // kennel browse mode (true = list mode, no specific item selected)
   kennelBrowseOpen: boolean;
+  // the activity panel over a phone screen
+  activitySheetOpen: boolean;
   // spend caps (editable)
   taskCap: number;
   dailyCap: number;
@@ -208,8 +212,7 @@ interface State extends ConversationHistory, ShellStatus {
   messages: ChatMessage[];
   composer: string;
   pendingAttachments: PendingAttachment[];
-  // home
-  homeInput: string;
+  // work
   selectedWork: unknown | null;
   workFilter: string;
   // live run
@@ -331,7 +334,6 @@ interface Actions {
   updatePendingAttachment: (localId: string, patch: Partial<PendingAttachment>) => void;
   removePendingAttachment: (fileId: string) => void;
   clearPendingAttachments: () => void;
-  setHomeInput: (v: string) => void;
   icAllow: () => void;
   icAlwaysAllow: () => void;
   icDeny: () => void;
@@ -348,6 +350,7 @@ interface Actions {
   stopRun: () => void;
   // kennel browse
   openKennelBrowse: () => void;
+  setActivitySheetOpen: (open: boolean) => void;
   // settings helpers
   addFolderWithPath: (path: string) => void;
   addCommandWithText: (cmd: string) => void;
@@ -452,6 +455,7 @@ const domainDefaults = (): Omit<State, 'operator' | 'theme'> => ({
     memory: false,
     integrations: false,
     og: false,
+    sessions: USE_MOCKS,
   },
   reconnecting: false,
   toasts: [],
@@ -471,6 +475,7 @@ const domainDefaults = (): Omit<State, 'operator' | 'theme'> => ({
   },
   kennelConsent: null,
   kennelBrowseOpen: false,
+  activitySheetOpen: false,
   taskCap: 1.0,
   dailyCap: USE_MOCKS ? initialBudget : 5.0,
   slashOpen: false,
@@ -481,7 +486,6 @@ const domainDefaults = (): Omit<State, 'operator' | 'theme'> => ({
   ...initialShellStatus,
   composer: '',
   pendingAttachments: [],
-  homeInput: '',
   selectedWork: null,
   workFilter: 'active',
   runView: null,
@@ -1018,6 +1022,7 @@ export const useStore = create<State & Actions>()(
         },
         cancelKennel: () => set({ kennelConsent: null, kennelBrowseOpen: false }),
         openKennelBrowse: () => set({ kennelBrowseOpen: true, kennelConsent: null }),
+        setActivitySheetOpen: (open) => set({ activitySheetOpen: open }),
         removeSkill: (id) => {
           set((s) => ({ skills: s.skills.filter((k) => k.id !== id) }));
           toast("Removed. One fewer thing on Hachi's plate", 'success');
@@ -1143,7 +1148,6 @@ export const useStore = create<State & Actions>()(
 
         // chat
         setComposer: (v) => set({ composer: v, slashOpen: v.trim().startsWith('/') }),
-        setHomeInput: (v) => set({ homeInput: v }),
         addPendingAttachment: (a) =>
           set((s) => ({ pendingAttachments: [...s.pendingAttachments, a] })),
         updatePendingAttachment: (localId, patch) =>
@@ -1174,7 +1178,6 @@ export const useStore = create<State & Actions>()(
             slashOpen: false,
             streaming: true,
             inContext: null,
-            homeInput: '',
             pendingAttachments: [],
             messages: capMessages([
               ...s.messages,

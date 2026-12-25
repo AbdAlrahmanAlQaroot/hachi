@@ -1,4 +1,4 @@
-// Conversation screen: /conversation
+// Conversation screen, shown on Home: /
 // Faithfully ports prototype markup lines 212–336 and logic handlers.
 // Screen-local view state only in useState; all domain mutations go through useStore.
 //
@@ -7,13 +7,15 @@
 // rows, ConversationComposer, and ContinuousVoice) live in ./components. This file
 // keeps only the screen's own state and layout.
 
-import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { type ReactNode, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useSearch, useNavigate } from '@tanstack/react-router';
 import { useStore } from '../../lib/store/store';
 import { useHachiStatus } from '../../lib/hooks/useHachiStatus';
 import { useTaskStartBlocker } from '../../lib/hooks/useTaskStarter';
+import { useIsMobile } from '../../lib/hooks/useMediaQuery';
 import { Icon } from '../../components/icons/Icon';
-import { Button } from '../../components/ui/Button';
+import { TopBarActions } from '../../components/shell/TopBarActions';
+import { RoundIconButton } from '../../components/ui/RoundIconButton';
 import { HachiMascot } from '../../components/brand/HachiMascot';
 import { LeashPrompt } from '../../components/brand/LeashPrompt';
 import type { Integration } from '../../lib/data/types';
@@ -37,14 +39,29 @@ import { JumpToLatest } from '../../components/ui/JumpToLatest';
 import { PendingCard } from '../../components/ui/PendingCard';
 import { editMessage, openPastConversation } from './data';
 import { canEditMessage } from './editing';
-import { CHAT_STARTERS } from './starters';
+import { CHAT_STARTERS, FIRST_VISIT_STARTERS } from './starters';
 import styles from './Conversation.module.css';
 
 // ---- Conversation component ----------------------------------------
 
-export function Conversation() {
+interface ConversationProps {
+  /** Controls placed after New chat, such as the activity toggle: in the header, or in
+   * the top bar on a phone. */
+  headerActions?: ReactNode;
+  /** A card that floats over the transcript's right side, such as the activity panel. */
+  aside?: ReactNode;
+  /** Whether the card is in place; while false it slides in or out, hidden from
+   * assistive tech. Defaults to whether there is a card. */
+  isAsideShown?: boolean;
+}
+
+export function Conversation({
+  headerActions,
+  aside,
+  isAsideShown = Boolean(aside),
+}: ConversationProps) {
   // Memory links to a read-only transcript with ?session=<id>.
-  const { session: sessionParam } = useSearch({ from: '/conversation' });
+  const { session: sessionParam } = useSearch({ from: '/' });
   const navigate = useNavigate();
   const sessions = useStore((s) => s.sessions);
   const activeSession = sessions.find((s) => s.active);
@@ -72,6 +89,9 @@ export function Conversation() {
   const operator = useStore((s) => s.operator);
   const integrations = useStore((s) => s.integrations);
   const startTask = useStore((s) => s.startTask);
+  const openSetup = useStore((s) => s.openSetup);
+  const sessionsLoaded = useStore((s) => s.loaded.sessions);
+  const isMobile = useIsMobile();
   const icAllow = useStore((s) => s.icAllow);
   const icAlwaysAllow = useStore((s) => s.icAlwaysAllow);
   const icDeny = useStore((s) => s.icDeny);
@@ -177,7 +197,7 @@ export function Conversation() {
   useEffect(() => {
     if (!pastId) return;
     return openPastConversation(pastId, () => {
-      void navigate({ to: '/conversation', replace: true });
+      void navigate({ to: '/', replace: true });
     });
   }, [pastId, navigate]);
 
@@ -243,13 +263,13 @@ export function Conversation() {
 
   function selectConversation(id: string) {
     switchSession(id);
-    if (sessionParam) void navigate({ to: '/conversation' });
+    if (sessionParam) void navigate({ to: '/' });
     pickerButton.current?.focus();
   }
 
   function startConversation() {
     newSession();
-    if (sessionParam) void navigate({ to: '/conversation' });
+    if (sessionParam) void navigate({ to: '/' });
   }
 
   // Filter chat starters to those whose integration is connected (or have no requirement)
@@ -259,6 +279,14 @@ export function Conversation() {
   const visibleStarters = CHAT_STARTERS.filter(
     (s) => !s.requiresIntegration || connectedIntegrationNames.has(s.requiresIntegration),
   );
+
+  // Before your first conversation, the empty chat welcomes you; later it just asks.
+  // Until the list of conversations loads, nobody can tell, so it asks.
+  const firstVisit = sessionsLoaded && sessions.length === 0 && !isPastSession;
+  const starters = firstVisit ? FIRST_VISIT_STARTERS : visibleStarters;
+  let welcomeTitle = 'What would you like to do?';
+  if (isPastSession) welcomeTitle = 'No messages in this conversation';
+  else if (firstVisit) welcomeTitle = 'Welcome. Hachi is ready';
 
   const handleDeleteSession = (sessionId: string) => {
     if (dataMode !== 'live') {
@@ -295,57 +323,62 @@ export function Conversation() {
   }, []);
 
   return (
-    <div className={styles.root}>
+    <div className={isAsideShown ? [styles.root, styles.withAside].join(' ') : styles.root}>
       {/* ---- header ---- */}
-      <div className={styles.header}>
-        {/* Session title: click to open the session picker */}
-        <div className={styles.titleWrap}>
-          <button
-            ref={pickerButton}
-            type="button"
-            className={['hachi-session-title-btn', styles.sessionTitleButton]
-              .filter(Boolean)
-              .join(' ')}
-            aria-controls={pickerOpen ? 'recent-sessions' : undefined}
-            aria-expanded={pickerOpen}
-            onClick={() => setPickerOpen((v) => !v)}
-            // Names the action as well as the session; the bare label told users nothing
-            // about the picker, and a new chat's title would repeat the New chat button.
-            // Keeps the full title, which the 320px maxWidth truncates.
-            aria-label={`${sessionLabel}: switch conversation`}
-            title={`${sessionLabel}: switch conversation`}
-          >
-            <span className={styles.sessionTitle}>{sessionLabel}</span>
-            <span
-              className={[styles.chevron, pickerOpen ? styles.chevronOpen : styles.chevronClosed]
+      {/* A phone has no room for the header: New chat and the header's actions go to the
+          top bar, and conversations are listed in the menu. */}
+      {isMobile ? (
+        <TopBarActions>
+          <RoundIconButton icon="plus" label="New chat" onClick={startConversation} />
+          {headerActions}
+        </TopBarActions>
+      ) : (
+        <div className={styles.header}>
+          {/* Session title: click to open the session picker */}
+          <div className={styles.titleWrap}>
+            <button
+              ref={pickerButton}
+              type="button"
+              className={['hachi-session-title-btn', styles.sessionTitleButton]
                 .filter(Boolean)
                 .join(' ')}
+              aria-controls={pickerOpen ? 'recent-sessions' : undefined}
+              aria-expanded={pickerOpen}
+              onClick={() => setPickerOpen((v) => !v)}
+              // Names the action as well as the session; the bare label told users nothing
+              // about the picker, and a new chat's title would repeat the New chat button.
+              // Keeps the full title, which the 320px maxWidth truncates.
+              aria-label={`${sessionLabel}: switch conversation`}
+              title={`${sessionLabel}: switch conversation`}
             >
-              <Icon name="chevron-down" size={12} />
-            </span>
+              <span className={styles.sessionTitle}>{sessionLabel}</span>
+              <span
+                className={[styles.chevron, pickerOpen ? styles.chevronOpen : styles.chevronClosed]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                <Icon name="chevron-down" size={12} />
+              </span>
+            </button>
+            {pickerOpen && (
+              <SessionPicker
+                triggerRef={pickerButton}
+                sessions={sessions}
+                activeId={pastId ?? activeSessionId ?? null}
+                onSwitch={selectConversation}
+                onDelete={handleDeleteSession}
+                onCleanupEmpty={handleCleanupEmpty}
+                onClose={() => setPickerOpen(false)}
+              />
+            )}
+          </div>
+          <button type="button" className={styles.newChat} onClick={startConversation}>
+            <Icon name="plus" size={16} />
+            New chat
           </button>
-          {pickerOpen && (
-            <SessionPicker
-              triggerRef={pickerButton}
-              sessions={sessions}
-              activeId={pastId ?? activeSessionId ?? null}
-              onSwitch={selectConversation}
-              onDelete={handleDeleteSession}
-              onCleanupEmpty={handleCleanupEmpty}
-              onClose={() => setPickerOpen(false)}
-            />
-          )}
+          {headerActions && <div className={styles.headerActions}>{headerActions}</div>}
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={['hachi-ghost-icon-btn-bg', styles.newChat].join(' ')}
-          onClick={startConversation}
-        >
-          <Icon name="plus" size={16} />
-          New chat
-        </Button>
-      </div>
+      )}
 
       {/* Announces the completed reply to screen readers. Streaming updates the
           visible transcript on every chunk, but this only updates once per turn. */}
@@ -363,7 +396,7 @@ export function Conversation() {
             className={['hachi-ghost-icon-btn-bg', styles.pastBannerButton]
               .filter(Boolean)
               .join(' ')}
-            onClick={() => navigate({ to: '/conversation' })}
+            onClick={() => navigate({ to: '/' })}
           >
             Back to current conversation
           </button>
@@ -372,6 +405,15 @@ export function Conversation() {
 
       {/* ---- transcript scroll area ---- */}
       <div className={styles.transcript}>
+        {aside && (
+          <div
+            className={styles.aside}
+            data-shown={isAsideShown ? 'true' : 'false'}
+            aria-hidden={isAsideShown ? undefined : true}
+          >
+            {aside}
+          </div>
+        )}
         {!following && (streaming || messages.length > 0) && (
           <JumpToLatest onClick={jumpToLatest} label="↓ New reply" />
         )}
@@ -387,28 +429,29 @@ export function Conversation() {
               <div className={styles.welcome}>
                 <HachiMascot state={state} pose="sitting" reduceMotion />
                 <div>
-                  <h1 className={styles.welcomeTitle}>
-                    {isPastSession
-                      ? 'No messages in this conversation'
-                      : 'What would you like to do?'}
-                  </h1>
+                  <h1 className={styles.welcomeTitle}>{welcomeTitle}</h1>
                   {!isPastSession && (
                     <div className={styles.welcomeSubtitle}>
-                      Hachi works on your machine and asks before anything risky.
+                      {firstVisit && 'Ask for anything below. '}Hachi works on your machine and asks
+                      before anything risky.
                     </div>
                   )}
                 </div>
-                {/* Only show starters whose integration is connected */}
-                {!isPastSession && !startBlocked && visibleStarters.length > 0 && (
+                {/* Task starters wait for Hachi's reply or your draft; later ones need their integration */}
+                {!isPastSession && (firstVisit || (!startBlocked && starters.length > 0)) && (
                   <div className={styles.starterRow}>
-                    {visibleStarters.map((s) => (
-                      <StarterButton
-                        key={s.label}
-                        label={s.label}
-                        icon={s.icon}
-                        onClick={() => startTask(s.text)}
-                      />
-                    ))}
+                    {!startBlocked &&
+                      starters.map((s) => (
+                        <StarterButton
+                          key={s.label}
+                          label={s.label}
+                          icon={s.icon}
+                          onClick={() => startTask(s.text)}
+                        />
+                      ))}
+                    {firstVisit && (
+                      <StarterButton label="Connect your apps" icon="plug" onClick={openSetup} />
+                    )}
                   </div>
                 )}
               </div>
@@ -461,11 +504,15 @@ export function Conversation() {
 
       {/* ---- composer (hidden while viewing a past session) ---- */}
       {!isPastSession && (
-        <ConversationComposer
-          onOpenSessionsPicker={() => setPickerOpen(true)}
-          onStartContinuous={() => setContinuousOpen(true)}
-          gatewayReady={gatewayVoiceReady ?? false}
-        />
+        <div className={styles.composerSlot}>
+          <ConversationComposer
+            // A phone has no picker; its conversations are in the menu.
+            onOpenSessionsPicker={isMobile ? undefined : () => setPickerOpen(true)}
+            isCompact={isMobile}
+            onStartContinuous={() => setContinuousOpen(true)}
+            gatewayReady={gatewayVoiceReady ?? false}
+          />
+        </div>
       )}
 
       {/* ---- continuous voice overlay ---- */}
